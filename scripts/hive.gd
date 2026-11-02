@@ -3006,8 +3006,12 @@ func summary(mine: bool = true) -> Array[String]:
 		out.append(progress_text)
 	if stage == "station" and _guards_left() > 0:
 		out.append("Wachen auf dem Bahnsteig:  %d" % _guards_left())
-	if stage in FUSE_STAGES:
-		out.append("Notstrom:  %d / %d Sicherungen an%s" % [_fuses_on(), FUSES.size(), "" if _fuses_on() == FUSES.size() else "  ·  der Zug fährt langsamer hoch"])
+	# (Only what this night's station asks for: the fuses, the fuel, or with the train
+	# ready neither - v0.93; before, a night of fuses still listed the fuel.)
+	if stage in FUSE_STAGES and _uses_fuses():
+		var short := "" if _fuses_on() == FUSES.size() else ("  ·  ohne alle fährt er nicht" if station_kind() == "fuses" else "  ·  der Zug fährt langsamer hoch")
+		out.append("Notstrom:  %d / %d Sicherungen an%s" % [_fuses_on(), FUSES.size(), short])
+	if stage in FUSE_STAGES and _uses_fuel():
 		var fuel := _fuel_in()
 		var moving := _fuel_on_way()
 		out.append("Benzin:  %d / %d Kanister im Zug%s%s" % [fuel, FUEL_NEEDED, "  ·  %d unterwegs" % moving if moving > 0 else "", "" if fuel >= FUEL_NEEDED else "  ·  ohne Benzin fährt er nicht"])
@@ -3020,9 +3024,15 @@ func summary(mine: bool = true) -> Array[String]:
 	out.append_array(caches.summary())
 	return out
 
+## The words of the station's own marks (see _station_marks).
+const STATION_WORDS := ["SICHERUNG", "BENZIN", "TANK"]
+
 func markers() -> Array:
 	if game.net.joined:
-		return coop.markers
+		# (The host's list is made from where the host stands and what he carries: the
+		# station's marks are made here again, for this survivor's own hands.)
+		var mine: Array = coop.markers.filter(func(mark: Dictionary) -> bool: return not str(mark.get("text", "")) in STATION_WORDS)
+		return mine + _station_marks() if not mine.is_empty() else mine
 	var at := use_at if use_at != Vector3.INF else marker
 	var hall_marks: Array = tokyo_tasks.markers() if tokyo_tasks != null and intro_left <= 0.0 else []
 	if at == Vector3.INF or intro_left > 0.0:
@@ -3030,23 +3040,27 @@ func markers() -> Array:
 	# (Inside the simulation hall its own marks lead; the way in is not marked any more.)
 	if stage == "terminal" and _tokyo_pending() and tokyo_tasks.heard():
 		return run.markers() + hall_marks
-	var fuses: Array = []
-	if stage in FUSE_STAGES:
+	return [{"pos": at + Vector3(0, 1.4, 0), "text": "ZIEL"}] + _station_marks() + run.markers() + hall_marks
+
+## The marks of the station: only what this night's station asks for (v0.93) - the fuses
+## OR the fuel, never the marks of the other kind, and with the train ready neither. Of the
+## fuel what still stands, or (while this survivor carries a canister) only the tank.
+func _station_marks() -> Array:
+	var out: Array = []
+	if not stage in FUSE_STAGES:
+		return out
+	if _uses_fuses() and not fuse_boxes.is_empty():
 		for index in range(FUSES.size()):
 			if not done.has("fuse_%d" % index):
-				fuses.append({"pos": fuse_at(index) + Vector3(0, 0.9, 0), "text": "SICHERUNG"})
-		# The fuel: what still stands, and the tank while some of it is carried.
-		# (While the survivor carries one, only the tank is marked.)
-		var hands_full := _fuel_carried(_my_tag()) >= 0
-		if _fuel_in() < FUEL_NEEDED:
+				out.append({"pos": fuse_at(index) + Vector3(0, 0.9, 0), "text": "SICHERUNG"})
+	if _uses_fuel() and not fuel_cans.is_empty() and _fuel_in() < FUEL_NEEDED:
+		if _fuel_carried(_my_tag()) >= 0:
+			out.append({"pos": tank_at() + Vector3(0, 1.4, 0), "text": "TANK"})
+		else:
 			for index in range(FUEL.size()):
-				if hands_full:
-					break
 				if not done.has("can_%d" % index):
-					fuses.append({"pos": fuel_at(index) + Vector3(0, 0.9, 0), "text": "BENZIN"})
-			if _fuel_on_way() > 0:
-				fuses.append({"pos": tank_at() + Vector3(0, 1.4, 0), "text": "TANK"})
-	return [{"pos": at + Vector3(0, 1.4, 0), "text": "ZIEL"}] + fuses + run.markers() + hall_marks
+					out.append({"pos": fuel_at(index) + Vector3(0, 0.9, 0), "text": "BENZIN"})
+	return out
 
 ## Which music fits: none of the first mission's rounds, so the director says.
 func music_phase() -> String:

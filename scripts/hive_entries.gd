@@ -45,28 +45,12 @@ const WARN := 0.7
 const REST := 1.6
 ## Fresh out of a way in: for FRESH_SECONDS after it stands on the floor a body is this
 ## much quicker (FRESH_PACE), takes this much of what hits it (FRESH_WARD) and deals this
-## much of what it usually deals (FRESH_HARM). It shows: the dust of the shaft still lies
-## on it (a pale film that fades, FRESH_FILM its strength at first) and falls off it.
+## much of what it usually deals (FRESH_HARM). Nothing on the body shows it (Henry: the pale
+## film of dust it once wore looked bad); it is only quicker and harder.
 const FRESH_SECONDS := 4.0
 const FRESH_PACE := 1.25
 const FRESH_WARD := 0.75
 const FRESH_HARM := 0.85
-const FRESH_FILM := 0.45
-const FRESH_TINT := Color(0.96, 0.8, 0.52)
-## The film: the dust lies on the whole body and catches the light at its edges, so that
-## it shows on a white coat as on a black suit.
-const FILM_CODE := """shader_type spatial;
-render_mode blend_mix, cull_back, depth_draw_never, shadows_disabled;
-uniform vec3 tint : source_color = vec3(0.96, 0.8, 0.52);
-uniform float strength = 1.0;
-void fragment() {
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.8);
-	ALBEDO = tint * 0.55;
-	ROUGHNESS = 1.0;
-	EMISSION = tint * (0.05 + rim * 0.5) * strength;
-	ALPHA = clamp((0.3 + rim * 0.6) * strength, 0.0, 1.0);
-}
-"""
 ## How much more likely a way in is taken that lies behind the survivor's back, or
 ## beside him, than one he is looking towards.
 const BEHIND := 3.0
@@ -135,8 +119,6 @@ var seen := 0.0
 var due: Array[Dictionary] = []
 ## Who is fresh out of a way in: {body, dust} (see FRESH_SECONDS).
 var fresh: Array[Dictionary] = []
-var films: Array[ShaderMaterial] = []
-var trails: Array[CPUParticles3D] = []
 ## How many packs came this night, and the biggest of them (for the checks).
 var packs := 0
 var biggest := 0
@@ -736,55 +718,12 @@ func _let_go(enemy: Infected, plan: Dictionary) -> void:
 
 # ---------------------------------------------------------------- fresh out of a way in
 
-## The film of dust on a body, `share` of it left (a few steps of it, shared by all).
-func _film(share: float) -> ShaderMaterial:
-	if films.is_empty():
-		var code := Shader.new()
-		code.code = FILM_CODE
-		for k in range(8):
-			var made := ShaderMaterial.new()
-			made.shader = code
-			made.set_shader_parameter("tint", Vector3(FRESH_TINT.r, FRESH_TINT.g, FRESH_TINT.b))
-			made.set_shader_parameter("strength", FRESH_FILM * (k + 1) / 8.0)
-			films.append(made)
-	return films[clampi(ceili(share * films.size()) - 1, 0, films.size() - 1)]
-
 ## From now on, for FRESH_SECONDS, a body is fresh out of a way in (see Infected.fresh).
 func _freshen(enemy: Infected) -> void:
 	enemy.fresh = FRESH_SECONDS
-	var dust: CPUParticles3D = null
-	for trail in trails:
-		if not trail.has_meta("held"):
-			dust = trail
-			break
-	if dust == null and trails.size() < 24 and not game.fx.dust_pool.is_empty():
-		var like: CPUParticles3D = game.fx.dust_pool[0]
-		dust = CPUParticles3D.new()
-		dust.mesh = like.mesh
-		dust.color_ramp = like.color_ramp
-		dust.color = FRESH_TINT
-		dust.amount = 16
-		dust.lifetime = 0.9
-		dust.emitting = false
-		dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		dust.emission_box_extents = Vector3(0.24, 0.42, 0.24)
-		dust.direction = Vector3.DOWN
-		dust.spread = 40.0
-		dust.gravity = Vector3(0, -2.6, 0)
-		dust.initial_velocity_min = 0.1
-		dust.initial_velocity_max = 0.6
-		dust.scale_amount_min = 0.4
-		dust.scale_amount_max = 1.0
-		dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(dust)
-		trails.append(dust)
-	if dust != null:
-		dust.set_meta("held", true)
-		dust.global_position = enemy.global_position + Vector3(0, 1.05, 0)
-		dust.emitting = true
-	fresh.append({"body": enemy, "dust": dust})
+	fresh.append({"body": enemy})
 
-## Wears the freshness off: counts its seconds, thins the film, lets the dust follow.
+## Wears the freshness off: counts its seconds.
 func _wear(delta: float) -> void:
 	var index := 0
 	while index < fresh.size():
@@ -798,25 +737,12 @@ func _wear(delta: float) -> void:
 			_shed(item)
 			fresh.remove_at(index)
 			continue
-		var share := enemy.fresh / FRESH_SECONDS
-		var skin: MeshInstance3D = enemy.model.mesh_instance
-		if is_instance_valid(skin) and not enemy.model.buffed:
-			skin.material_overlay = _film(share)
-		if item.dust != null:
-			(item.dust as CPUParticles3D).global_position = enemy.global_position + Vector3(0, 1.05, 0)
-			(item.dust as CPUParticles3D).emitting = share > 0.25
 		index += 1
 
 func _shed(item: Dictionary) -> void:
 	var enemy: Infected = item.body if is_instance_valid(item.body) else null
 	if enemy != null:
 		enemy.fresh = 0.0
-		var skin: MeshInstance3D = enemy.model.mesh_instance
-		if is_instance_valid(skin) and skin.material_overlay != null and films.has(skin.material_overlay):
-			skin.material_overlay = null
-	if item.dust != null:
-		(item.dust as CPUParticles3D).emitting = false
-		(item.dust as CPUParticles3D).remove_meta("held")
 
 func _shed_all() -> void:
 	for item in fresh:

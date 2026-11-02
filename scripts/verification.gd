@@ -246,7 +246,8 @@ func run(game: Node3D) -> void:
 	straggler.position = Vector3(0, 0.05, 8.0)
 	straggler.repath_left = 0.0
 	await wait(0.6)
-	expect(hurried > straggler.speed * 1.5 and straggler.get_real_velocity().length() < straggler.speed * 1.15, "An infected far from its prey hurries and slows to its own pace when it gets close")
+	# (A quick one - v0.88 gaits - is held at HURRY_TOP: it cannot gain the full half.)
+	expect(hurried > minf(straggler.speed * 1.5, Infected.HURRY_TOP * 0.95) and straggler.get_real_velocity().length() < straggler.speed * 1.15, "An infected far from its prey hurries and slows to its own pace when it gets close")
 	straggler.receive_hit(9999, Vector3.BACK)
 	game.kills = 0
 	game.credits = 120
@@ -5503,6 +5504,9 @@ func _station_kinds(game: Node3D) -> void:
 		var fuel_there: bool = hive.fuel_cans.size() == HiveDirector.FUEL.size()
 		var things: bool = fuses_there == (kind in ["fuses", "both"]) and fuel_there == (kind in ["fuel", "both"])
 		things = things and (hive._fuse_near(hive.fuse_stand(0)) >= 0) == fuses_there and (hive._can_near(hive.fuel_at(0), "host") >= 0) == fuel_there
+		# (v0.93) Only the marks of what this night asks for: fuses or fuel, not both.
+		var words: Array = hive.markers().map(func(mark: Dictionary) -> String: return str(mark.get("text", "")))
+		var marked: bool = words.has("SICHERUNG") == (kind in ["fuses", "both"]) and words.has("BENZIN") == (kind in ["fuel", "both"])
 		hive.lines.clear()
 		hive.done["power_said"] = true
 		hive._enter("hold")
@@ -5524,8 +5528,8 @@ func _station_kinds(game: Node3D) -> void:
 		hive.progress = 1.0
 		await frames(3)
 		var leaves: bool = hive.stage in ["board", "ride"]
-		if not (told and things and said and paced and waits and leaves):
-			failed.append("%s told=%s things=%s said=%s paced=%s waits=%s leaves=%s stage=%s cues=%s" % [kind, told, things, said, paced, waits, leaves, hive.stage, str(cues)])
+		if not (told and things and marked and said and paced and waits and leaves):
+			failed.append("%s told=%s things=%s marked=%s said=%s paced=%s waits=%s leaves=%s stage=%s cues=%s" % [kind, told, things, marked, said, paced, waits, leaves, hive.stage, str(cues)])
 	hive.station_wanted = ""
 	profile.squad = kept_squad
 	profile.company = kept_company
@@ -8436,6 +8440,9 @@ func _sandbox(game: Node3D) -> void:
 			var gap: float = Vector2(one.global_position.x - player.global_position.x, one.global_position.z - player.global_position.z).length()
 			# In front of him (he looks north, towards the house), at about the distance asked for.
 			good = one.kind == (kind if kind != "prowler_elite" else "prowler") and one.model.kind == (kind if kind != "prowler_elite" else "prowler_elite") if kind.begins_with("prowler") else one.kind == kind
+			# (The weed zombie is a plain Mauler in a look of its own.)
+			if kind == "weedzombie":
+				good = one.kind == "mauler" and one.model.kind == "weedzombie"
 			good = good and one.wave == 5 and gap > 3.0 and gap < Sandbox.GAP + 6.0 and one.global_position.z < player.global_position.z - 2.0 and not one.is_physics_processing()
 		if not good:
 			placed = false
@@ -9198,14 +9205,14 @@ func _hive(game: Node3D) -> void:
 		var had: float = newcomer.health
 		newcomer.receive_hit(20.0, Vector3.FORWARD)
 		bonus = is_equal_approx(had - newcomer.health, 20.0 * HiveEntries.FRESH_WARD) and is_equal_approx(newcomer.harm(), harm_rule * HiveEntries.FRESH_HARM)
-		dusted = newcomer.model.mesh_instance.material_overlay != null and ways.films.has(newcomer.model.mesh_instance.material_overlay)
+		dusted = newcomer.model.mesh_instance.material_overlay == null
 		newcomer.fresh = 0.02
 		await frames(4)
 		had = newcomer.health
 		newcomer.receive_hit(20.0, Vector3.FORWARD)
 		worn = newcomer.fresh == 0.0 and is_equal_approx(had - newcomer.health, 20.0) and is_equal_approx(newcomer.harm(), harm_rule) and newcomer.model.mesh_instance.material_overlay == null
 	expect(fanned and places.size() >= 3 and queued and first_alone and ways.came == 4 and ways.packs == 1, "A pack comes through a way in one behind the other, %.1f s apart, each a step beside the one before (%d places around the landing), and the way in rests after the last of them" % [HiveEntries.GAP, places.size()])
-	expect(fresh_ones >= 1 and bonus and dusted and worn and HiveEntries.FRESH_PACE > 1.0, "Fresh out of a way in a body is quicker, takes %d %% less and deals %d %% less for %d seconds, under a film of dust that fades; then it is as any other" % [roundi((1.0 - HiveEntries.FRESH_WARD) * 100), roundi((1.0 - HiveEntries.FRESH_HARM) * 100), roundi(HiveEntries.FRESH_SECONDS)])
+	expect(fresh_ones >= 1 and bonus and dusted and worn and HiveEntries.FRESH_PACE > 1.0, "Fresh out of a way in a body is quicker, takes %d %% less and deals %d %% less for %d seconds, with nothing laid over its skin; then it is as any other" % [roundi((1.0 - HiveEntries.FRESH_WARD) * 100), roundi((1.0 - HiveEntries.FRESH_HARM) * 100), roundi(HiveEntries.FRESH_SECONDS)])
 	_wipe_all(game)
 	await frames(2)
 	# --- the two places that were empty: the terminal has somebody coming now, on to its

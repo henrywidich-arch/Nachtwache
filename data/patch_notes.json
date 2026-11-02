@@ -1,5 +1,41 @@
 [
   {
+    "version": "0.93",
+    "title": "Schönere Zielmarker, besserer Wegweiser und Fehlerbehebungen",
+    "sections": [
+      {
+        "title": "Zielmarker",
+        "items": [
+          "Die blauen Zielmarker sind neu gestaltet: eine schlanke Raute mit dunklem Rand und leicht pulsierendem Schein, darüber der Name, darunter die Entfernung – beides gut lesbar auf hellem wie dunklem Hintergrund.",
+          "Liegt ein Ziel außerhalb des Bildes oder hinter dir, sitzt der Marker am Bildrand in der Richtung, in die du dich drehen musst, mit einem Pfeil dorthin. Ziele hinter dir erscheinen links oder rechts, je nachdem, wohin die Drehung kürzer ist.",
+          "Ganz nah am Ziel und direkt über dem Fadenkreuz wird der Marker blasser, damit er nichts verdeckt, worauf du zielst."
+        ]
+      },
+      {
+        "title": "Bahnhof (Karte 2)",
+        "items": [
+          "Am Bahnhof zeigen Marker und Aufgabenliste nur noch, was die Nacht wirklich verlangt: Sicherungen ODER Benzin. Steht der Zug schon bereit, gibt es keine Marker dafür.",
+          "Trägst du einen Kanister, ist nur noch der Tank markiert. Im Koop gilt das für jeden Spieler einzeln: Was dein Partner trägt, ändert deine Marker nicht mehr."
+        ]
+      },
+      {
+        "title": "Wegweiser (mittlere Maustaste)",
+        "items": [
+          "Der Wegweiser findet jetzt auch durch schmale Türen und über Treppen, die er vorher für zu eng hielt.",
+          "Geschlossene Schiebetüren, die sich beim Herangehen öffnen, gelten nicht mehr als Wand – zum Beispiel der Weg ins Stellwerk am Terminal.",
+          "Ziele auf oder in Gegenständen (Sicherungskästen, Tank, Kisten, Pulte, der Raketenwerfer) führt der Weg jetzt bis direkt davor, statt irgendwo daneben, auf einer Galerie darüber oder hinter einer Wand zu enden.",
+          "Findet sich von deinem Standort aus gar kein Weg, sagt das Spiel es dir, statt einfach nichts anzuzeigen."
+        ]
+      },
+      {
+        "title": "Gegner",
+        "items": [
+          "Infizierte, die aus Schächten, Löchern und Fenstern kommen, tragen keinen grauen Staubfilm mehr. Sie sind die ersten Sekunden weiterhin schneller und zäher – nur sieht man es ihnen nicht mehr an."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.92",
     "title": "Neuer Regen, neue Fahrzeuge und der Raketenwerfer in Tokio",
     "sections": [

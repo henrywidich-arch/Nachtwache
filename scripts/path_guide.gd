@@ -22,6 +22,11 @@ const LIFT := 0.07
 const MARGIN := 28.0
 ## What the player stands on and walks against (Survivor.collision_mask).
 const GROUND_MASK := 1 | 4 | 16
+## Where the goal itself cannot be walked to: the rings (metres) round it that are looked
+## at for the nearest place that can, and how many probes each.
+const RINGS := [0.6, 1.2, 2.0, 3.0, 4.5, 6.5, 9.0, 13.0, 18.0, 24.0, 32.0, 42.0]
+const PROBES := 16
+const LOOK_MS := 40
 
 var game: Node3D
 ## "" idle, "baking" while the worker thread works, "shown" while the band is on the ground.
@@ -83,16 +88,30 @@ func request(from: Vector3, to: Vector3) -> bool:
 	_mesh.geometry_collision_mask = GROUND_MASK
 	_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
 	# The player's capsule (radius 0.32, 1.75 tall) and what he steps up without a jump.
-	_mesh.agent_radius = 0.34
+	_mesh.agent_radius = 0.3
 	_mesh.agent_height = 1.6
-	_mesh.agent_max_climb = 0.42
+	_mesh.agent_max_climb = 0.4
 	_mesh.agent_max_slope = 46.0
-	_mesh.cell_size = 0.15
+	_mesh.cell_size = 0.1
 	_mesh.cell_height = 0.1
 	_mesh.region_min_size = 4.0
 	_mesh.filter_baking_aabb = box
 	var source := NavigationMeshSourceGeometryData3D.new()
+	# A sliding door that is shut now opens for whoever walks up to it: for the way it is
+	# no wall (v0.93; before, the control room behind one could not be found). Locked gates
+	# and doors that only the story opens stay shut.
+	var opened: Array[CollisionShape3D] = []
+	var doors: Variant = game.cabin.get("doors")
+	if doors is Array:
+		for door: Variant in doors:
+			if door is Dictionary and str((door as Dictionary).get("kind", "")) == "slide":
+				var shape: Variant = (door as Dictionary).get("shape")
+				if shape is CollisionShape3D and is_instance_valid(shape) and not (shape as CollisionShape3D).disabled:
+					(shape as CollisionShape3D).disabled = true
+					opened.append(shape)
 	NavigationServer3D.parse_source_geometry_data(_mesh, source, game.cabin)
+	for shape in opened:
+		shape.disabled = false
 	state = "baking"
 	NavigationServer3D.bake_from_source_geometry_data_async(_mesh, source, _baked)
 	return true
@@ -121,12 +140,24 @@ func _finish() -> void:
 		return
 	var start: Vector3 = NavigationServer3D.map_get_closest_point(_map, _from)
 	var way: PackedVector3Array = NavigationServer3D.map_get_path(_map, start, goal, true)
+	# A goal on or in a thing (a box on the wall, a tank, a crate, a desk) or behind a shut
+	# door is not on the walkable ground, and the server's own way then often ends somewhere
+	# odd - on a deck above it, or on the far side of a wall. Look round the goal instead for
+	# the nearest place on its own level that can be walked to (v0.93).
+	if way.size() < 2 or _miss(way[way.size() - 1]) > 1.5:
+		var near := _nearest_reachable(start)
+		if near.size() >= 2 and (way.size() < 2 or _miss(near[near.size() - 1]) < _miss(way[way.size() - 1])):
+			way = near
 	if way.size() < 2:
 		state = ""
 		points = PackedVector3Array()
+		# (Say so: a press that shows nothing looks like a button that does not work.)
+		if game != null and game.get("hud") != null:
+			game.hud.announce("KEIN WEG", "Von hier aus findet sich kein Weg dorthin. Folge dem Marker.", 2.0)
 		return
 	points = way
-	reaches = way[way.size() - 1].distance_to(goal) < 1.5
+	var last := way[way.size() - 1]
+	reaches = Vector2(last.x - goal.x, last.z - goal.z).length() < 1.5 and absf(last.y - goal.y) < 1.7
 	_build(way)
 	left = SHOW_TIME
 	state = "shown"
@@ -154,6 +185,48 @@ func length() -> float:
 	for i in range(1, points.size()):
 		total += points[i - 1].distance_to(points[i])
 	return total
+
+## How far a place is from the goal: across, and every metre in height (past the top of a
+## desk or a box) five times over - a floor overhead is not near the goal.
+func _miss(at: Vector3) -> float:
+	return Vector2(at.x - goal.x, at.z - goal.z).length() + maxf(0.0, absf(at.y - goal.y) - 0.5) * 5.0
+
+## The way to the nearest place around the goal that is walkable and reached from
+## `start`: rings of probes round the goal, nearest ring first; first only places about
+## on the goal's level, then within half a storey of it (a floor overhead or a cellar
+## below is no answer: then the server's own way stands).
+func _nearest_reachable(start: Vector3) -> PackedVector3Array:
+	var best := PackedVector3Array()
+	var best_miss := INF
+	var seen := {}
+	# (On the main thread: never more than LOOK_MS of a frame for it.)
+	var until := Time.get_ticks_usec() + LOOK_MS * 1000
+	for level: float in [1.6, 3.5]:
+		for radius: float in RINGS:
+			for k in range(PROBES):
+				var angle := TAU * (float(k) + (0.5 if int(radius * 10.0) % 2 == 1 else 0.0)) / PROBES
+				var probe := goal + Vector3(cos(angle), 0.0, sin(angle)) * radius
+				var spot: Vector3 = NavigationServer3D.map_get_closest_point(_map, probe)
+				if spot.is_zero_approx():
+					continue
+				var key := spot.snapped(Vector3.ONE * 0.25)
+				if seen.has(key):
+					continue
+				seen[key] = true
+				if absf(spot.y - goal.y) > level:
+					continue
+				var miss := _miss(spot)
+				if miss >= best_miss:
+					continue
+				if Time.get_ticks_usec() > until:
+					return best
+				var way: PackedVector3Array = NavigationServer3D.map_get_path(_map, start, spot, true)
+				if way.size() >= 2 and way[way.size() - 1].distance_to(spot) < 0.4:
+					best = way
+					best_miss = miss
+			if not best.is_empty():
+				return best
+	return best
 
 # ---------------------------------------------------------------- the band
 

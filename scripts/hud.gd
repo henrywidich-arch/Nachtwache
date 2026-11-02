@@ -617,22 +617,27 @@ func _draw_reticle() -> void:
 			# A place exactly beside, above or below the eye has no spot on the screen.
 			if absf(view.global_basis.z.dot(spot - view.global_position)) < 0.02:
 				spot -= view.global_basis.z * 0.05
-			var at := view.unproject_position(spot)
-			if view.is_position_behind(spot):
-				at = Vector2(reticle.size.x - at.x, reticle.size.y)
-			at = at.clamp(Vector2(60, 110), reticle.size - Vector2(60, 200))
+			var raw := view.unproject_position(spot)
+			var behind := view.is_position_behind(spot)
+			var box := Rect2(Vector2(60, 110), reticle.size - Vector2(120, 310))
+			var at := raw.clamp(box.position, box.end)
+			# Off the picture (or behind): on the edge of the box, in the direction one has to
+			# turn, with an arrow that points there. (Only what is really out of the picture,
+			# not what is merely held clear of the HUD at the bottom.)
+			var edge := Vector2.ZERO
+			if behind or not Rect2(Vector2.ZERO, reticle.size).has_point(raw):
+				var local: Vector3 = view.global_transform.affine_inverse() * spot
+				edge = Vector2(local.x, -local.y)
+				# Behind him: at the left or right edge, whichever way is the shorter turn.
+				if local.z > 0.0:
+					edge = Vector2(1.0 if local.x >= 0.0 else -1.0, clampf(-local.y / maxf(absf(local.x) + local.z, 0.01), -0.3, 0.3))
+				edge = edge.normalized() if edge.length_squared() > 0.0001 else Vector2.DOWN
+				var half := box.size * 0.5
+				at = box.get_center() + edge * minf(half.x / maxf(absf(edge.x), 0.0001), half.y / maxf(absf(edge.y), 0.0001))
 			# Not on top of the map in the corner.
 			if at.x > reticle.size.x - Minimap.SIZE - 110.0:
 				at.y = maxf(at.y, Minimap.SIZE + 50.0)
-			var tint := Color(0.36, 0.86, 1.0, 0.92)
-			# A side goal (a weapon cache of the second mission): smaller, hollow, in its own colour.
-			if marker.get("side", false):
-				tint = Color(0.5, 0.95, 0.72, 0.8)
-				reticle.draw_polyline(PackedVector2Array([at + Vector2(0, -6), at + Vector2(6, 0), at + Vector2(0, 6), at + Vector2(-6, 0), at + Vector2(0, -6)]), tint, 1.6, true)
-				reticle.draw_string(ThemeDB.fallback_font, at + Vector2(-70, 21), "%s  %d m" % [marker.text, int(view.global_position.distance_to(spot))], HORIZONTAL_ALIGNMENT_CENTER, 140, 11, tint)
-				continue
-			reticle.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -9), at + Vector2(9, 0), at + Vector2(0, 9), at + Vector2(-9, 0)]), tint)
-			reticle.draw_string(ThemeDB.fallback_font, at + Vector2(-70, 27), "%s  %d m" % [marker.text, int(view.global_position.distance_to(spot))], HORIZONTAL_ALIGNMENT_CENTER, 140, 13, tint)
+			_draw_marker(at, marker, view.global_position.distance_to(spot), edge, centre)
 	for hit: Dictionary in hurt_events:
 		var local: Vector3 = game.player.to_local(hit.source)
 		var angle := atan2(local.z, local.x)
@@ -674,6 +679,56 @@ func _draw_reticle() -> void:
 			reticle.draw_line(centre + direction * 4.5 * impulse, centre + direction * 8.5 * impulse, color, 1.6, true)
 		if hit_is_blocked:
 			reticle.draw_line(centre + Vector2(-7, -12), centre + Vector2(7, -12), color, 1.6, true)
+
+## Marker colours: the task blue, side goals (caches, area objectives) green.
+const MARK_TASK := Color(0.4, 0.84, 1.0)
+const MARK_SIDE := Color(0.52, 0.95, 0.72)
+
+## One place a task points at (v0.93): a slim diamond with a dark rim and a soft halo, the
+## word above it and the distance under it, both with a shadow. Off the screen a small
+## arrow at the edge points the way. Close by (or right over the crosshair) it fades, so it
+## never hides what is being aimed at.
+func _draw_marker(at: Vector2, marker: Dictionary, metres: float, edge: Vector2, centre: Vector2) -> void:
+	var side := bool(marker.get("side", false))
+	var tint := MARK_SIDE if side else MARK_TASK
+	var alpha := 0.95 if not side else 0.82
+	alpha *= clampf((metres - 1.5) / 3.0, 0.3, 1.0)
+	if edge == Vector2.ZERO:
+		alpha *= lerpf(0.4, 1.0, clampf((at.distance_to(centre) - 26.0) / 70.0, 0.0, 1.0))
+	tint.a = alpha
+	var shade := Color(0.0, 0.02, 0.04, 0.62 * alpha)
+	var size := 7.0 if side else 9.5
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0035)
+	# The halo, breathing slowly.
+	reticle.draw_circle(at, size * (1.9 + 0.35 * pulse), Color(tint.r, tint.g, tint.b, 0.1 * alpha))
+	var diamond := PackedVector2Array([at + Vector2(0, -size * 1.25), at + Vector2(size, 0), at + Vector2(0, size * 1.25), at + Vector2(-size, 0), at + Vector2(0, -size * 1.25)])
+	reticle.draw_polyline(diamond, shade, 4.2, true)
+	if side:
+		reticle.draw_polyline(diamond, tint, 1.8, true)
+		reticle.draw_circle(at, 1.8, tint)
+	else:
+		var inner := PackedVector2Array()
+		for k in range(4):
+			inner.append(at + (diamond[k] - at) * 0.55)
+		reticle.draw_polyline(diamond, tint, 2.0, true)
+		reticle.draw_colored_polygon(inner, tint)
+	if edge != Vector2.ZERO:
+		var tip := at + edge * (size * 2.2 + 9.0)
+		var across := edge.orthogonal() * 6.5
+		var back := tip - edge * 10.0
+		reticle.draw_colored_polygon(PackedVector2Array([tip + edge * 1.5, back + across * 1.3, back - across * 1.3]), shade)
+		reticle.draw_colored_polygon(PackedVector2Array([tip, back + across, back - across]), tint)
+	var font: Font = display if display != null else ThemeDB.fallback_font
+	var word := str(marker.get("text", ""))
+	var label_size := 12 if side else 15
+	var top := at + Vector2(-90, -size * 1.25 - 7)
+	reticle.draw_string(font, top + Vector2(1, 1), word, HORIZONTAL_ALIGNMENT_CENTER, 180, label_size, shade)
+	reticle.draw_string(font, top, word, HORIZONTAL_ALIGNMENT_CENTER, 180, label_size, tint)
+	var far := "%d m" % int(metres)
+	var low := at + Vector2(-60, size * 1.25 + 15)
+	var dim := Color(0.9, 0.96, 1.0, alpha * 0.85)
+	reticle.draw_string(font, low + Vector2(1, 1), far, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, shade)
+	reticle.draw_string(font, low, far, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, dim)
 
 ## Something was found or taken (a crate, a find): its tile lights up in its colour for a
 ## moment, with a glow behind it and "+n" over it, so it is plain what was got.

@@ -3368,7 +3368,7 @@ func _run_hive_check() -> void:
 					if made != null:
 						made.alert = true
 						made.fresh = 0.0 if "--hive-plain" in OS.get_cmdline_user_args() else HiveEntries.FRESH_SECONDS
-						hive.entries.fresh.append({"body": made, "dust": null})
+						hive.entries.fresh.append({"body": made})
 				hive.entries.on = true
 				hive.entries.map = hive_map
 				for k in range(34):
