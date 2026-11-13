@@ -39,6 +39,11 @@ static func build(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 			game.set_hole_level((game.hole_level + 1) % BulletHoles.LEVELS.size())
 			again.call(),
 		"Wie viele Einschusslöcher in Wänden und Möbeln gleichzeitig bleiben. Das älteste verschwindet zuerst, die Leistung bleibt gleich.", "HolesButton")
+	_row(hud, rows, "Schatten der Lampen", str(game.SHADOW_LEVELS[game.shadow_level]),
+		func() -> void:
+			game.set_shadow_level((game.shadow_level + 1) % game.SHADOW_LEVELS.size())
+			again.call(),
+		"HOCH: weiche Schatten. MITTEL: harte Kanten, spürbar schneller. NIEDRIG: Lampen ohne Schatten, am schnellsten. Mond und Taschenlampe bleiben.", "ShadowsButton")
 	_row(hud, rows, "Bildrate anzeigen", "AN" if game.show_fps else "AUS", hud._toggle_fps,
 		"Die Bildrate oben rechts im Bild.", "FPSCounterButton")
 	return back

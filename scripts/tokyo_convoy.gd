@@ -22,7 +22,9 @@ extends RefCounted
 ##   fire    a rocket leaves the left pod, arcs down the street and strikes the door.
 ##   open    the door is torn out; behind it a lock chamber and a passage lead to the
 ##           checkpoint of the administration, marked until somebody has gone through (the
-##           director goes on to its next stage, Hive._convoy_open).
+##           director goes on to its next stage, Hive._convoy_open). (v0.93) When a chain
+##           of areas follows the terminal, the passage ends at freight lift T-2 instead
+##           and that stage is its ride (HiveLayout.BREACH_LIFT, to_lift).
 ##
 ## The host runs it (update, from TokyoTasks); both machines show it (display). The guest
 ## follows the host's snapshot (export / adopt in TokyoTasks) and asks with [E] (keys
@@ -562,9 +564,16 @@ func _blow() -> void:
 	game.earn_tokens(REWARD)
 	game.stats.objectives += 1
 	game.sounds.play_sound("clear")
-	game.hud.announce("WEG FREI", "+%d ◈  ·  Die Stahltür ist weg. Durch die Schleuse und den Gang dahinter zum Kontrollpunkt der Verwaltung." % REWARD, 7)
+	var onward := "zum Lastenaufzug T-2: er bringt euch tiefer in die Anlage" if to_lift() else "zum Kontrollpunkt der Verwaltung"
+	game.hud.announce("WEG FREI", "+%d ◈  ·  Die Stahltür ist weg. Durch die Schleuse und den Gang dahinter %s." % [REWARD, onward], 7)
 	if director != null and director.has_method("_convoy_open"):
 		director._convoy_open()
+
+## (v0.93) Whether the passage behind the door ends at a freight lift this night (into the
+## chain of areas after the terminal, HiveLayout.breach_lift) instead of at the checkpoint.
+func to_lift() -> bool:
+	var night = map.get("night") if map != null else null
+	return night is Dictionary and HiveLayout.breach_lift(night)
 
 func _show_open() -> void:
 	map.set_door(DOOR, true, true)
@@ -733,7 +742,7 @@ func summary() -> Array[String]:
 		return out
 	if phase == "open":
 		if not through:
-			out.append("▸  TOKIO: Durch die gesprengte Schleuse zum Kontrollpunkt")
+			out.append("▸  TOKIO: Durch die gesprengte Schleuse " + ("zum Lastenaufzug" if to_lift() else "zum Kontrollpunkt"))
 		return out
 	var state := "  ·  Panzerung %d %%" % int(round(armour / ARMOUR * 100.0))
 	match phase:

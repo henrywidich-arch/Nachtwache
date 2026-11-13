@@ -15,6 +15,8 @@ extends Node
 ## stands, and sent to a guest like every word of it); on the other maps it is said from
 ## here and sent to a guest by NetLink.squad_said. A line without a recording is only read.
 ## No exchange comes twice in a night (nor in a session, as long as others are left).
+## (v0.93) A pair's first exchange of a night is its opener ("start"), which speaks of who
+## walks together tonight (tools/voice_takes/z_v093_more_banter.json).
 
 ## Exchanges that belong to a place or a moment (exchange id -> tags); every other one is
 ## "any". m1 the farm, m2 the villa down to the station, deep the facility after the train,
@@ -24,7 +26,18 @@ const TAGS := {
 	"raven_scorpion_03": ["after"], "raven_scorpion_05": ["m1"], "raven_scorpion_06": ["deep"], "raven_scorpion_08": ["m2"], "raven_scorpion_09": ["m3"],
 	"raven_viper_02": ["after"], "raven_viper_05": ["deep"], "raven_viper_06": ["m1"], "raven_viper_08": ["m3"],
 	"havoc_scorpion_03": ["after"],
+	"scorpion_viper_13": ["after"], "havoc_viper_05": ["after"], "ghost_raven_05": ["after"],
+	# (v0.93) The first talk of a pair in a night: who walks together tonight, and who
+	# does not.
+	"scorpion_viper_10": ["start"], "raven_scorpion_10": ["start"], "raven_viper_09": ["start"],
+	"havoc_scorpion_04": ["start"], "havoc_viper_03": ["start"], "havoc_raven_03": ["start"],
+	"ghost_scorpion_03": ["start"], "ghost_viper_03": ["start"], "ghost_raven_03": ["start"],
+	"phantom_scorpion_03": ["start"], "phantom_viper_03": ["start"], "phantom_raven_03": ["start"],
+	"ghost_havoc_03": ["start"], "havoc_phantom_03": ["start"], "ghost_phantom_03": ["start"],
 }
+## Pairs that have talked in this night: a pair's first talk is its "start" exchange
+## (the others never come then), every later one is not.
+static var night_pairs: Dictionary = {}
 ## Seconds of quiet before the first exchange of a night, and between two.
 const FIRST := Vector2(55.0, 85.0)
 const BETWEEN := Vector2(95.0, 150.0)
@@ -87,6 +100,7 @@ static func pair_of(id: String) -> String:
 ## A night begins: the first exchange waits a while.
 func reset() -> void:
 	wait = randf_range(FIRST.x, FIRST.y)
+	night_pairs.clear()
 	after_left = 0.0
 	fought = 0
 	playing.clear()
@@ -156,7 +170,7 @@ func choose(first: String, second: String, where: String) -> String:
 		if pair_of(id) != pair:
 			continue
 		var tags: Array = TAGS.get(id, ["any"])
-		var fits := tags.has("any") or tags.has(where) or (tags.has("after") and after_left > 0.0)
+		var fits := tags.has("any") or tags.has(where) or (tags.has("after") and after_left > 0.0) or (tags.has("start") and not night_pairs.has(pair))
 		if not fits:
 			continue
 		fitting.append(id)
@@ -164,6 +178,11 @@ func choose(first: String, second: String, where: String) -> String:
 			special.append(id)
 	if fitting.is_empty():
 		return ""
+	# The pair's first talk tonight: its opener, as long as it was not heard yet.
+	if not night_pairs.has(pair):
+		for id: String in fitting:
+			if (TAGS.get(id, []) as Array).has("start") and not heard.has(id):
+				return id
 	var fresh := fitting.filter(func(id: String) -> bool: return not heard.has(id))
 	if fresh.is_empty():
 		# All of them heard: this pair starts over (but never with the one just heard).
@@ -177,6 +196,7 @@ func choose(first: String, second: String, where: String) -> String:
 ## Says an exchange: into the director's queue on the second mission, from here elsewhere.
 func start(id: String) -> void:
 	heard[id] = true
+	night_pairs[pair_of(id)] = true
 	var lines: Array = all_talks().get(id, [])
 	if game.check_mode:
 		print("BANTER %s at %s" % [id, place()])

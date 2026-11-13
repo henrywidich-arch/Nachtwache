@@ -1793,6 +1793,9 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 	pieces.append(_chip("TOKIO  ·  RAKETENWERFER-AUFTRAG", _test_do.bind("visit", Sandbox.TOKYO_CONVOY), room.visit_id == Sandbox.TOKYO_CONVOY, 300))
 	# (The end of every night: the reactor hall with the end boss, BossArena and BossFight.)
 	pieces.append(_chip("ENDBOSS-RAUM  ·  REAKTORHALLE", _test_do.bind("visit", Sandbox.BOSS_VISIT), room.visit_id == Sandbox.BOSS_VISIT, 270))
+	# (The secret jungle with its monkeys, and its portal in the facility: JungleLevel.)
+	pieces.append(_chip("GEHEIM  ·  DSCHUNGEL", _test_do.bind("visit", Sandbox.JUNGLE_VISIT), room.visit_id == Sandbox.JUNGLE_VISIT, 270))
+	pieces.append(_chip("GEHEIM  ·  DSCHUNGEL-PORTAL", _test_do.bind("visit", Sandbox.JUNGLE_PORTAL), room.visit_id == Sandbox.JUNGLE_PORTAL, 270))
 	if room.visit_id != "":
 		pieces.append(_chip("ZURÜCK ZUM HOF", _test_do.bind("farm"), false, 200))
 	_test_row(column, "MISSION 2  ·  AREALE (ALLEIN BEGEHEN)", pieces)

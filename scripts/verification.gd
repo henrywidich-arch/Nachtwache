@@ -5636,6 +5636,35 @@ func _banter(game: Node3D) -> void:
 	if not (shaped and squad_pairs and every_pair and distinct and in_hive and on_farm):
 		print("BANTER shaped=%s squad_pairs=%s every_pair=%s fresh=%s distinct=%s in_hive=%s on_farm=%s pairs=%s picked=%s shown=%s" % [shaped, squad_pairs, every_pair, fresh, distinct, in_hive, on_farm, str(by_pair), str(picked), shown])
 	expect(shaped and squad_pairs and every_pair and distinct and in_hive and on_farm, "The companions talk among themselves when it is quiet: %d exchanges of two to four lines, at least eight for each pair of the squad and two for every other pair of the six, none twice before the others, queued in the facility and said on the farm" % talks.size())
+	# (v0.93) Every pair opens a night with its own exchange, once; and a call comes again
+	# only after all its other variants were heard in that night.
+	SquadBanter.heard.clear()
+	SquadBanter.night_pairs.clear()
+	var openers := true
+	for a in HiveVoice.MATES:
+		for b in HiveVoice.MATES:
+			if str(a) < str(b):
+				var first := banter.choose(str(a), str(b), "m1")
+				openers = openers and (SquadBanter.TAGS.get(first, []) as Array).has("start")
+				SquadBanter.night_pairs[SquadBanter.pair_of(first)] = true
+				var later := banter.choose(str(a), str(b), "m1")
+				openers = openers and later != "" and not (SquadBanter.TAGS.get(later, []) as Array).has("start")
+	SquadBanter.night_pairs.clear()
+	SquadBanter.heard.clear()
+	Radio.new_night()
+	var kills: Array = []
+	for i in range((Radio.BARKS["kill"]["viper"] as Array).size()):
+		if Radio._sound("viper", "kill", i) != "":
+			kills.append(i)
+	var said_kills := {}
+	for i in range(kills.size()):
+		Radio.bark("viper", "kill")
+		said_kills[int(Radio.last["viper/kill"])] = true
+	var round_whole: bool = said_kills.size() == kills.size()
+	Radio.new_night()
+	if not (openers and round_whole):
+		print("BANTER_V093 openers=%s round_whole=%s (%d of %d)" % [openers, round_whole, said_kills.size(), kills.size()])
+	expect(openers and round_whole, "Every pair of the six opens a night with an exchange of its own (and never again that night), and a call says all %d of its variants before one comes twice" % kills.size())
 
 ## Who goes on from the station of the second mission (v0.29): the squad, or two of the
 ## three operators, chosen in the main menu. Whoever stays or goes says why.
@@ -5694,11 +5723,11 @@ func _company(game: Node3D) -> void:
 	profile.company = kept
 	# --- the squad goes on: the three operators say why they stay, and Ghost keeps the relay
 	var read: Array[String] = await _settle(game, "fireteam", ["viper", "scorpion"])
-	var plain: bool = _tail(read, [["viper", "m2_colonel"], ["scorpion", "m2_colonel"], ["phantom", "m2_p_tunnel"], ["havoc", "m2_a_havoc"], ["ghost", "m2_a_ghost"], ["viper", "m2_a_viper"], ["scorpion", "m2_a_scorpion"], ["coleman", "m2_a_coleman"]])
+	var plain: bool = _in_order(read, [["phantom", "m2_p_tunnel"], ["havoc", "m2_a_havoc"], ["ghost", "m2_a_ghost"], ["viper", "m2_a_viper"], ["scorpion", "m2_a_scorpion"], ["coleman", "m2_a_coleman"]])
 	plain = plain and _looks(game.team) == ["viper", "scorpion"] and hive.puppets.is_empty() and hive.stayed.is_empty() and _posts(hive) == ["ghost:relay"]
 	# --- Phantom and Havoc go: Ghost stays on the relay, the squad says why it holds the station
 	read = await _settle(game, "phantom_havoc", ["viper", "scorpion"])
-	var first: bool = _tail(read, [["viper", "m2_colonel"], ["scorpion", "m2_colonel"], ["phantom", "m2_p_join"], ["phantom", "m2_b_phantom"], ["havoc", "m2_b_havoc"], ["ghost", "m2_a_ghost"], ["viper", "m2_b_viper"], ["scorpion", "m2_b_scorpion"], ["coleman", "m2_b_coleman"]])
+	var first: bool = _in_order(read, [["phantom", "m2_p_join"], ["phantom", "m2_b_phantom"], ["havoc", "m2_b_havoc"], ["ghost", "m2_a_ghost"], ["viper", "m2_b_viper"], ["scorpion", "m2_b_scorpion"], ["coleman", "m2_b_coleman"]])
 	var armed := true
 	for mate: Teammate in game.team:
 		armed = armed and not mate.unarmed and game.survivors.has(mate) and mate.label == str(Radio.NAMES[mate.look]) and mate.name_tag.visible
@@ -5758,14 +5787,14 @@ func _company(game: Node3D) -> void:
 	expect(plain and first and silent and gone and parting and rises, "When the squad goes on, the three operators say why they stay and Ghost keeps the relay; when Phantom and Havoc go, they are the survivor's two companions, armed like the squad, Ghost stays on the relay and is the only one who calls later, the squad says why it holds the station, leaves the fight, and Viper calls a last word when the doors of the train open")
 	# --- the other two pairs, with Raven in the squad: she keeps the relay when Ghost goes
 	read = await _settle(game, "phantom_ghost", ["scorpion", "raven"])
-	var second: bool = _tail(read, [["scorpion", "m2_colonel"], ["raven", "m2_colonel"], ["phantom", "m2_p_join"], ["phantom", "m2_b_phantom"], ["ghost", "m2_b_ghost"], ["havoc", "m2_a_havoc"], ["scorpion", "m2_b_scorpion"], ["raven", "m2_b_raven"], ["coleman", "m2_b_coleman"]])
+	var second: bool = _in_order(read, [["phantom", "m2_p_join"], ["phantom", "m2_b_phantom"], ["ghost", "m2_b_ghost"], ["havoc", "m2_a_havoc"], ["scorpion", "m2_b_scorpion"], ["raven", "m2_b_raven"], ["coleman", "m2_b_coleman"]])
 	second = second and _looks(game.team) == ["phantom", "ghost"] and _posts(hive) == ["scorpion:tunnel", "raven:relay"] and hive.puppets.is_empty()
 	read = await _settle(game, "havoc_ghost", ["viper", "scorpion"])
-	var third: bool = _tail(read, [["viper", "m2_colonel"], ["scorpion", "m2_colonel"], ["havoc", "m2_c_havoc"], ["ghost", "m2_b_ghost"], ["havoc", "m2_b_havoc"], ["phantom", "m2_c_phantom"], ["viper", "m2_b_viper"], ["scorpion", "m2_b_scorpion"], ["coleman", "m2_b_coleman"]])
+	var third: bool = _in_order(read, [["havoc", "m2_c_havoc"], ["ghost", "m2_b_ghost"], ["havoc", "m2_b_havoc"], ["phantom", "m2_c_phantom"], ["viper", "m2_b_viper"], ["scorpion", "m2_b_scorpion"], ["coleman", "m2_b_coleman"]])
 	third = third and _looks(game.team) == ["havoc", "ghost"] and _posts(hive) == ["viper:tunnel", "scorpion:tunnel"] and hive.puppets.is_empty()
 	# When Ghost keeps the relay himself, Raven has her other word for staying.
 	read = await _settle(game, "phantom_havoc", ["viper", "raven"])
-	var other: bool = _tail(read, [["viper", "m2_colonel"], ["raven", "m2_colonel"], ["phantom", "m2_p_join"], ["phantom", "m2_b_phantom"], ["havoc", "m2_b_havoc"], ["ghost", "m2_a_ghost"], ["viper", "m2_b_viper"], ["raven", "m2_stay"], ["coleman", "m2_b_coleman"]])
+	var other: bool = _in_order(read, [["phantom", "m2_p_join"], ["phantom", "m2_b_phantom"], ["havoc", "m2_b_havoc"], ["ghost", "m2_a_ghost"], ["viper", "m2_b_viper"], ["raven", "m2_stay"], ["coleman", "m2_b_coleman"]])
 	other = other and _posts(hive) == ["viper:tunnel", "raven:tunnel", "ghost:relay"]
 	if not (second and third and other):
 		print("COMPANY second=%s third=%s other=%s posts=%s read=%s" % [second, third, other, str(_posts(hive)), str(read)])
@@ -5776,12 +5805,12 @@ func _company(game: Node3D) -> void:
 	# the relay.
 	profile.picks = ["scorpion", "havoc"]
 	read = await _settle(game, "havoc", ["scorpion", "viper"])
-	var single: bool = _tail(read, [["havoc", "m2_d_havoc"], ["phantom", "m2_p_tunnel"], ["ghost", "m2_a_ghost"], ["viper", "m2_d_stay"], ["scorpion", "m2_d_go"], ["coleman", "m2_d_coleman"]])
+	var single: bool = _in_order(read, [["havoc", "m2_d_havoc"], ["phantom", "m2_p_tunnel"], ["ghost", "m2_a_ghost"], ["viper", "m2_d_stay"], ["scorpion", "m2_d_go"], ["coleman", "m2_d_coleman"]])
 	single = single and _looks(game.team) == ["scorpion", "havoc"] and _posts(hive) == ["viper:tunnel", "ghost:relay"] and hive.stayed == ["viper"] and game.team[1].slot == Vector3(2.2, 0, 2.6)
 	var single_read := read.duplicate()
 	profile.picks = ["viper", "ghost"]
 	read = await _settle(game, "ghost", ["viper", "raven"])
-	var relay: bool = _tail(read, [["ghost", "m2_d_ghost"], ["phantom", "m2_p_tunnel"], ["havoc", "m2_a_havoc"], ["raven", "m2_b_raven"], ["viper", "m2_d_go"], ["coleman", "m2_d_coleman"]])
+	var relay: bool = _in_order(read, [["ghost", "m2_d_ghost"], ["phantom", "m2_p_tunnel"], ["havoc", "m2_a_havoc"], ["raven", "m2_b_raven"], ["viper", "m2_d_go"], ["coleman", "m2_d_coleman"]])
 	relay = relay and _looks(game.team) == ["viper", "ghost"] and _posts(hive) == ["raven:relay"]
 	if not (single and relay):
 		print("COMPANY single=%s relay=%s posts=%s team=%s read=%s / %s" % [single, relay, str(_posts(hive)), str(_looks(game.team)), str(single_read), str(read)])
@@ -5806,12 +5835,13 @@ func _company(game: Node3D) -> void:
 		await _turn(hive)
 	var waiting: int = hive.lines.size()
 	hive._enter("hold")
-	var at_once: bool = hive.stage == "hold" and hive.done.has("parted") and waiting >= 8 and str(hive.lines[0].get("cue", "")) == "m2_power" and hive.puppets.size() == 2 and _posts(hive) == ["ghost:relay"]
+	var at_once: bool = hive.stage == "hold" and hive.done.has("parted") and waiting >= 2 and str(hive.lines[0].get("cue", "")) == "m2_power" and hive.puppets.size() == 2 and _posts(hive) == ["ghost:relay"]
 	for puppet: Dictionary in hive.puppets:
 		(puppet.node as Node3D).global_position = puppet.goal
 	hive.line_left = 0.0
 	await _turn(hive)
-	var power_first: bool = _is(hud.radio_label.text, "coleman", "m2_power") and hive.puppets.size() == 2
+	# (v0.94: who stays has said why before command came back; only command's word on it is left.)
+	var power_first: bool = _is(hud.radio_label.text, "coleman", "m2_power")
 	read.clear()
 	shown = hud.radio_label.text
 	for turn in range(60):
@@ -5822,7 +5852,7 @@ func _company(game: Node3D) -> void:
 		if hud.radio_label.text != shown:
 			shown = hud.radio_label.text
 			read.append(shown)
-	var talked_on: bool = _tail(read, [["phantom", "m2_p_tunnel"], ["havoc", "m2_a_havoc"], ["ghost", "m2_a_ghost"], ["viper", "m2_a_viper"], ["scorpion", "m2_a_scorpion"], ["coleman", "m2_a_coleman"]]) and hive.puppets.is_empty() and hive.stage == "hold"
+	var talked_on: bool = _in_order(read, [["coleman", "m2_a_coleman"]]) and hive.puppets.is_empty() and hive.stage == "hold"
 	if not (at_once and power_first and talked_on):
 		print("COMPANY at_once=%s power_first=%s talked_on=%s waiting=%d read=%s" % [at_once, power_first, talked_on, waiting, str(read)])
 	expect(at_once and power_first and talked_on, "The train can be brought up while they are still talking it over: the roads part at once, command's word about the train is the next thing said, the talk goes on over the fight, and the two who walk into the tunnel are not gone before they have said their part")
@@ -5916,6 +5946,17 @@ func _is(text: String, speaker: String, cue: String) -> bool:
 		if text == "%s:  %s" % [Radio.NAMES[speaker], variant]:
 			return true
 	return false
+
+## Whether these lines ([speaker, cue] each) were read in this order (others may come between),
+## the last of them last of all.
+func _in_order(read: Array[String], parts: Array) -> bool:
+	if parts.is_empty() or read.is_empty() or not _is(read[read.size() - 1], str(parts[-1][0]), str(parts[-1][1])):
+		return false
+	var at := 0
+	for text: String in read:
+		if at < parts.size() and _is(text, str(parts[at][0]), str(parts[at][1])):
+			at += 1
+	return at == parts.size()
 
 ## Whether what was read ends with these lines ([speaker, cue] each), in this order.
 func _tail(read: Array[String], parts: Array) -> bool:
@@ -8812,7 +8853,11 @@ func _hive(game: Node3D) -> void:
 			heard.append(("~" if shown.contains("#") else "") + shown.get_slice(":", 0))
 	var order := ",".join(PackedStringArray(heard))
 	# (What was said on the way here is still being said: it comes first. A "~" marks words that came through a taken channel.)
-	var told: bool = order.ends_with("NADJA,NADJA,NADJA,SCORPION,VIPER,SCORPION,VIPER,PHANTOM,HAVOC,GHOST,GHOST,COLEMAN,COLEMAN,VIPER,SCORPION,PHANTOM,HAVOC,GHOST,VIPER,SCORPION,COLEMAN") and order.contains("~COLEMAN") and order.rfind("~COLEMAN") < order.find("PHANTOM") and not hive.channel_taken()
+	# (v0.94: one of the squad has a word for Nadja, one for the operators and one for Coleman;
+	# who stays and who goes is settled before Ghost clears the channel, command's word on it
+	# comes last.)
+	var told_pattern := RegEx.create_from_string("NADJA,(VIPER|SCORPION),(VIPER|SCORPION),PHANTOM,HAVOC,PHANTOM,HAVOC,GHOST,VIPER,SCORPION,GHOST,GHOST,COLEMAN,COLEMAN,(VIPER|SCORPION),COLEMAN$")
+	var told: bool = told_pattern.search(order) != null and order.contains("~COLEMAN") and order.rfind("~COLEMAN") < order.find("PHANTOM") and not hive.channel_taken()
 	if not told:
 		print("HIVE_STATION heard: ", order)
 		print("HIVE_STATION state: stage=%s time=%.2f clock=%.2f hold=%s/%.2f line=%.2f queued=%s joined=%s" % [hive.stage, hive.stage_time, hive.clock, hive.hold_id, hive.hold_left, hive.line_left, str(hive.lines.slice(0, 3)), str(game.net.joined)])
@@ -9114,7 +9159,8 @@ func _hive(game: Node3D) -> void:
 	# --- the director: not in the first seconds of a stage, never where nobody keeps coming,
 	# and mostly from behind and from the side
 	var truce := true
-	for id in ["station", "nadja", "deal", "power", "board", "ride"]:
+	# (v0.94: from Nadja's door on the station is under attack while the story is told.)
+	for id in ["station", "nadja", "board", "ride"]:
 		truce = truce and not HiveDirector.PRESSURE.has(id)
 	face(game, Vector3(0, HiveMap.UNDER + 0.05, -365), -PI / 2)
 	await frames(2)

@@ -20,8 +20,10 @@ const GODOT = process.env.GODOT || 'D:/Games/AI Games/Godot_v4.7.2-stable_win64.
 const takesDir = path.join(project, 'tools', 'voice_takes');
 
 // What radio.gd has written first.
-const dumpFile = path.join(process.env.TEMP || '/tmp', 'nachtwache_base_dump.json');
-const run = spawnSync(GODOT, ['--headless', '--path', project, '-s', 'res://tools/voice_check.gd', '--', '--dump=' + dumpFile.replace(/\\/g, '/')], { encoding: 'utf8', timeout: 180000 });
+// (TAKES_DUMP=<file>: a dump made beforehand through tools/godot_bg.ps1 "-s res://tools/voice_check.gd -- --dump=<file>".)
+const dumpFile = process.env.TAKES_DUMP || path.join(process.env.TEMP || '/tmp', 'nachtwache_base_dump.json');
+let run = { stdout: '', stderr: '' };
+if (!process.env.TAKES_DUMP) run = spawnSync(GODOT, ['--headless', '--path', project, '-s', 'res://tools/voice_check.gd', '--', '--dump=' + dumpFile.replace(/\\/g, '/')], { encoding: 'utf8', timeout: 180000, windowsHide: true });
 if (!fs.existsSync(dumpFile)) throw new Error('no dump: ' + run.stdout + run.stderr);
 const base = JSON.parse(fs.readFileSync(dumpFile, 'utf8'));
 const baseBark = (cue, speaker) => ((base.barks[cue] || {})[speaker] || []).length;
@@ -62,7 +64,8 @@ gd += Object.keys(bark).sort().map((cue) => '\t' + q(cue) + ': {\n' + Object.key
 gd += '\n}\n## Cues of a short talk of several voices, in which variant n of every speaker belongs to\n';
 gd += '## variant n of the others: one is picked for all of them (Radio.bark).\n';
 gd += 'const PAIRED: Array[String] = [' + paired.map(q).join(', ') + ']\n';
-fs.writeFileSync(path.join(project, 'scripts', 'radio_takes.gd'), gd);
+// (TAKES_OUT=<file>: write the table there instead, e.g. to look at it first.)
+fs.writeFileSync(process.env.TAKES_OUT || path.join(project, 'scripts', 'radio_takes.gd'), gd);
 
 // The orders.
 const TONES = ['natural', 'lively', 'calm', 'urgent'];

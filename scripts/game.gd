@@ -455,6 +455,7 @@ func _ready() -> void:
 		# The marks of the sights and the laser as the player set them up (reticle workshop).
 		Reticle.load_from(settings)
 		set_hole_level(int(settings.get_value("video", "holes", BulletHoles.DEFAULT_LEVEL)), false)
+		shadow_level = clampi(int(settings.get_value("video", "shadows", 0)), 0, SHADOW_LEVELS.size() - 1)
 		set_fps_limit(int(settings.get_value("video", "fps_limit", 0)), false)
 		# (Only what was chosen: the project's own edge smoothing stays until then.)
 		if settings.has_section_key("video", "smoothing"):
@@ -981,6 +982,7 @@ func start_run(test: bool = false) -> void:
 	sandbox.end()
 	hive.end()
 	banter.reset()
+	Radio.new_night()
 	path_guide.hide_way()
 	sandbox.on = test and not net.active
 	var second: bool = (net.match_mission == 2 if net.joined else profile.mission == 2) and not test
@@ -1088,6 +1090,15 @@ func start_run(test: bool = false) -> void:
 		if not (cabin is APPENWEIER):
 			_say("mission_start", 11.0)
 	finds.night_begins()
+	# (v0.93) The voices of this night are read in the background before they are needed.
+	var speakers: Array = ["cru", "cru2", "cru3", "cru4"]
+	for mate: Teammate in team:
+		speakers.push_front(mate.look)
+	if second:
+		speakers.append_array(["coleman", "ghost", "nadja"])
+	sounds.prefetch_voices(speakers)
+	if shadow_level != 0 or cabin.has_meta("shadows_set"):
+		apply_shadow_level()
 	if not check_mode:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -1458,7 +1469,9 @@ func spawn_enemy(forced_kind: String = "", visual: String = "") -> Infected:
 	enemies.add_child(enemy)
 	net.send_spawn(enemy)
 	spawned_this_wave += 1
-	alive_count += 1
+	# (The jungle's monkeys belong to no round: see enemy_defeated.)
+	if not Infected.TYPES[kind].get("apart", false):
+		alive_count += 1
 	if kind == "crusher":
 		boss = enemy
 		hud.announce("CRUSHER", "Schweres Ziel im Anmarsch. Halte Abstand – auch wenn er fällt.", 5)
@@ -1478,6 +1491,8 @@ static func body_for(kind: String) -> Infected:
 		return Prowler.new()
 	if spec.get("shark", false):
 		return Shark.new()
+	if spec.get("monkey", false):
+		return Monkey.new()
 	return CruSoldier.new() if spec.get("human", false) else Infected.new()
 
 ## The infected come out of the gas on the side where the survivors are: through one of
@@ -1550,6 +1565,9 @@ func enemy_defeated(enemy: Infected, by_team: bool, headshot: bool, killer: Node
 		if by_team:
 			mission.stalker_dead = true
 			notice("DER STALKER IST TOT", "+%d ◈" % int(enemy.spec.reward), 4.0)
+	elif enemy.spec.get("apart", false):
+		# (The monkeys of the jungle: no part of any round, see JungleLevel.)
+		pass
 	else:
 		alive_count = maxi(0, alive_count - 1)
 	if enemy == boss:
@@ -2518,6 +2536,39 @@ func set_hole_level(index: int, keep: bool = true) -> void:
 	holes.set_limit(int(BulletHoles.LEVELS[hole_level][1]))
 	if keep:
 		keep_setting("video", "holes", hole_level)
+
+## (v0.93) The shadows of the map's lamps (the moon's and the flashlight's stay as they are):
+## HOCH soft, as built; MITTEL hard edges (the soft ones cost the most, 1.4 ms a frame on the
+## farm); NIEDRIG none at all (2.1 ms). An index into SHADOW_LEVELS.
+const SHADOW_LEVELS := ["HOCH", "MITTEL", "NIEDRIG"]
+var shadow_level := 0
+
+func set_shadow_level(index: int, keep: bool = true) -> void:
+	shadow_level = clampi(index, 0, SHADOW_LEVELS.size() - 1)
+	apply_shadow_level()
+	if keep:
+		keep_setting("video", "shadows", shadow_level)
+
+## Sets the lamps of the map that is in the world to the chosen shadows; what they were
+## built with is kept on them (metadata), so that HOCH puts it back.
+func apply_shadow_level() -> void:
+	if not is_instance_valid(cabin):
+		return
+	cabin.set_meta("shadows_set", true)
+	for node in cabin.find_children("*", "Light3D", true, false):
+		var lamp := node as Light3D
+		if lamp is DirectionalLight3D:
+			continue
+		if not lamp.has_meta("built_shadow"):
+			if shadow_level == 0:
+				continue
+			lamp.set_meta("built_shadow", lamp.shadow_enabled)
+			lamp.set_meta("built_size", lamp.light_size)
+		var cast := bool(lamp.get_meta("built_shadow"))
+		# (The test room's flat light holds the shadows off itself; it puts them back later.)
+		if not lamp.has_meta("look_shadow"):
+			lamp.shadow_enabled = cast and shadow_level < 2
+		lamp.light_size = float(lamp.get_meta("built_size")) if shadow_level == 0 else 0.0
 
 ## A radio line that is only worth saying once a night.
 func tell_once(key: String, cue: String, seconds: float = 6.0) -> void:

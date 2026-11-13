@@ -8,7 +8,7 @@ extends Node
 ## that asks whether there is a story or a last round answers as it does there.
 
 ## What can be put on the field, in the order of the menu: [kind, name on the button].
-const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"]]
+const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"], ["monkey", "AFFE"], ["monkey_thrower", "BRÜLLAFFE"], ["ape", "SILBERRÜCKEN"]]
 ## The sharks, which only live in water: a click takes the survivor to the test pool
 ## (SharkPool) and puts them into it. [look, name on the button]
 const SHARKS := [["shark1", "HAI (VERSEUCHT)"], ["shark2", "HAI (BLAU)"]]
@@ -53,6 +53,8 @@ static var holding_flat := false
 var bare := false
 var holding_bare := false
 var look_left := 0.0
+## Whether the lamps and skies were last set for the flat light (and wait to be put back).
+var lamps_held := false
 ## Coleman's lines as they sound once Nadja is out of her room.
 var hijack := false
 ## What the menu shows: its tab, and whose lines.
@@ -397,13 +399,21 @@ func visit(def: String) -> void:
 		game.start_run(true)
 		return
 	drop_convoy()
-	if def == TOKYO_VISIT or def == TOKYO_IZAKAYA or def.begins_with(TOKYO_HOUSE) or def == TOKYO_CONVOY:
+	if def == JUNGLE_VISIT or def == JUNGLE_PORTAL:
+		# The secret jungle: the classic night with it and its portal.
+		game.visit_night = HiveLayout.with_jungle(HiveLayout.classic(), true)
+	elif def == TOKYO_VISIT or def == TOKYO_IZAKAYA or def.begins_with(TOKYO_HOUSE) or def == TOKYO_CONVOY:
 		game.visit_night = HiveLayout.with_tokyo(HiveLayout.classic(), true)
 		# (v0.91) The hall's job: the rocket launcher only for its own visit.
 		game.visit_night["tokyo_job"] = TokyoTasks.CONVOY if def == TOKYO_CONVOY else TokyoTasks.STABLE
-	elif str(game.visit_night.get("key", "")).ends_with("+tokio"):
+	elif str(game.visit_night.get("key", "")).ends_with("+tokio") or str(game.visit_night.get("key", "")).begins_with(HiveLayout.JUNGLE_KEY):
 		game.visit_night = {}
 	game.start_run(true)
+
+## The secret jungle of mission two (JungleLevel): at its stone gate, where the portal
+## brings one; and the portal itself, in the room of the facility it stands in this night.
+const JUNGLE_VISIT := "dschungel"
+const JUNGLE_PORTAL := "dschungel_portal"
 
 ## The simulation hall of mission two, as a place of the test room's visits (TokyoHall).
 const TOKYO_VISIT := "tokyo"
@@ -459,6 +469,11 @@ func visit_spot(def: String) -> Array:
 		return [map.tokyo.origin + Vector3(61.0, 0.05, 31.0), atan2(-5.0, 7.0)]
 	if def == BOSS_VISIT and map.points.has("boss_vorraum"):
 		return [map.points.boss_vorraum, 0.0]
+	if def == JUNGLE_VISIT and map.points.has("jungle_arrive"):
+		return [map.points.jungle_arrive, 0.0]
+	if def == JUNGLE_PORTAL and map.jungle != null and map.jungle.portal != null:
+		# A few steps before it, looking at it.
+		return [map.jungle.portal.global_position - map.jungle.portal.global_basis.z * 4.5, map.jungle.portal.global_rotation.y + PI]
 	if def.begins_with(TOKYO_HOUSE) and is_instance_valid(map.tokyo) and map.tokyo.landmarks != null:
 		var house := def.trim_prefix(TOKYO_HOUSE)
 		if map.points.has("tokyo_lm_" + house) and map.tokyo.landmarks.views.has(house):
@@ -506,6 +521,13 @@ func _place_visit() -> void:
 	if visit_id == BOSS_VISIT:
 		game.hive.boss.game = game
 		game.hive.boss.start_test()
+		return
+	if visit_id == JUNGLE_VISIT:
+		map.jungle.told_way = true
+		game.hud.announce("TESTRAUM  ·  DSCHUNGEL", "Das geheime Level. Gleich kommen die Affen in drei Wellen; danach öffnet sich der Schrein oben im Tempel. Das Steintor hinter dir führt zum Portal in der Anlage.", 8)
+		return
+	if visit_id == JUNGLE_PORTAL:
+		game.hud.announce("TESTRAUM  ·  DSCHUNGEL-PORTAL", "So steht es in einer Nacht irgendwo in der Anlage (in drei von zehn Nächten). Hineingehen bringt dich in den Dschungel.", 8)
 		return
 	if visit_id == TOKYO_CONVOY and is_instance_valid(map.tokyo) and is_finite(map.tokyo.breach_z):
 		drop_convoy()
@@ -558,7 +580,11 @@ func _keep_look(delta: float) -> void:
 	var flat_now := flat and on
 	holding_flat = flat_now
 	look_left -= delta
-	if look_left <= 0.0:
+	# (v0.93) Only while the switch is on, and once more to put things back: the search
+	# through every node of the world for lamps took 10 ms on the second mission's map - a
+	# jolt twice a second in every night, test room or not.
+	if look_left <= 0.0 and (flat_now or lamps_held):
+		lamps_held = flat_now
 		look_left = 0.5
 		for node in get_tree().root.find_children("*", "Light3D", true, false):
 			var lamp := node as Light3D

@@ -371,9 +371,28 @@ static func _variant(key: String, speaker: String, cue: String, count: int) -> i
 			pool.append(i)
 	if pool.is_empty():
 		pool = range(count)
-	var index: int = pool[randi() % pool.size()]
-	if pool.size() > 1 and index == int(last.get(key, -1)):
-		index = pool[(pool.find(index) + 1) % pool.size()]
+	return _draw(key, pool)
+
+## (v0.93) The variants said of each line in this night: a variant comes again only once all
+## the others of its line have been heard (then the round starts over, never with the one
+## just said). Emptied when a night begins (new_night).
+static var used: Dictionary = {}
+
+static func new_night() -> void:
+	used.clear()
+
+## One of `pool` for `key`: one not said yet in this night's round, never the last one.
+static func _draw(key: String, pool: Array) -> int:
+	var said: Array = used.get(key, [])
+	var fresh: Array = pool.filter(func(i: int) -> bool: return not said.has(i))
+	if fresh.is_empty():
+		said = []
+		fresh = pool.duplicate()
+	if fresh.size() > 1:
+		fresh.erase(int(last.get(key, -1)))
+	var index: int = fresh[randi() % fresh.size()]
+	said.append(index)
+	used[key] = said
 	last[key] = index
 	return index
 
@@ -399,12 +418,7 @@ static func _pair_pick(cue: String) -> int:
 			pool.append(i)
 	if pool.is_empty():
 		pool = range(count)
-	var key := "pair/" + cue
-	var index: int = pool[randi() % pool.size()]
-	if pool.size() > 1 and index == int(last.get(key, -1)):
-		index = pool[(pool.find(index) + 1) % pool.size()]
-	last[key] = index
-	return index
+	return _draw("pair/" + cue, pool)
 
 static func _pair_variant(cue: String, speaker: String, count: int) -> int:
 	var now := Time.get_ticks_msec()

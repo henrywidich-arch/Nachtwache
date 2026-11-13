@@ -296,7 +296,7 @@ func enter(id: String) -> void:
 			if id.ends_with("_lift"):
 				# Into the freight lift of the old route; its twin stands at the chain's head.
 				var chain: Dictionary = map.night.chains[int(chain_of[id])]
-				var real: Rect2 = HiveLayout.LIFTS[chain.out].rect
+				var real: Rect2 = HiveLayout.lift_spec(map.night, str(chain.out)).rect
 				map.set_door("lift_%s" % chain.out, true)
 				game.sounds.play_at("shutter_open", map.points.get("lift_%s_mid" % chain.out, Vector3.ZERO))
 				director.talk("m2_down")
@@ -313,7 +313,7 @@ func enter(id: String) -> void:
 				var tail := _tail(index)
 				if str(tail.get("kind", "")) == "lift" and _last_area(index) == piece:
 					var chain: Dictionary = map.night.chains[index]
-					var real: Rect2 = HiveLayout.LIFTS[chain["in"]].rect
+					var real: Rect2 = HiveLayout.lift_spec(map.night, str(chain["in"])).rect
 					ride = {"room": "%s_kabine" % tail.id, "door": "%s_in" % tail.id, "to_door": "lift_%s" % chain["in"],
 						"shift": Vector3(real.position.x, HiveMap.UNDER, real.position.y) - (tail.origin as Vector3),
 						"then": str(chain.to), "chain": index, "passes": true, "phase": "wait", "left": 0.0}

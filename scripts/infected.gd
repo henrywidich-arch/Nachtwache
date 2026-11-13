@@ -105,6 +105,32 @@ const TYPES := {
 		"radius": 0.45, "height": 0.9, "head": 0.3, "head_size": 0.36, "head_factor": 1.5, "reward": 400, "score": 1500,
 		"stagger": ""
 	},
+	# The monkeys of the secret jungle (JungleLevel, Monkey). `monkey`: they think for
+	# themselves (Monkey); `apart`: they belong to no round (Game.enemy_defeated).
+	"monkey": {
+		"label": "AFFE", "visuals": ["monkey"], "monkey": true, "apart": true,
+		"voice": "", "idle": "", "strike": "", "pain": "", "death": "",
+		"health": 70.0, "health_per_round": 0.0, "speed": 5.6, "speed_per_round": 0.0,
+		"damage": 8.0, "reach": 1.25, "attack_time": 0.5, "attack_gap": 0.85, "strike_at": 0.24,
+		"radius": 0.27, "height": 0.8, "head": 0.55, "head_size": 0.14, "head_factor": 1.0, "reward": 40, "score": 150,
+		"stagger": "flinch"
+	},
+	"monkey_thrower": {
+		"label": "BRÜLLAFFE", "visuals": ["monkey_red"], "monkey": true, "apart": true,
+		"voice": "", "idle": "", "strike": "", "pain": "", "death": "",
+		"health": 60.0, "health_per_round": 0.0, "speed": 5.0, "speed_per_round": 0.0,
+		"damage": 6.0, "reach": 1.2, "attack_time": 0.5, "attack_gap": 1.0, "strike_at": 0.24,
+		"radius": 0.28, "height": 0.85, "head": 0.6, "head_size": 0.15, "head_factor": 1.0, "reward": 45, "score": 175,
+		"stagger": "flinch"
+	},
+	"ape": {
+		"label": "SILBERRÜCKEN", "visuals": ["ape"], "monkey": true, "apart": true,
+		"voice": "", "idle": "", "strike": "", "pain": "", "death": "",
+		"health": 900.0, "health_per_round": 0.0, "speed": 3.4, "speed_per_round": 0.0,
+		"damage": 30.0, "reach": 2.4, "attack_time": 1.2, "attack_gap": 2.4, "strike_at": 0.75,
+		"radius": 0.55, "height": 1.6, "head": 1.15, "head_size": 0.26, "head_factor": 1.2, "reward": 600, "score": 2500,
+		"stagger": ""
+	},
 	# Helix's Containment Response Unit: `visuals` are looks of SoldierVisual, `role` is
 	# what CruSoldier makes of them.
 	"cru_assault": {
@@ -530,6 +556,8 @@ static func visual_for(look: String, human: bool = false) -> InfectedVisual:
 		return ProwlerVisual.new()
 	if look.begins_with("shark"):
 		return SharkVisual.new()
+	if MonkeyVisual.LOOKS.has(look):
+		return MonkeyVisual.new()
 	if human:
 		return CruVisual.new()
 	return InfectedVisual.new()
@@ -1021,7 +1049,7 @@ func _physics_process(delta: float) -> void:
 		return
 	# Animate first: a clip that carries the body reports how far it moves this frame.
 	var moved := get_real_velocity()
-	model.animate(delta, Vector2(moved.x, moved.z).length())
+	_pose(delta, Vector2(moved.x, moved.z).length())
 	if loiter and _loiter(delta):
 		return
 	cooldown -= delta
@@ -1184,6 +1212,42 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	var look := direction if pace > 0.1 and direction.length() > 0.1 else Vector3(offset.x, 0, offset.y).normalized()
 	_ambient(delta, look, distance > 0.05 and held_left <= 0.0)
+
+## (v0.93) Posing a body is the dearest part of an infected (a sixth of a millisecond each
+## frame, most of a fight's script time): one that only walks or stands, far off or out of
+## the camera's view, is posed every second or third frame, with the time saved up - nobody
+## sees the difference, the hits land as before.
+var pose_due := 0.0
+var pose_skipped := 0
+
+func _pose(delta: float, speed: float) -> void:
+	var every := _pose_every()
+	pose_due += delta
+	if pose_skipped + 1 < every:
+		pose_skipped += 1
+		model.travel = 0.0
+		return
+	model.animate(pose_due, speed)
+	pose_due = 0.0
+	pose_skipped = 0
+
+func _pose_every() -> int:
+	if model.state != "move" or model.dying or attack_clock >= 0.0 or held_left > 0.0 or _flinching():
+		return 1
+	# (The checks without a screen see every frame, as they always did.)
+	var eye := get_viewport().get_camera_3d()
+	if eye == null or DisplayServer.get_name() == "headless":
+		return 1
+	var gap := eye.global_position.distance_to(global_position)
+	if gap < 18.0:
+		return 1
+	if gap > 45.0 or not eye.is_position_in_frustum(global_position + Vector3(0, 1.0, 0)):
+		return 3
+	return 2 if gap > 25.0 else 1
+
+## While a hit still shows on the body (it flinches), it is posed every frame.
+func _flinching() -> bool:
+	return model.flinch > 0.01
 
 ## A quick step aside while charging (see JUKE_KINDS): the speed it adds this frame. The
 ## body leans into it by itself (InfectedVisual.lean).

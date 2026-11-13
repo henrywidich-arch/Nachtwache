@@ -994,37 +994,49 @@ const BARKS := {
 			"Sharper.",
 			"Weapons improved.",
 			"Stronger now.",
-			"Better. Good."
+			"Better. Good.",
+			"Heavier hits.",
+			"It bites harder."
 		],
 		"havoc": [
 			"Whoa, bigger bang, I feel it!",
 			"Weapons are growing, ha ha, yes!",
 			"Everything hits harder, I love this night!",
-			"Boom, we got stronger, can you feel it?"
+			"Boom, we got stronger, can you feel it?",
+			"Bigger boom! Yes!",
+			"It hits harder! I can feel it!"
 		],
 		"phantom": [
 			"Our tools are improving. How pleasant.",
 			"Rather better. I approve.",
 			"A sharper instrument, at last.",
-			"The night makes us stronger, it seems."
+			"The night makes us stronger, it seems.",
+			"A finer instrument now. Good.",
+			"Ah. That is an improvement."
 		],
 		"raven": [
 			"Better.",
 			"The rifle is sharper now.",
 			"We are improving. Good.",
-			"Stronger. Fine by me."
+			"Stronger. Fine by me.",
+			"Sharper. Good.",
+			"Hits harder now."
 		],
 		"scorpion": [
 			"Now that is more like it, hits like a truck!",
 			"Heh. My gun just got meaner.",
 			"We are getting dangerous, boys.",
-			"Hell, that kicks harder. I love it."
+			"Hell, that kicks harder. I love it.",
+			"Betty just got meaner! I love it!",
+			"Ooh, that kicks harder now!"
 		],
 		"viper": [
 			"Weapons are tighter, nice.",
 			"Feels better in my hands. Good.",
 			"We are getting stronger, keep it up.",
-			"Upgrade confirmed. Let us use it."
+			"Upgrade confirmed. Let us use it.",
+			"Weapons are better now. Use it.",
+			"Feels sharper. Good."
 		]
 	},
 	"big_kill": {
@@ -1033,21 +1045,27 @@ const BARKS := {
 			"That one will not get up.",
 			"Heavy. Finished.",
 			"The big one. Gone.",
-			"Heavy. Down."
+			"Heavy. Down.",
+			"Big one. Done.",
+			"Big one. Finished quietly."
 		],
 		"havoc": [
 			"Ha! The big fella has left the building!",
 			"That was the big one. I felt that in my leg.",
 			"Bye bye, big boy.",
 			"The big one went splat! Best day ever!",
-			"Did you hear that thud? Glorious!"
+			"Did you hear that thud? Glorious!",
+			"Boom! The big one is dead! Yes!",
+			"Did you hear it hit the floor? Beautiful!"
 		],
 		"phantom": [
 			"Magnificent. Do applaud quietly.",
 			"That was a large one. It did not enjoy the evening, I think.",
 			"Down it goes. The heavy ones always fall so loudly.",
 			"And the large one falls. Applause is optional.",
-			"Big, ugly and finished."
+			"Big, ugly and finished.",
+			"The large one has fallen. Splendid.",
+			"And down it goes. Bravo."
 		],
 		"raven": [
 			"Big and dead.",
@@ -1056,7 +1074,9 @@ const BARKS := {
 			"Big. Dead. Same thing now.",
 			"It was strong. Not strong enough.",
 			"The monster is quiet.",
-			"That one will haunt nobody."
+			"That one will haunt nobody.",
+			"The big one is dead.",
+			"It fell. Good."
 		],
 		"scorpion": [
 			"Boom! Down goes the big one!",
@@ -1065,7 +1085,9 @@ const BARKS := {
 			"Timber! Ha ha!",
 			"The bigger they are, the louder they splat!",
 			"Somebody take a picture, that was huge!",
-			"Down goes the big boy!"
+			"Down goes the big boy!",
+			"Ha! The big one is down! Who is next?",
+			"Timber! Look at it go!"
 		],
 		"viper": [
 			"Heavy target down.",
@@ -1074,7 +1096,9 @@ const BARKS := {
 			"Big one neutralized. Good teamwork.",
 			"Priority target is down.",
 			"The heavy is finished. Reset.",
-			"That thing is dead. Check your ammo."
+			"That thing is dead. Check your ammo.",
+			"Big one is down. Good work.",
+			"Special neutralized. Stay alert."
 		]
 	},
 	"bt_ghost_havoc_01_1": {
@@ -1117,6 +1141,56 @@ const BARKS := {
 			"Oh. Oh! That one is for later!"
 		]
 	},
+	"bt_ghost_havoc_03_1": {
+		"havoc": [
+			"Ghost! Just us two again! Like old times!"
+		]
+	},
+	"bt_ghost_havoc_03_2": {
+		"ghost": [
+			"Old times were quieter."
+		]
+	},
+	"bt_ghost_havoc_03_3": {
+		"havoc": [
+			"Old times were boring!"
+		]
+	},
+	"bt_ghost_havoc_04_1": {
+		"ghost": [
+			"Do not throw anything near me."
+		]
+	},
+	"bt_ghost_havoc_04_2": {
+		"havoc": [
+			"What about near the zombies near you?"
+		]
+	},
+	"bt_ghost_havoc_04_3": {
+		"ghost": [
+			"... Fine."
+		]
+	},
+	"bt_ghost_havoc_05_1": {
+		"havoc": [
+			"Ghost, what do you think about when you wait?"
+		]
+	},
+	"bt_ghost_havoc_05_2": {
+		"ghost": [
+			"Silence."
+		]
+	},
+	"bt_ghost_havoc_05_3": {
+		"havoc": [
+			"I think about explosions!"
+		]
+	},
+	"bt_ghost_havoc_05_4": {
+		"ghost": [
+			"I know. I can hear you thinking."
+		]
+	},
 	"bt_ghost_phantom_01_1": {
 		"phantom": [
 			"Ghost, say something nice about me."
@@ -1140,6 +1214,51 @@ const BARKS := {
 	"bt_ghost_phantom_02_2": {
 		"phantom": [
 			"Of course she did. She simply never knew how well."
+		]
+	},
+	"bt_ghost_phantom_03_1": {
+		"phantom": [
+			"Ghost. Our little team again. Do try to speak this time."
+		]
+	},
+	"bt_ghost_phantom_03_2": {
+		"ghost": [
+			"I will try."
+		]
+	},
+	"bt_ghost_phantom_03_3": {
+		"phantom": [
+			"Three whole words. I am touched."
+		]
+	},
+	"bt_ghost_phantom_04_1": {
+		"ghost": [
+			"You talk to hide your nerves."
+		]
+	},
+	"bt_ghost_phantom_04_2": {
+		"phantom": [
+			"And you keep quiet to hide yours."
+		]
+	},
+	"bt_ghost_phantom_04_3": {
+		"ghost": [
+			"Yes."
+		]
+	},
+	"bt_ghost_phantom_05_1": {
+		"phantom": [
+			"Do you ever miss Helix, Ghost?"
+		]
+	},
+	"bt_ghost_phantom_05_2": {
+		"ghost": [
+			"The coffee."
+		]
+	},
+	"bt_ghost_phantom_05_3": {
+		"phantom": [
+			"At last. Something we agree on."
 		]
 	},
 	"bt_ghost_raven_01_1": {
@@ -1182,6 +1301,61 @@ const BARKS := {
 			"Keep walking."
 		]
 	},
+	"bt_ghost_raven_03_1": {
+		"raven": [
+			"Ghost."
+		]
+	},
+	"bt_ghost_raven_03_2": {
+		"ghost": [
+			"Raven."
+		]
+	},
+	"bt_ghost_raven_03_3": {
+		"raven": [
+			"Quiet night?"
+		]
+	},
+	"bt_ghost_raven_03_4": {
+		"ghost": [
+			"Let us keep it that way."
+		]
+	},
+	"bt_ghost_raven_04_1": {
+		"ghost": [
+			"You move well in the dark."
+		]
+	},
+	"bt_ghost_raven_04_2": {
+		"raven": [
+			"The dark is where I feel safe."
+		]
+	},
+	"bt_ghost_raven_04_3": {
+		"ghost": [
+			"Me too."
+		]
+	},
+	"bt_ghost_raven_05_1": {
+		"raven": [
+			"How many tonight?"
+		]
+	},
+	"bt_ghost_raven_05_2": {
+		"ghost": [
+			"Twenty three."
+		]
+	},
+	"bt_ghost_raven_05_3": {
+		"raven": [
+			"Twenty five."
+		]
+	},
+	"bt_ghost_raven_05_4": {
+		"ghost": [
+			"... The night is not over."
+		]
+	},
 	"bt_ghost_scorpion_01_1": {
 		"scorpion": [
 			"Ghost, buddy. Do you ever say more than three words at once?"
@@ -1222,6 +1396,61 @@ const BARKS := {
 			"You breathe too loud. Start there."
 		]
 	},
+	"bt_ghost_scorpion_03_1": {
+		"scorpion": [
+			"Ghost, buddy! Ready for a fun night?"
+		]
+	},
+	"bt_ghost_scorpion_03_2": {
+		"ghost": [
+			"No."
+		]
+	},
+	"bt_ghost_scorpion_03_3": {
+		"scorpion": [
+			"Great! Me neither! We already have something in common!"
+		]
+	},
+	"bt_ghost_scorpion_04_1": {
+		"scorpion": [
+			"You ever laugh, Ghost?"
+		]
+	},
+	"bt_ghost_scorpion_04_2": {
+		"ghost": [
+			"Once."
+		]
+	},
+	"bt_ghost_scorpion_04_3": {
+		"scorpion": [
+			"What was so funny?"
+		]
+	},
+	"bt_ghost_scorpion_04_4": {
+		"ghost": [
+			"You. Falling off a fence."
+		]
+	},
+	"bt_ghost_scorpion_05_1": {
+		"ghost": [
+			"Your shotgun. It is loud."
+		]
+	},
+	"bt_ghost_scorpion_05_2": {
+		"scorpion": [
+			"That is the point, buddy!"
+		]
+	},
+	"bt_ghost_scorpion_05_3": {
+		"ghost": [
+			"They hear you a mile away."
+		]
+	},
+	"bt_ghost_scorpion_05_4": {
+		"scorpion": [
+			"Good. Then they come to me!"
+		]
+	},
 	"bt_ghost_viper_01_1": {
 		"viper": [
 			"Ghost. Your angle on the left, mine on the right."
@@ -1252,6 +1481,51 @@ const BARKS := {
 			"Do not tell Phantom I said that."
 		]
 	},
+	"bt_ghost_viper_03_1": {
+		"viper": [
+			"Ghost. Glad to have you with us tonight."
+		]
+	},
+	"bt_ghost_viper_03_2": {
+		"ghost": [
+			"Hm. Glad to be with someone who plans."
+		]
+	},
+	"bt_ghost_viper_04_1": {
+		"ghost": [
+			"Your squad. They trust you."
+		]
+	},
+	"bt_ghost_viper_04_2": {
+		"viper": [
+			"I try to deserve it."
+		]
+	},
+	"bt_ghost_viper_04_3": {
+		"ghost": [
+			"You do."
+		]
+	},
+	"bt_ghost_viper_05_1": {
+		"viper": [
+			"You could have left us at the station."
+		]
+	},
+	"bt_ghost_viper_05_2": {
+		"ghost": [
+			"I could have."
+		]
+	},
+	"bt_ghost_viper_05_3": {
+		"viper": [
+			"Why did you not?"
+		]
+	},
+	"bt_ghost_viper_05_4": {
+		"ghost": [
+			"Better odds. And better company."
+		]
+	},
 	"bt_havoc_phantom_01_1": {
 		"havoc": [
 			"Phantom, admit it. You missed me."
@@ -1275,6 +1549,56 @@ const BARKS := {
 	"bt_havoc_phantom_02_3": {
 		"phantom": [
 			"After, I will hold the lighter."
+		]
+	},
+	"bt_havoc_phantom_03_1": {
+		"havoc": [
+			"Phantom! Together again! Like the old days!"
+		]
+	},
+	"bt_havoc_phantom_03_2": {
+		"phantom": [
+			"The old days had fewer explosions."
+		]
+	},
+	"bt_havoc_phantom_03_3": {
+		"havoc": [
+			"No, they had more! You just forgot!"
+		]
+	},
+	"bt_havoc_phantom_04_1": {
+		"phantom": [
+			"Havoc, please stop humming."
+		]
+	},
+	"bt_havoc_phantom_04_2": {
+		"havoc": [
+			"I am not humming. That is my leg."
+		]
+	},
+	"bt_havoc_phantom_04_3": {
+		"phantom": [
+			"Then do oil it."
+		]
+	},
+	"bt_havoc_phantom_05_1": {
+		"havoc": [
+			"Phantom, if we survive this, let us open a shop."
+		]
+	},
+	"bt_havoc_phantom_05_2": {
+		"phantom": [
+			"Selling what?"
+		]
+	},
+	"bt_havoc_phantom_05_3": {
+		"havoc": [
+			"Fireworks! The big ones!"
+		]
+	},
+	"bt_havoc_phantom_05_4": {
+		"phantom": [
+			"I shall handle the insurance."
 		]
 	},
 	"bt_havoc_raven_01_1": {
@@ -1305,6 +1629,61 @@ const BARKS := {
 	"bt_havoc_raven_02_3": {
 		"raven": [
 			"It is a dinner bell."
+		]
+	},
+	"bt_havoc_raven_03_1": {
+		"havoc": [
+			"Raven! You and me, the dream team!"
+		]
+	},
+	"bt_havoc_raven_03_2": {
+		"raven": [
+			"No."
+		]
+	},
+	"bt_havoc_raven_03_3": {
+		"havoc": [
+			"The nightmare team, then!"
+		]
+	},
+	"bt_havoc_raven_03_4": {
+		"raven": [
+			"... Better."
+		]
+	},
+	"bt_havoc_raven_04_1": {
+		"havoc": [
+			"What is your favorite explosion?"
+		]
+	},
+	"bt_havoc_raven_04_2": {
+		"raven": [
+			"The one that does not happen near me."
+		]
+	},
+	"bt_havoc_raven_04_3": {
+		"havoc": [
+			"Boring! But fair."
+		]
+	},
+	"bt_havoc_raven_05_1": {
+		"raven": [
+			"Your leg. Does it hurt?"
+		]
+	},
+	"bt_havoc_raven_05_2": {
+		"havoc": [
+			"Only when it rains. Or when I kick things."
+		]
+	},
+	"bt_havoc_raven_05_3": {
+		"raven": [
+			"So always."
+		]
+	},
+	"bt_havoc_raven_05_4": {
+		"havoc": [
+			"So always!"
 		]
 	},
 	"bt_havoc_scorpion_01_1": {
@@ -1352,6 +1731,61 @@ const BARKS := {
 			"I saw it. I am still picking it out of my hair."
 		]
 	},
+	"bt_havoc_scorpion_04_1": {
+		"havoc": [
+			"Scorpion! Partner! Ready to break things together?"
+		]
+	},
+	"bt_havoc_scorpion_04_2": {
+		"scorpion": [
+			"Partner? We met an hour ago."
+		]
+	},
+	"bt_havoc_scorpion_04_3": {
+		"havoc": [
+			"Best hour of my life!"
+		]
+	},
+	"bt_havoc_scorpion_05_1": {
+		"scorpion": [
+			"Havoc, what is in the bag?"
+		]
+	},
+	"bt_havoc_scorpion_05_2": {
+		"havoc": [
+			"Snacks!"
+		]
+	},
+	"bt_havoc_scorpion_05_3": {
+		"scorpion": [
+			"Really?"
+		]
+	},
+	"bt_havoc_scorpion_05_4": {
+		"havoc": [
+			"No! Explosives! But one of them is shaped like a sandwich!"
+		]
+	},
+	"bt_havoc_scorpion_06_1": {
+		"havoc": [
+			"You and me, we should start a band!"
+		]
+	},
+	"bt_havoc_scorpion_06_2": {
+		"scorpion": [
+			"Betty on drums, you on fireworks?"
+		]
+	},
+	"bt_havoc_scorpion_06_3": {
+		"havoc": [
+			"Yes! And the stage blows up at the end!"
+		]
+	},
+	"bt_havoc_scorpion_06_4": {
+		"scorpion": [
+			"Every night?"
+		]
+	},
 	"bt_havoc_viper_01_1": {
 		"viper": [
 			"Havoc. One rule. You throw nothing without telling me first."
@@ -1380,6 +1814,56 @@ const BARKS := {
 	"bt_havoc_viper_02_3": {
 		"havoc": [
 			"So do explosions! Just not the people nearby."
+		]
+	},
+	"bt_havoc_viper_03_1": {
+		"viper": [
+			"Havoc. You are with me tonight. Rules first."
+		]
+	},
+	"bt_havoc_viper_03_2": {
+		"havoc": [
+			"Rules! I love rules! What are they?"
+		]
+	},
+	"bt_havoc_viper_03_3": {
+		"viper": [
+			"Do not blow up the team."
+		]
+	},
+	"bt_havoc_viper_03_4": {
+		"havoc": [
+			"That is a short list! Easy!"
+		]
+	},
+	"bt_havoc_viper_04_1": {
+		"havoc": [
+			"Viper, do you ever just want to blow something up?"
+		]
+	},
+	"bt_havoc_viper_04_2": {
+		"viper": [
+			"Every time you talk."
+		]
+	},
+	"bt_havoc_viper_04_3": {
+		"havoc": [
+			"See? We are the same!"
+		]
+	},
+	"bt_havoc_viper_05_1": {
+		"viper": [
+			"Good work back there. You kept your fuse short."
+		]
+	},
+	"bt_havoc_viper_05_2": {
+		"havoc": [
+			"I was being careful! Did you notice?"
+		]
+	},
+	"bt_havoc_viper_05_3": {
+		"viper": [
+			"I noticed the ceiling is still standing."
 		]
 	},
 	"bt_phantom_raven_01_1": {
@@ -1417,6 +1901,56 @@ const BARKS := {
 			"Not my best students, then."
 		]
 	},
+	"bt_phantom_raven_03_1": {
+		"phantom": [
+			"Raven. I hope you have stopped aiming at my head."
+		]
+	},
+	"bt_phantom_raven_03_2": {
+		"raven": [
+			"Mostly."
+		]
+	},
+	"bt_phantom_raven_03_3": {
+		"phantom": [
+			"Splendid. Progress."
+		]
+	},
+	"bt_phantom_raven_04_1": {
+		"raven": [
+			"Your coat. Why white?"
+		]
+	},
+	"bt_phantom_raven_04_2": {
+		"phantom": [
+			"So they can see how clean I stay."
+		]
+	},
+	"bt_phantom_raven_04_3": {
+		"raven": [
+			"It is grey now."
+		]
+	},
+	"bt_phantom_raven_04_4": {
+		"phantom": [
+			"Rude, but accurate."
+		]
+	},
+	"bt_phantom_raven_05_1": {
+		"phantom": [
+			"You never smile, do you?"
+		]
+	},
+	"bt_phantom_raven_05_2": {
+		"raven": [
+			"I am smiling now."
+		]
+	},
+	"bt_phantom_raven_05_3": {
+		"phantom": [
+			"Good heavens. I would never have known."
+		]
+	},
 	"bt_phantom_scorpion_01_1": {
 		"phantom": [
 			"Do you always talk this much, or is tonight special?"
@@ -1442,6 +1976,56 @@ const BARKS := {
 			"Tailored. Helix only paid for the holes."
 		]
 	},
+	"bt_phantom_scorpion_03_1": {
+		"phantom": [
+			"So I am with the funny one tonight. How delightful."
+		]
+	},
+	"bt_phantom_scorpion_03_2": {
+		"scorpion": [
+			"And I am with the fancy one. Try not to get blood on the jacket."
+		]
+	},
+	"bt_phantom_scorpion_03_3": {
+		"phantom": [
+			"Too late. I simply choose to ignore it."
+		]
+	},
+	"bt_phantom_scorpion_04_1": {
+		"scorpion": [
+			"Phantom, what did you do before Helix?"
+		]
+	},
+	"bt_phantom_scorpion_04_2": {
+		"phantom": [
+			"Opera."
+		]
+	},
+	"bt_phantom_scorpion_04_3": {
+		"scorpion": [
+			"Wait. Seriously?"
+		]
+	},
+	"bt_phantom_scorpion_04_4": {
+		"phantom": [
+			"No. But your face was worth it."
+		]
+	},
+	"bt_phantom_scorpion_05_1": {
+		"phantom": [
+			"You named your shotgun Betty."
+		]
+	},
+	"bt_phantom_scorpion_05_2": {
+		"scorpion": [
+			"Yep. And you named yourself Phantom."
+		]
+	},
+	"bt_phantom_scorpion_05_3": {
+		"phantom": [
+			"... Touché."
+		]
+	},
 	"bt_phantom_viper_01_1": {
 		"phantom": [
 			"You run a tidy team, Viper. I almost tried to recruit you once."
@@ -1465,6 +2049,56 @@ const BARKS := {
 	"bt_phantom_viper_02_2": {
 		"phantom": [
 			"You will be the first to know. I promise you that much."
+		]
+	},
+	"bt_phantom_viper_03_1": {
+		"phantom": [
+			"Viper. It seems we are a team tonight."
+		]
+	},
+	"bt_phantom_viper_03_2": {
+		"viper": [
+			"Seems so. Watch my back, I watch yours."
+		]
+	},
+	"bt_phantom_viper_03_3": {
+		"phantom": [
+			"How old-fashioned. I accept."
+		]
+	},
+	"bt_phantom_viper_04_1": {
+		"viper": [
+			"Why did you leave Helix, Phantom?"
+		]
+	},
+	"bt_phantom_viper_04_2": {
+		"phantom": [
+			"They stopped paying for my coffee."
+		]
+	},
+	"bt_phantom_viper_04_3": {
+		"viper": [
+			"The real reason."
+		]
+	},
+	"bt_phantom_viper_04_4": {
+		"phantom": [
+			"They stopped asking what was right. I had not."
+		]
+	},
+	"bt_phantom_viper_05_1": {
+		"phantom": [
+			"You give orders like someone who has buried friends."
+		]
+	},
+	"bt_phantom_viper_05_2": {
+		"viper": [
+			"I have."
+		]
+	},
+	"bt_phantom_viper_05_3": {
+		"phantom": [
+			"Then we understand each other."
 		]
 	},
 	"bt_raven_scorpion_01_1": {
@@ -1617,6 +2251,76 @@ const BARKS := {
 			"We agree on something."
 		]
 	},
+	"bt_raven_scorpion_10_1": {
+		"scorpion": [
+			"No Viper tonight. Who is going to tell us to drink water?"
+		]
+	},
+	"bt_raven_scorpion_10_2": {
+		"raven": [
+			"Drink water."
+		]
+	},
+	"bt_raven_scorpion_10_3": {
+		"scorpion": [
+			"Wow. You even do the voice."
+		]
+	},
+	"bt_raven_scorpion_10_4": {
+		"raven": [
+			"Somebody has to keep you alive."
+		]
+	},
+	"bt_raven_scorpion_11_1": {
+		"scorpion": [
+			"Raven, what do you do when this is all over?"
+		]
+	},
+	"bt_raven_scorpion_11_2": {
+		"raven": [
+			"Sleep."
+		]
+	},
+	"bt_raven_scorpion_11_3": {
+		"scorpion": [
+			"And after that?"
+		]
+	},
+	"bt_raven_scorpion_11_4": {
+		"raven": [
+			"Sleep more. Without you humming."
+		]
+	},
+	"bt_raven_scorpion_12_1": {
+		"raven": [
+			"You talk to keep the fear away."
+		]
+	},
+	"bt_raven_scorpion_12_2": {
+		"scorpion": [
+			"Huh. And you go quiet for the same reason."
+		]
+	},
+	"bt_raven_scorpion_12_3": {
+		"raven": [
+			"... Maybe."
+		]
+	},
+	"bt_raven_scorpion_13_1": {
+		"scorpion": [
+			"Did you see me jump that fence? Graceful, right?"
+		]
+	},
+	"bt_raven_scorpion_13_2": {
+		"raven": [
+			"You fell over it."
+		]
+	},
+	"bt_raven_scorpion_13_3": {
+		"scorpion": [
+			"Gracefully."
+		]
+	},
 	"bt_raven_viper_01_1": {
 		"viper": [
 			"You are quiet, Raven. Even for you."
@@ -1750,6 +2454,86 @@ const BARKS := {
 	"bt_raven_viper_08_3": {
 		"viper": [
 			"Then you watch the fields. I have the road."
+		]
+	},
+	"bt_raven_viper_09_1": {
+		"viper": [
+			"Scorpion is not with us tonight. It will be quiet."
+		]
+	},
+	"bt_raven_viper_09_2": {
+		"raven": [
+			"Good."
+		]
+	},
+	"bt_raven_viper_09_3": {
+		"viper": [
+			"You will miss the jokes."
+		]
+	},
+	"bt_raven_viper_09_4": {
+		"raven": [
+			"... A little. Do not tell him."
+		]
+	},
+	"bt_raven_viper_10_1": {
+		"raven": [
+			"How many did we lose before I joined?"
+		]
+	},
+	"bt_raven_viper_10_2": {
+		"viper": [
+			"Too many."
+		]
+	},
+	"bt_raven_viper_10_3": {
+		"raven": [
+			"Not tonight."
+		]
+	},
+	"bt_raven_viper_10_4": {
+		"viper": [
+			"Not tonight."
+		]
+	},
+	"bt_raven_viper_11_1": {
+		"viper": [
+			"Your aim is getting even better."
+		]
+	},
+	"bt_raven_viper_11_2": {
+		"raven": [
+			"I practise on Scorpion's cans."
+		]
+	},
+	"bt_raven_viper_11_3": {
+		"viper": [
+			"Does he know?"
+		]
+	},
+	"bt_raven_viper_11_4": {
+		"raven": [
+			"He thinks it is ghosts."
+		]
+	},
+	"bt_raven_viper_12_1": {
+		"raven": [
+			"You never sleep before a mission."
+		]
+	},
+	"bt_raven_viper_12_2": {
+		"viper": [
+			"I go through the plan."
+		]
+	},
+	"bt_raven_viper_12_3": {
+		"raven": [
+			"And after a mission?"
+		]
+	},
+	"bt_raven_viper_12_4": {
+		"viper": [
+			"I go through what went wrong."
 		]
 	},
 	"bt_scorpion_viper_01_1": {
@@ -1887,6 +2671,81 @@ const BARKS := {
 			"The bakers are out there in the fields, Scorpion. Do not ask them for bread."
 		]
 	},
+	"bt_scorpion_viper_10_1": {
+		"scorpion": [
+			"Just you and me tonight, boss. Raven sends her love."
+		]
+	},
+	"bt_scorpion_viper_10_2": {
+		"viper": [
+			"Raven does not send love."
+		]
+	},
+	"bt_scorpion_viper_10_3": {
+		"scorpion": [
+			"She sends silence. Same thing, really."
+		]
+	},
+	"bt_scorpion_viper_10_4": {
+		"viper": [
+			"Then we make enough noise for three. Stay close."
+		]
+	},
+	"bt_scorpion_viper_11_1": {
+		"viper": [
+			"Scorpion. What was your worst job before this?"
+		]
+	},
+	"bt_scorpion_viper_11_2": {
+		"scorpion": [
+			"Clown at kids' parties. Two weeks."
+		]
+	},
+	"bt_scorpion_viper_11_3": {
+		"viper": [
+			"What happened?"
+		]
+	},
+	"bt_scorpion_viper_11_4": {
+		"scorpion": [
+			"The kids were scarier than these guys."
+		]
+	},
+	"bt_scorpion_viper_12_1": {
+		"scorpion": [
+			"Boss, you ever think about retiring?"
+		]
+	},
+	"bt_scorpion_viper_12_2": {
+		"viper": [
+			"Every night."
+		]
+	},
+	"bt_scorpion_viper_12_3": {
+		"scorpion": [
+			"And?"
+		]
+	},
+	"bt_scorpion_viper_12_4": {
+		"viper": [
+			"And then you do something stupid, and I stay."
+		]
+	},
+	"bt_scorpion_viper_13_1": {
+		"viper": [
+			"You reloaded in cover that time. I noticed."
+		]
+	},
+	"bt_scorpion_viper_13_2": {
+		"scorpion": [
+			"See? I listen. Sometimes."
+		]
+	},
+	"bt_scorpion_viper_13_3": {
+		"viper": [
+			"Do it twice and I will put it in the report."
+		]
+	},
 	"bye": {
 		"shop": [
 			"Walk safe. My prices will not.",
@@ -1898,17 +2757,26 @@ const BARKS := {
 		"ghost": [
 			"Nothing left.",
 			"Still. Finally.",
-			"All quiet. I do not trust it."
+			"All quiet. I do not trust it.",
+			"Silence. Good.",
+			"Nothing breathes.",
+			"Clear. For now."
 		],
 		"havoc": [
 			"Quiet again. I hate quiet.",
 			"That is all of them? Somebody check under the floor, there must be more!",
-			"Done! Nobody touch anything, I want to look at the mess."
+			"Done! Nobody touch anything, I want to look at the mess.",
+			"Clear! Boring! Bring more!",
+			"All gone? Already? Rude.",
+			"Done! I want a rematch!"
 		],
 		"phantom": [
 			"Quiet again. How restful.",
 			"That seems to be all of them. A pity.",
-			"Clear. Nobody move yet; let the silence settle."
+			"Clear. Nobody move yet; let the silence settle.",
+			"Clear. Shall we tidy up?",
+			"That is the end of that.",
+			"Silence. I rather missed it."
 		],
 		"raven": [
 			"Quiet.",
@@ -1919,7 +2787,11 @@ const BARKS := {
 			"Silence again.",
 			"Quiet. I like it.",
 			"That was all of them. This time.",
-			"Dead. All of them."
+			"Dead. All of them.",
+			"Nothing left. Good.",
+			"No more of them. For now.",
+			"All down. Check the shadows.",
+			"Quiet again."
 		],
 		"scorpion": [
 			"Is that it? Shame.",
@@ -1930,7 +2802,11 @@ const BARKS := {
 			"That is the last of them. For now!",
 			"And they say I cannot dance!",
 			"Clean-up on aisle everywhere!",
-			"Ha! Who is next? Anybody? No?"
+			"Ha! Who is next? Anybody? No?",
+			"That is all of them? Lame.",
+			"Clear! Somebody sweep this up!",
+			"Ha! Who wants to go again?",
+			"All quiet. Betty is still hungry."
 		],
 		"viper": [
 			"Area secure.",
@@ -1941,7 +2817,11 @@ const BARKS := {
 			"Clear. Take a breath.",
 			"That is the lot. Breathe, then move.",
 			"Good. Patch up while it lasts.",
-			"All clear. Nobody relax."
+			"All clear. Nobody relax.",
+			"Area is clear. Reload and regroup.",
+			"Clear. Good work, everyone.",
+			"Nothing moving. Use the time.",
+			"Clear for now. Stay sharp."
 		]
 	},
 	"contact": {
@@ -2031,37 +2911,49 @@ const BARKS := {
 			"Helix soldiers. Loud ones.",
 			"Boots, not claws. C.R.U.",
 			"They walk like they are paid by the hour.",
-			"C.R.U. Do not give them a clean line."
+			"C.R.U. Do not give them a clean line.",
+			"C.R.U. Get low.",
+			"Soldiers. I count six."
 		],
 		"havoc": [
 			"Helix soldiers! They never learn!",
 			"Look at those matching uniforms. Adorable. Let us ruin them.",
 			"Company! Armed company! My favorite kind.",
-			"Hm. Paid killers. I used to be one. It was a better job than this."
+			"Hm. Paid killers. I used to be one. It was a better job than this.",
+			"Soldiers! Finally, a fair fight!",
+			"Helix! Let us ruin their day!"
 		],
 		"phantom": [
 			"Helix soldiers. They never learn.",
 			"Company, and so badly dressed for it.",
 			"C.R.U. ahead. Do not stand in the open.",
-			"Ah, the C.R.U. Shall we teach them some manners?"
+			"Ah, the C.R.U. Shall we teach them some manners?",
+			"C.R.U. Old friends. Shoot them.",
+			"Helix soldiers. Do keep your heads down."
 		],
 		"raven": [
 			"Gunmen.",
 			"Humans. They bleed faster.",
 			"Helix soldiers. Stay low and pick them off.",
-			"Real soldiers. Do not stand up."
+			"Real soldiers. Do not stand up.",
+			"Soldiers. Stay low.",
+			"Gunmen. Pick them off."
 		],
 		"scorpion": [
 			"Uniforms! Somebody paid these boys!",
 			"Hey, they brought rifles to the party!",
 			"Bullets incoming, get your heads down!",
-			"Helix goons! Make them regret it!"
+			"Helix goons! Make them regret it!",
+			"Guys with guns! Real guns!",
+			"Helix boys! Get down!"
 		],
 		"viper": [
 			"Hostile soldiers! Take cover and return fire!",
 			"Armed contacts, Helix uniform!",
 			"C.R.U. ahead. Use the cover, make every shot count.",
-			"Gunfire! Keep low!"
+			"Gunfire! Keep low!",
+			"Armed soldiers! Find cover!",
+			"C.R.U. contact! Return fire!"
 		]
 	},
 	"down": {
@@ -2069,19 +2961,25 @@ const BARKS := {
 			"Down. Need a hand.",
 			"Cannot move. Help.",
 			"Ugh. I am hit. Come.",
-			"Someone. Now."
+			"Someone. Now.",
+			"On the floor. Come.",
+			"Cannot stand."
 		],
 		"havoc": [
 			"Down, down, down! Little help here!",
 			"Ugh. Somebody pick me up, I am in pieces. Mostly metal pieces.",
 			"Hey! Anybody! I fell over! Not funny!",
-			"I am hit! Come get me before I get comfortable!"
+			"I am hit! Come get me before I get comfortable!",
+			"I fell! Help me up!",
+			"Down! Not funny! Help!"
 		],
 		"phantom": [
 			"I am down. This is most undignified.",
 			"I seem to be on the floor. Assistance, please.",
 			"Down. Do not admire the view; come and get me.",
-			"Help. Now would be pleasant."
+			"Help. Now would be pleasant.",
+			"I am down. Do hurry, please.",
+			"On the floor. Not by choice."
 		],
 		"raven": [
 			"Down. Come now.",
@@ -2090,7 +2988,9 @@ const BARKS := {
 			"Hit hard. Need a hand.",
 			"Down. Come quick.",
 			"I cannot get up. Hurry.",
-			"They got me. Help."
+			"They got me. Help.",
+			"On the ground. Hurry.",
+			"I cannot stand. Come."
 		],
 		"scorpion": [
 			"Ah, damn! I am down!",
@@ -2099,7 +2999,9 @@ const BARKS := {
 			"I am down, you hear me? Get over here!",
 			"I am down! This is so embarrassing!",
 			"Get me up, I still have jokes left!",
-			"Help! Floor is cold!"
+			"Help! Floor is cold!",
+			"Ow! I am down, help me up!",
+			"Somebody grab me! Quick!"
 		],
 		"viper": [
 			"Down! Cover and revive me!",
@@ -2108,7 +3010,9 @@ const BARKS := {
 			"Hit hard, cannot stand. Pull me up!",
 			"I am down! Get to me!",
 			"Hit hard! I need a revive!",
-			"Cannot move! Help!"
+			"Cannot move! Help!",
+			"I am down! Need a revive!",
+			"Down! Somebody get to me!"
 		]
 	},
 	"flank": {
@@ -2264,32 +3168,44 @@ const BARKS := {
 		"ghost": [
 			"Gear received.",
 			"Thanks, leader.",
-			"Better kit."
+			"Better kit.",
+			"Good kit.",
+			"Useful. Thank you."
 		],
 		"havoc": [
 			"Presents! Thank you, thank you, thank you!",
 			"New toys, ha ha, I love it!",
-			"Boom, now we are cooking, leader!"
+			"Boom, now we are cooking, leader!",
+			"Presents! I love presents!",
+			"New stuff! Thank you!"
 		],
 		"phantom": [
 			"How generous of you, leader.",
 			"Splendid, we are properly dressed now.",
-			"Gear of quality. I shall try not to ruin it."
+			"Gear of quality. I shall try not to ruin it.",
+			"Much better. Thank you.",
+			"Finally, proper equipment."
 		],
 		"raven": [
 			"Good gear. Thanks.",
 			"Better equipped. Noted.",
-			"Useful."
+			"Useful.",
+			"Good kit. I will use it.",
+			"Better. Thank you."
 		],
 		"scorpion": [
 			"Now we are talking, thanks, boss!",
 			"Fresh plates, fresh ammo, I feel like a king.",
-			"Heh. You spoil us, leader."
+			"Heh. You spoil us, leader.",
+			"Ooh, new toys! Thanks, boss!",
+			"Now we are talking! Thanks!"
 		],
 		"viper": [
 			"New gear received. Thank you, leader.",
 			"Good kit, that helps.",
-			"Resupplied. Appreciated."
+			"Resupplied. Appreciated.",
+			"New gear. Thank you, leader.",
+			"Good kit. That helps."
 		]
 	},
 	"greet": {
@@ -2304,37 +3220,49 @@ const BARKS := {
 			"Incoming. Away.",
 			"Grenade! Down.",
 			"Hm. Thrown. Move.",
-			"That is a grenade. Leave."
+			"That is a grenade. Leave.",
+			"Grenade. Step away.",
+			"Away. Now."
 		],
 		"havoc": [
 			"Incoming! Somebody is borrowing my hobby!",
 			"Grenade! Move your feet!",
 			"Something round and angry just landed! Get away!",
-			"Heads down, cover your ears... no, run!"
+			"Heads down, cover your ears... no, run!",
+			"Grenade! Not mine! Run!",
+			"Something is about to go boom! Move!"
 		],
 		"phantom": [
 			"Grenade incoming! Do get clear.",
 			"Down, now! A grenade!",
 			"Something round and unfriendly. Move!",
-			"Away from that, quickly!"
+			"Away from that, quickly!",
+			"Grenade. Do step aside.",
+			"Move, please! Grenade!"
 		],
 		"raven": [
 			"Grenade.",
 			"Incoming! Run!",
 			"Frag, get low!",
-			"Something thrown. Move now."
+			"Something thrown. Move now.",
+			"Grenade. Get away from it.",
+			"Frag. Get clear."
 		],
 		"scorpion": [
 			"Grenade! Haul it!",
 			"Pineapple! Go, go, go!",
 			"Ha! They throw things now? Run!",
-			"Frag, frag, frag! Get out of there!"
+			"Frag, frag, frag! Get out of there!",
+			"Grenade! Run, run, run!",
+			"Hot potato! Get away!"
 		],
 		"viper": [
 			"Frag incoming, move!",
 			"Grenade! Spread out!",
 			"Get away from it, now!",
-			"Grenade on the ground! Clear the area!"
+			"Grenade on the ground! Clear the area!",
+			"Grenade! Clear the area, now!",
+			"Frag on the ground, move!"
 		]
 	},
 	"heal": {
@@ -2342,37 +3270,49 @@ const BARKS := {
 			"Healing. Step in.",
 			"Stay in the field.",
 			"Mending.",
-			"Heal. Now."
+			"Heal. Now.",
+			"Heal here.",
+			"Step in. Quick."
 		],
 		"havoc": [
 			"Healing party, everybody in!",
 			"Get in the glowy bubble, ha!",
 			"Doctor Havoc is in, step right up!",
-			"Fresh and shiny, in you go!"
+			"Fresh and shiny, in you go!",
+			"Healing bubble! Get in! Get in!",
+			"Step in, it tickles!"
 		],
 		"phantom": [
 			"Do step into the field, it will mend you.",
 			"How thoughtful of me. Stand in it.",
 			"A little restoration, if you please.",
-			"Allow me to patch you up."
+			"Allow me to patch you up.",
+			"Do step into the field. It helps.",
+			"A little healing. You are welcome."
 		],
 		"raven": [
 			"Healing. Step in.",
 			"Stand in the field.",
 			"Do not waste it.",
-			"Fix yourself. Quickly."
+			"Fix yourself. Quickly.",
+			"Heal. Step in.",
+			"Field is down. Use it."
 		],
 		"scorpion": [
 			"Patch job coming, step in!",
 			"Get in there and heal up, pal.",
 			"Free repairs, do not say I never give you anything.",
-			"Stand in it, tough guy, it fixes you up."
+			"Stand in it, tough guy, it fixes you up.",
+			"Free healing, step right up!",
+			"Get in the green, it fixes everything!"
 		],
 		"viper": [
 			"Healing field, step in.",
 			"Stay in the green, it will patch you up.",
 			"Medical coming down, get in it.",
-			"Hold there, this will help."
+			"Hold there, this will help.",
+			"Healing field down. Step in.",
+			"Get in the field, patch up."
 		]
 	},
 	"hit": {
@@ -2397,17 +3337,23 @@ const BARKS := {
 		"ghost": [
 			"A flood. Pick your spot.",
 			"All of them. At once.",
-			"The dark is moving. Ready."
+			"The dark is moving. Ready.",
+			"Many. Pick your shots.",
+			"A flood. Stay close."
 		],
 		"havoc": [
 			"They are all coming at once! Beautiful!",
 			"Oh, that is a crowd. Good. I hate being alone.",
-			"Look at that line! Whoever invited them, thank you!"
+			"Look at that line! Whoever invited them, thank you!",
+			"So many! I love it!",
+			"Look at them all! Christmas!"
 		],
 		"phantom": [
 			"Here is the whole crowd. Do not run out of bullets.",
 			"They are coming in numbers. Rude, really.",
-			"A great many guests, and I did not prepare enough."
+			"A great many guests, and I did not prepare enough.",
+			"Rather a lot of them. Do not panic.",
+			"A crowd. How tiresome."
 		],
 		"raven": [
 			"Many. Too many.",
@@ -2415,7 +3361,9 @@ const BARKS := {
 			"A flood. Fine. I count them as they fall.",
 			"A flood of them.",
 			"So many. Good. More targets.",
-			"Back to back. Now."
+			"Back to back. Now.",
+			"Too many. Hold close.",
+			"A wall of them. Shoot."
 		],
 		"scorpion": [
 			"Here they come, all of them! Ha!",
@@ -2423,7 +3371,9 @@ const BARKS := {
 			"Okay, now it is a party!",
 			"That is a LOT of zombies!",
 			"Party bus is here!",
-			"Okay, okay, maybe too many!"
+			"Okay, okay, maybe too many!",
+			"Whoa, that is a lot of ugly!",
+			"The whole crowd is here! Party!"
 		],
 		"viper": [
 			"Huge pack incoming! Tight formation!",
@@ -2431,7 +3381,9 @@ const BARKS := {
 			"They are coming in force. Stay together.",
 			"Big group! Hold the line!",
 			"Mass contact, controlled fire!",
-			"Horde inbound, stay together!"
+			"Horde inbound, stay together!",
+			"Big group! Stay together!",
+			"Many contacts, hold your ground!"
 		]
 	},
 	"hurt": {
@@ -2439,19 +3391,25 @@ const BARKS := {
 			"Ugh.",
 			"Tch. Seen.",
 			"A scratch. Probably.",
-			"They touched me. They will regret it."
+			"They touched me. They will regret it.",
+			"Grazed.",
+			"Tch. Careless."
 		],
 		"havoc": [
 			"Ow! Rude!",
 			"Tch. That one left a mark.",
 			"Hey! That was my favorite spot!",
-			"Ugh! Still standing! I am fine, I am fine!"
+			"Ugh! Still standing! I am fine, I am fine!",
+			"Ow! Ha! Again!",
+			"Ouch! Not the leg! Oh wait, that one is metal."
 		],
 		"phantom": [
 			"Ugh. Careless of me.",
 			"A fine shot. I shall remember it.",
 			"That will leave a mark.",
-			"Tch. That one was personal."
+			"Tch. That one was personal.",
+			"Ah. That was impolite.",
+			"I shall send them the bill."
 		],
 		"raven": [
 			"Hit.",
@@ -2462,7 +3420,10 @@ const BARKS := {
 			"Ah. I felt that.",
 			"Blood. Mine, this time.",
 			"They hurt me. They will pay.",
-			"Still standing."
+			"Still standing.",
+			"Hit. Keep going.",
+			"Tch. I felt that.",
+			"Bleeding. It does not matter."
 		],
 		"scorpion": [
 			"Ow! Son of a gun!",
@@ -2473,7 +3434,10 @@ const BARKS := {
 			"Hey! That was rude!",
 			"Ah! Okay, now I am angry!",
 			"They bit me! They actually bit me!",
-			"That is gonna leave a mark!"
+			"That is gonna leave a mark!",
+			"Ow! That was my good side!",
+			"Hey! I just got this jacket fixed!",
+			"Argh! Okay! Okay! Still standing!"
 		],
 		"viper": [
 			"Hit! Still fighting!",
@@ -2484,7 +3448,10 @@ const BARKS := {
 			"Took one, keep firing!",
 			"Ah! That one got through!",
 			"Bleeding, but I am fine!",
-			"They are getting through to me!"
+			"They are getting through to me!",
+			"I am hit, still in the fight!",
+			"Took one! I am fine!",
+			"Hit! Stay on them!"
 		]
 	},
 	"idle": {
@@ -2494,7 +3461,11 @@ const BARKS := {
 			"Check your corners. Then check them again.",
 			"I am watching the shadows. So are they.",
 			"Quiet. I prefer it.",
-			"I like this part. Nobody talks."
+			"I like this part. Nobody talks.",
+			"Quiet. Good.",
+			"I hear nothing. I do not trust it.",
+			"Stay low. Breathe slow.",
+			"Patience."
 		],
 		"havoc": [
 			"Did you know a wall is just a door you have not made yet?",
@@ -2503,7 +3474,11 @@ const BARKS := {
 			"Anyone want to hear about my favorite explosion? No? Too bad.",
 			"If it is quiet, it means I have not blown anything up yet.",
 			"I named my grenades. This one is Gerald. Say hello, Gerald!",
-			"Is anybody else hungry? I could eat a horse. Or whatever that was."
+			"Is anybody else hungry? I could eat a horse. Or whatever that was.",
+			"I have a new idea for a bomb. Want to hear it?",
+			"Too quiet! Let us make some noise!",
+			"Gerald says hello. Gerald is a grenade.",
+			"My leg is squeaking again. Oil, anybody?"
 		],
 		"phantom": [
 			"I trust this peace is not an invitation.",
@@ -2512,7 +3487,11 @@ const BARKS := {
 			"Helix never paid me enough for this. Nobody could.",
 			"I miss proper coffee. And proper people.",
 			"In my day, the end of the world came with a dress code.",
-			"I do hope someone is keeping score. I am."
+			"I do hope someone is keeping score. I am.",
+			"One does miss civilized conversation.",
+			"I wonder what Helix is doing now. Panicking, I hope.",
+			"This is not how I pictured my evening.",
+			"Patience. They always come back."
 		],
 		"raven": [
 			"Quiet never lasts.",
@@ -2527,7 +3506,12 @@ const BARKS := {
 			"Count to ten. If it is still quiet, count again.",
 			"My knife is clean. The rest of me is not.",
 			"Do not get used to this. That is when they come.",
-			"Scorpion is quiet. Something is wrong."
+			"Scorpion is quiet. Something is wrong.",
+			"I do not like quiet.",
+			"Something is out there. Waiting.",
+			"Rest your eyes. Not your gun.",
+			"Clean your weapon while you can.",
+			"The dark does not sleep. Neither do I."
 		],
 		"scorpion": [
 			"You know what this place needs? A bar.",
@@ -2544,7 +3528,12 @@ const BARKS := {
 			"My dog would have bitten half of these things by now. Good boy, Biscuit.",
 			"Betty is hungry. Betty is always hungry.",
 			"I miss my couch. I miss my couch so much.",
-			"Zombies, gas, mad scientists. Next time I read the contract."
+			"Zombies, gas, mad scientists. Next time I read the contract.",
+			"I could really go for a pizza right now.",
+			"If I survive this, I am taking a long nap.",
+			"Betty and I are doing great, thanks for asking.",
+			"You know what? I kinda like this job.",
+			"Anybody else hear music? No? Just me then."
 		],
 		"viper": [
 			"Stay close. We move out soon.",
@@ -2559,7 +3548,12 @@ const BARKS := {
 			"Nobody does anything heroic without telling me first.",
 			"My first sergeant said quiet is a loan. You pay it back with interest.",
 			"Keep your spacing. One grenade should never get two of us.",
-			"We are doing fine. I want to keep saying that."
+			"We are doing fine. I want to keep saying that.",
+			"Check your gear. Then check it again.",
+			"We are doing well. Stay focused.",
+			"Short breaks keep you alive. Take one.",
+			"Eyes open. It will not stay this quiet.",
+			"Keep moving when they come. Do not freeze."
 		]
 	},
 	"intro": {
@@ -2588,7 +3582,11 @@ const BARKS := {
 			"Silent.",
 			"Erased.",
 			"No more.",
-			"Done."
+			"Done.",
+			"Three.",
+			"Fell quietly.",
+			"Did not see me.",
+			"Mine."
 		],
 		"havoc": [
 			"Pop!",
@@ -2598,7 +3596,11 @@ const BARKS := {
 			"Kaboom! Well, more of a pop.",
 			"Down you go, sunshine!",
 			"Ha! Did you see that? Nobody saw that!",
-			"That one is in pieces! Lots of pieces!"
+			"That one is in pieces! Lots of pieces!",
+			"Splat! Ha!",
+			"Ooh, that one flew!",
+			"Boop! Down you go!",
+			"Pieces! Lovely pieces!"
 		],
 		"phantom": [
 			"Gone.",
@@ -2608,7 +3610,11 @@ const BARKS := {
 			"Removed.",
 			"Another one, filed away.",
 			"Elegant, if I say so myself.",
-			"Do stay on the floor, there is a dear."
+			"Do stay on the floor, there is a dear.",
+			"Do forgive me.",
+			"Struck from the guest list.",
+			"And that is that.",
+			"How very final."
 		],
 		"raven": [
 			"Finished.",
@@ -2622,7 +3628,12 @@ const BARKS := {
 			"It will not get up.",
 			"Less noise now.",
 			"Gone. Like the rest.",
-			"Rest. Finally."
+			"Rest. Finally.",
+			"Still.",
+			"Not anymore.",
+			"That one is done breathing.",
+			"Down. Stay down.",
+			"Quiet, finally."
 		],
 		"scorpion": [
 			"Lights out!",
@@ -2637,7 +3648,12 @@ const BARKS := {
 			"Ha! Did you see him fold?",
 			"Night night, ugly!",
 			"And THAT is how it is done!",
-			"Bye bye, stinky!"
+			"Bye bye, stinky!",
+			"Betty says hello!",
+			"Ooh, he folded like a cheap tent!",
+			"Down you go, stinky!",
+			"Ha! Another one for the scrapbook!",
+			"That is what you get for staring!"
 		],
 		"viper": [
 			"Neutralized.",
@@ -2651,39 +3667,56 @@ const BARKS := {
 			"That is a confirmed kill.",
 			"Hostile is done.",
 			"Down and out.",
-			"Good. Who is next?"
+			"Good. Who is next?",
+			"Hostile down. Keep scanning.",
+			"Got him. Eyes forward.",
+			"One off the list.",
+			"Down. Watch the next one.",
+			"Confirmed. Stay on your sector."
 		]
 	},
 	"leader_down": {
 		"ghost": [
 			"Leader down. I am there.",
 			"Hold on. Do not make a sound.",
-			"Do not die. It is rude."
+			"Do not die. It is rude.",
+			"Hold on. Coming.",
+			"Stay still. On my way."
 		],
 		"havoc": [
 			"No, no, no! Boss! Get up!",
 			"Leader down! Cover me, I am going in!",
-			"Hold on, I am on my way! Do not do anything dramatic!"
+			"Hold on, I am on my way! Do not do anything dramatic!",
+			"Boss! Hang on! I am coming!",
+			"Nobody touches the boss! I am on my way!"
 		],
 		"phantom": [
 			"The leader has fallen. How inconvenient. Hold them off.",
 			"Hold on. I am coming for you.",
-			"Leader down. Keep them off me while I help."
+			"Leader down. Keep them off me while I help.",
+			"Our leader is on the floor. Cover me.",
+			"Stay down. I am on my way."
 		],
 		"raven": [
 			"Hold on. I am here.",
 			"Do not close your eyes.",
-			"You are not allowed to die yet. Hold on."
+			"You are not allowed to die yet. Hold on.",
+			"Hold on. I am coming.",
+			"Do not move. I have got you."
 		],
 		"scorpion": [
 			"Oh no you do not! Hang in there, boss!",
 			"Boss, talk to me! I am coming!",
-			"Not on my watch! Hold on, damn it!"
+			"Not on my watch! Hold on, damn it!",
+			"Boss is down! Hang on!",
+			"I am coming, boss! Do not die on me!"
 		],
 		"viper": [
 			"Leader down! Covering fire, now!",
 			"Stay with me. I am on my way!",
-			"Stay awake! I am almost there!"
+			"Stay awake! I am almost there!",
+			"Leader is down! I am going in!",
+			"Leader down! Keep them off me, I am going in!"
 		]
 	},
 	"leech": {
@@ -2740,17 +3773,23 @@ const BARKS := {
 		"ghost": [
 			"Nearly dry.",
 			"Last few rounds. Careful now.",
-			"Running thin. I will make them count."
+			"Running thin. I will make them count.",
+			"Running dry.",
+			"Few left."
 		],
 		"havoc": [
 			"Nearly dry here! Anybody spare a magazine?",
 			"Ammo is getting thin. Do not look at me like that.",
-			"Running low! I will have to hit things with my leg!"
+			"Running low! I will have to hit things with my leg!",
+			"Almost out! Nooo!",
+			"I need more boom!"
 		],
 		"phantom": [
 			"Nearly dry. I dislike improvising.",
 			"Almost out. Do not waste yours.",
-			"The magazine is nearly empty. Shall we keep this brief?"
+			"The magazine is nearly empty. Shall we keep this brief?",
+			"Nearly out. How dreadful.",
+			"My magazines are running thin."
 		],
 		"raven": [
 			"Almost empty.",
@@ -2758,7 +3797,9 @@ const BARKS := {
 			"I need ammunition soon.",
 			"Few left. Each one counts.",
 			"Almost empty.",
-			"Ammo is thin."
+			"Ammo is thin.",
+			"Running dry.",
+			"Few rounds left. Careful."
 		],
 		"scorpion": [
 			"Shells are nearly gone, damn it!",
@@ -2767,7 +3808,9 @@ const BARKS := {
 			"Low on ammo, high on charm.",
 			"My shells are running away from me!",
 			"Almost empty! Somebody throw me a box!",
-			"I am down to harsh language!"
+			"I am down to harsh language!",
+			"Betty is running on fumes!",
+			"Shells are almost gone, help!"
 		],
 		"viper": [
 			"Ammo is nearly gone.",
@@ -2775,7 +3818,9 @@ const BARKS := {
 			"Short on ammunition. I need to conserve.",
 			"Running dry. Make every shot count.",
 			"Ammo is getting low.",
-			"Low on rounds, conserve fire."
+			"Low on rounds, conserve fire.",
+			"Low on ammunition, conserve fire!",
+			"I need a resupply soon."
 		]
 	},
 	"m2_a_raven": {
@@ -3460,32 +4505,47 @@ const BARKS := {
 		"ghost": [
 			"Up.",
 			"Back on your feet.",
-			"Stay close."
+			"Stay close.",
+			"Back up. Stay low.",
+			"Stand. Move."
 		],
 		"havoc": [
 			"Up, up, up, back in the party!",
 			"Ha! Do not nap on the job!",
-			"Boom, good as new, go go!"
+			"Boom, good as new, go go!",
+			"Up you go! Back to the fun!",
+			"Got you! Now go break things!"
 		],
 		"phantom": [
 			"Do try to stay upright this time.",
 			"There. Quite presentable again.",
-			"On your feet, my friend. How tiresome."
+			"On your feet, my friend. How tiresome.",
+			"There we are. Back to work.",
+			"Up. Do try to stay that way."
 		],
 		"raven": [
 			"Up. Move.",
 			"Do not do that again.",
-			"Stand. Shoot."
+			"Stand. Shoot.",
+			"Up. Fight.",
+			"Stand. We are not done.",
+			"Again. On your feet."
 		],
 		"scorpion": [
 			"Up, you lazy bum, back to work!",
 			"Heh. Dust yourself off, pal.",
-			"Good to go? Then go!"
+			"Good to go? Then go!",
+			"Up, buddy! No sleeping on duty!",
+			"Got you! Shake it off!",
+			"Come on, back on your feet!"
 		],
 		"viper": [
 			"Up you get. Stay with me.",
 			"On your feet, we are not done.",
-			"You are good, keep moving."
+			"You are good, keep moving.",
+			"I have got you. Back in it.",
+			"Up. Stay close to me.",
+			"On your feet, we need you."
 		]
 	},
 	"medic": {
@@ -3581,98 +4641,134 @@ const BARKS := {
 	"multi_kill": {
 		"ghost": [
 			"Two.",
-			"Both. One breath."
+			"Both. One breath.",
+			"Two at once. Quiet.",
+			"Both. One shot."
 		],
 		"havoc": [
 			"Two! Two at once! I am a genius!",
-			"Double pop! Somebody write that down!"
+			"Double pop! Somebody write that down!",
+			"Two! Two at once! Ha!",
+			"Double boom! Write it down!"
 		],
 		"phantom": [
 			"Two at once. Efficient.",
-			"A pair. How tidy."
+			"A pair. How tidy.",
+			"Two in one stroke. How economical.",
+			"A pair. Neatly done."
 		],
 		"raven": [
 			"Two. Together.",
 			"They died in pairs.",
 			"Both of them. Gone.",
-			"Two for the price of one bullet."
+			"Two for the price of one bullet.",
+			"Two. Good.",
+			"Both of them. Done."
 		],
 		"scorpion": [
 			"Combo breaker!",
 			"Two for one! I love a bargain.",
 			"Two birds, one shotgun!",
 			"Double trouble, double dead!",
-			"Ha! Buy one, get one free!"
+			"Ha! Buy one, get one free!",
+			"Two for the price of one!",
+			"Double whammy! Ha!"
 		],
 		"viper": [
 			"Two down. Good grouping.",
 			"Double kill. Stay on it.",
 			"Multiple hostiles down.",
-			"That is two at once. Nice."
+			"That is two at once. Nice.",
+			"Two at once. Well done.",
+			"Double down. Keep it up."
 		]
 	},
 	"obj_done": {
 		"ghost": [
 			"Open.",
 			"It is done.",
-			"Moving on."
+			"Moving on.",
+			"Finished. Go.",
+			"Open. Move."
 		],
 		"havoc": [
 			"It is open, it is open, go go go!",
 			"Boom, done! Next room, next room!",
-			"Way is open, party onward!"
+			"Way is open, party onward!",
+			"Done! Onwards! Faster!",
+			"Ha! It worked! Go go!"
 		],
 		"phantom": [
 			"The way is open, how delightful.",
 			"All finished. Shall we proceed?",
-			"Splendid, the path awaits."
+			"Splendid, the path awaits.",
+			"Finished. Shall we?",
+			"There. The path is ours."
 		],
 		"raven": [
 			"Open. Go.",
 			"Finished. Moving.",
-			"The way is clear."
+			"The way is clear.",
+			"Done. Go.",
+			"It is open. Move."
 		],
 		"scorpion": [
 			"Door is open, let us get out of here!",
 			"Done and dusted, move it, people.",
-			"Heh. About time, let us go."
+			"Heh. About time, let us go.",
+			"Ha! Open sesame! Let us go!",
+			"Done! Next stop, anywhere else!"
 		],
 		"viper": [
 			"It is done. The way is open.",
 			"Path clear, let us move on.",
-			"Objective complete, on me."
+			"Objective complete, on me.",
+			"Done. The way is open.",
+			"Good. On me, let us move."
 		]
 	},
 	"obj_found": {
 		"ghost": [
 			"Found.",
 			"Good find.",
-			"One more."
+			"One more.",
+			"Got it.",
+			"Got one."
 		],
 		"havoc": [
 			"Got it, got it, ha, nice!",
 			"Another one for the pile!",
-			"Shiny! Pocket it, pocket it!"
+			"Shiny! Pocket it, pocket it!",
+			"Found it! I am a genius!",
+			"Ooh, shiny! Got it!"
 		],
 		"phantom": [
 			"Splendid, one more in hand.",
 			"Well found, leader.",
-			"Do keep that safe."
+			"Do keep that safe.",
+			"Well found.",
+			"There it is. Splendid."
 		],
 		"raven": [
 			"Good.",
 			"One more. Keep moving.",
-			"Secured."
+			"Secured.",
+			"Got it.",
+			"That is one. Next."
 		],
 		"scorpion": [
 			"That is one down, boss.",
 			"Pocket it, move on.",
-			"Heh. Nice grab."
+			"Heh. Nice grab.",
+			"Ha! Found it! Gimme!",
+			"Another one! We are on a roll!"
 		],
 		"viper": [
 			"Got it, good work.",
 			"Nice find, keep it safe.",
-			"One more, keep going."
+			"One more, keep going.",
+			"Got it. Keep going.",
+			"Good find. Next one."
 		]
 	},
 	"obj_hack": {
@@ -3959,17 +5055,23 @@ const BARKS := {
 		"ghost": [
 			"Hm. Nicely done.",
 			"Precise.",
-			"You learn quickly. I noticed."
+			"You learn quickly. I noticed.",
+			"Nice.",
+			"Good shot. Quiet."
 		],
 		"havoc": [
 			"Oh, that was pretty!",
 			"Look at you! A real artist!",
-			"Hm. Not bad. Not bad at all."
+			"Hm. Not bad. Not bad at all.",
+			"Wow! Do it again!",
+			"Ha! You have talent!"
 		],
 		"phantom": [
 			"Rather neat work.",
 			"That was almost elegant. Almost.",
-			"Well placed. I shall allow it."
+			"Well placed. I shall allow it.",
+			"Splendid shot.",
+			"Almost as good as mine."
 		],
 		"raven": [
 			"Precise.",
@@ -3978,7 +5080,10 @@ const BARKS := {
 			"Clean. I like that.",
 			"Good kill.",
 			"You did not hesitate. Good.",
-			"Again. Exactly like that."
+			"Again. Exactly like that.",
+			"Good shot. Quiet and clean.",
+			"Clean. Again.",
+			"Nice. I saw that."
 		],
 		"scorpion": [
 			"Hell of a shot!",
@@ -3987,7 +5092,10 @@ const BARKS := {
 			"Whoa! Teach me that one!",
 			"Okay, show off!",
 			"That was beautiful, I might cry!",
-			"Right in the noggin!"
+			"Right in the noggin!",
+			"Ha! Teach me that later!",
+			"Oh, that was filthy! In a good way!",
+			"Show-off! I love it!"
 		],
 		"viper": [
 			"Nice work.",
@@ -3996,7 +5104,10 @@ const BARKS := {
 			"Excellent shot.",
 			"That is how we train it.",
 			"Precise. Well done.",
-			"Good eye, leader."
+			"Good eye, leader.",
+			"Good shooting, leader.",
+			"That is the way. Keep it up.",
+			"Clean shot. Well done."
 		]
 	},
 	"push": {
@@ -4028,7 +5139,9 @@ const BARKS := {
 			"Empty. Covering myself.",
 			"One second.",
 			"Loading.",
-			"Empty. Covering."
+			"Empty. Covering.",
+			"Reloading. Hold.",
+			"Empty. Wait."
 		],
 		"havoc": [
 			"Mag change! Keep dancing!",
@@ -4036,7 +5149,9 @@ const BARKS := {
 			"Dry! One moment, one moment!",
 			"Give me a second to feed it!",
 			"Reloading! Everybody act natural!",
-			"Out of boom! Getting more boom!"
+			"Out of boom! Getting more boom!",
+			"Out! Getting more!",
+			"Reloading! Talk amongst yourselves!"
 		],
 		"phantom": [
 			"Reloading.",
@@ -4044,7 +5159,9 @@ const BARKS := {
 			"Dry. Give me a breath.",
 			"Fresh magazine. Do not let them near me meanwhile.",
 			"Reloading. Try not to embarrass yourselves.",
-			"A moment. Even artists need fresh paint."
+			"A moment. Even artists need fresh paint.",
+			"A brief intermission. Reloading.",
+			"Reloading. Do keep them amused."
 		],
 		"raven": [
 			"Changing!",
@@ -4055,7 +5172,10 @@ const BARKS := {
 			"Mag.",
 			"Empty. Covering is your job now.",
 			"Changing. Watch the left.",
-			"Loading. Quiet."
+			"Loading. Quiet.",
+			"Dry. Cover.",
+			"Reloading. Watch my side.",
+			"Mag. Wait."
 		],
 		"scorpion": [
 			"Shells in, hold on!",
@@ -4067,7 +5187,10 @@ const BARKS := {
 			"Shells in, hold your horses!",
 			"Reload time! Do not die while I am busy!",
 			"Hang on, she is hungry!",
-			"Loading up the good stuff!"
+			"Loading up the good stuff!",
+			"Betty needs a snack, cover me!",
+			"Shells, shells, shells, hold on!",
+			"Reloading! Nobody steal my kills!"
 		],
 		"viper": [
 			"Reload, cover!",
@@ -4078,39 +5201,57 @@ const BARKS := {
 			"Mag change, give me two seconds!",
 			"Topping off!",
 			"Swapping magazines!",
-			"Loading, watch my angle!"
+			"Loading, watch my angle!",
+			"Reloading, hold my lane!",
+			"Changing magazines, cover!",
+			"Fresh mag, two seconds!"
 		]
 	},
 	"rescue": {
 		"ghost": [
 			"Up. I am here.",
 			"Take my hand.",
-			"Breathe. Now stand."
+			"Breathe. Now stand.",
+			"Up. Quiet.",
+			"I have you."
 		],
 		"havoc": [
 			"Come on, up you get! There is a party!",
 			"I got you! Stop lying around!",
-			"Hm. You are heavier than you look. Up!"
+			"Hm. You are heavier than you look. Up!",
+			"Up! Up! The party is not over!",
+			"Got you! Stand up!"
 		],
 		"phantom": [
 			"Come, take my hand. Quickly.",
 			"Easy now. I have you.",
-			"Up. You are of no use to me on the floor."
+			"Up. You are of no use to me on the floor.",
+			"Up you go. Quickly now.",
+			"Do get up. You are blocking the view."
 		],
 		"raven": [
 			"Stand. Now.",
 			"I have you. Move.",
-			"You are not dying here. Up."
+			"You are not dying here. Up.",
+			"Up. Now.",
+			"Not yet. Stand.",
+			"Hand. Now. Up."
 		],
 		"scorpion": [
 			"Gotcha, big guy! Up!",
 			"Easy, easy. I have got your arm.",
-			"Do not make me carry you. Up!"
+			"Do not make me carry you. Up!",
+			"Up you get, buddy!",
+			"No napping, come on!",
+			"I have got you! Up!"
 		],
 		"viper": [
 			"Easy. Take my hand.",
 			"Stay with me. I am pulling you up.",
-			"You are okay. Up, slowly."
+			"You are okay. Up, slowly.",
+			"I have got you. Up.",
+			"Got you. Slowly now. Up.",
+			"Easy. I am here."
 		]
 	},
 	"retreat": {
@@ -4161,19 +5302,25 @@ const BARKS := {
 			"More.",
 			"Listen. They come.",
 			"Another wave. Quiet, then fast.",
-			"Steps. Many steps."
+			"Steps. Many steps.",
+			"Many feet.",
+			"They come. Get ready."
 		],
 		"havoc": [
 			"Oh, they are coming again! Lovely!",
 			"Here we go once more!",
 			"Hm. Another batch. Fresh ones.",
-			"Get ready, more are on the way! I can smell them!"
+			"Get ready, more are on the way! I can smell them!",
+			"Yes! More customers!",
+			"Here they come! Everybody smile!"
 		],
 		"phantom": [
 			"More of them. Naturally.",
 			"They are arriving. Do be ready.",
 			"Another round, then. What a pity.",
-			"Brace yourselves; we have visitors."
+			"Brace yourselves; we have visitors.",
+			"Ah. Our guests have returned.",
+			"More of them. Do try to look busy."
 		],
 		"raven": [
 			"More.",
@@ -4182,7 +5329,10 @@ const BARKS := {
 			"Quiet is over.",
 			"Here they are.",
 			"They never learn.",
-			"More. Always more."
+			"More. Always more.",
+			"They are back. Get ready.",
+			"More. Get ready.",
+			"Listen. Here they come."
 		],
 		"scorpion": [
 			"Another round! Drinks are on them!",
@@ -4191,7 +5341,10 @@ const BARKS := {
 			"Get your guns up, boys!",
 			"Round two! Or three! Whatever, bring it!",
 			"Here comes room service!",
-			"Oh good, more friends!"
+			"Oh good, more friends!",
+			"Ha! Here comes dinner!",
+			"They are back! Did they miss me?",
+			"Here we go! Betty, wake up!"
 		],
 		"viper": [
 			"Enemy wave inbound. Positions!",
@@ -4200,7 +5353,10 @@ const BARKS := {
 			"Next wave. Hold your lanes.",
 			"Contacts inbound, positions!",
 			"Next wave. Stay disciplined.",
-			"They are moving again. Weapons ready."
+			"They are moving again. Weapons ready.",
+			"Contacts inbound. Check your lanes.",
+			"Here they come. Hold together.",
+			"Next wave. Steady, everyone."
 		]
 	},
 	"shield": {
@@ -4247,19 +5403,25 @@ const BARKS := {
 			"That one is wrong.",
 			"Not like the rest. Watch.",
 			"Special. Kill it early.",
-			"Mutant. Focus."
+			"Mutant. Focus.",
+			"Heavy one. Watch it.",
+			"That shape is wrong. Shoot."
 		],
 		"havoc": [
 			"What is that? I want it!",
 			"Mutant! Everybody look, a mutant!",
 			"Hm. That one looks expensive.",
-			"Ooh, a big shiny freak! Shoot it!"
+			"Ooh, a big shiny freak! Shoot it!",
+			"Big one! Mine! Mine!",
+			"That one looks explodable!"
 		],
 		"phantom": [
 			"Something unusual is coming.",
 			"That one is not ordinary. Take care.",
 			"Look at that. Truly hideous.",
-			"A special, ahead. I will keep it entertained."
+			"A special, ahead. I will keep it entertained.",
+			"Something special. Do not stare.",
+			"A larger specimen. Remove it."
 		],
 		"raven": [
 			"Mutant coming.",
@@ -4268,7 +5430,10 @@ const BARKS := {
 			"Something is wrong with that one.",
 			"Something big. Kill it first.",
 			"That one is wrong. Burn it down.",
-			"Mutation. Do not let it reach us."
+			"Mutation. Do not let it reach us.",
+			"That one is different. Kill it.",
+			"Mutant. Do not let it reach us.",
+			"Wrong shape. Shoot it."
 		],
 		"scorpion": [
 			"Hey, ugly! Come here!",
@@ -4277,7 +5442,10 @@ const BARKS := {
 			"Whoa, now that is a monster!",
 			"Oh, that one is ugly ugly!",
 			"Big boy incoming, say hello!",
-			"What is THAT? Shoot it!"
+			"What is THAT? Shoot it!",
+			"Whoa, who ordered the extra large?",
+			"Big ugly at twelve o'clock!",
+			"That one skipped leg day! Shoot it!"
 		],
 		"viper": [
 			"Special, spread out!",
@@ -4286,7 +5454,10 @@ const BARKS := {
 			"Watch that one, it is not like the rest.",
 			"Heavy target, focus fire!",
 			"Special infected, on my mark!",
-			"Watch it, that one is mutated!"
+			"Watch it, that one is mutated!",
+			"Mutated hostile, focus fire!",
+			"Big one coming, do not let it close!",
+			"Special target, all guns on it!"
 		]
 	},
 	"stalker": {
@@ -4365,32 +5536,47 @@ const BARKS := {
 		"ghost": [
 			"Noted. Thank you.",
 			"Debt owed.",
-			"Hm. I owe you."
+			"Hm. I owe you.",
+			"I will repay it.",
+			"I owe you."
 		],
 		"havoc": [
 			"Thanks! I owe you an explosion!",
 			"Up again! You are a lifesaver!",
-			"Ha! Good as new! Almost!"
+			"Ha! Good as new! Almost!",
+			"Thanks! You are the best!",
+			"Back on my feet! Well, foot!"
 		],
 		"phantom": [
 			"Thank you. Do not expect it twice.",
 			"Kind of you.",
-			"My gratitude. Truly."
+			"My gratitude. Truly.",
+			"Most kind. I am in your debt.",
+			"Thank you. Truly."
 		],
 		"raven": [
 			"Thanks.",
 			"Noted. I owe you.",
-			"I was fine. Almost."
+			"I was fine. Almost.",
+			"Thank you. Truly.",
+			"I will not forget it.",
+			"You were fast. Good."
 		],
 		"scorpion": [
 			"Ha! Thanks, buddy!",
 			"You saved my skin. Again.",
-			"Good timing. I owe you big."
+			"Good timing. I owe you big.",
+			"You are a lifesaver! Literally!",
+			"Thanks, pal! Drinks on me!",
+			"Phew! I owe you big!"
 		],
 		"viper": [
 			"Thank you. Let us keep moving.",
 			"Good work. I owe you one.",
-			"I am up. Thanks."
+			"I am up. Thanks.",
+			"Thanks. Back in the fight.",
+			"Appreciated. Let us go.",
+			"Good timing. Thank you."
 		]
 	}
 }

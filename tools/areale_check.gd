@@ -197,7 +197,7 @@ func _build(what: String) -> int:
 				print("ROW %02d %s" % [z, row])
 	# The real lifts: from the room of the old route into the cabin.
 	for id: String in night.get("lifts", []):
-		var spec: Dictionary = HiveLayout.LIFTS[id]
+		var spec: Dictionary = HiveLayout.lift_spec(night, id)
 		var cabin: Vector3 = map.points.get("lift_%s_mid" % id, Vector3.INF)
 		var old: Dictionary = map.room_of[str(spec.room)]
 		var door := Vector3(spec.rect.get_center().x, HiveMap.UNDER, spec.rect.get_center().y) - Vector3(HiveCore.OUT[int(spec.door)].x, 0, HiveCore.OUT[int(spec.door)].y) * 4.5

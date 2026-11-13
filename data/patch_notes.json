@@ -4,6 +4,17 @@
     "title": "Schönere Zielmarker, besserer Wegweiser und Fehlerbehebungen",
     "sections": [
       {
+        "title": "Geheimes Level: Der Dschungel",
+        "items": [
+          "In etwa jeder dritten Nacht von Mission 2 leuchtet irgendwo in der Anlage ein grünes Portal in einem alten Steinrahmen – Laub auf dem Boden, Affenrufe dringen heraus. Wer hineingeht, steht in einem vergessenen Dschungel.",
+          "Ein tropisches Tal im Licht des späten Nachmittags: ein schlammiger Fluss mit Holzbrücke, eine Lagune mit einem Dorf aus Pfahlhäusern und Stegen, Reisterrassen unter Wasser, Bambushaine, Palmen und Urwaldriesen mit Lianen, rote Ziegeltürme und im Norden ein Stufentempel mit Schrein.",
+          "Die Affen dort sind nicht gesund: Sie kommen in drei Wellen aus den Bäumen. Kleine Affen springen dich an und kratzen, Brüllaffen werfen Steine aus sicherer Entfernung, und in der letzten Welle stampft ein Silberrücken heran, dessen Faustschlag auf den Boden alles um ihn herumwirft.",
+          "Alle drei Affen sind eigene Modelle mit Skelett und Animationen: Sie gehen und galoppieren auf allen vieren, springen, richten sich zum Schlag oder Wurf auf, zucken bei Treffern, kreischen (der Silberrücken trommelt auf die Brust) und fallen zur Seite. Rote, glühende Augen, Reißzähne und kahle, wunde Stellen im Fell zeigen, dass sie krank sind.",
+          "Sind alle Affen erledigt, glüht der Schrein oben im Tempel: Der Schatz bringt 1500 ◈ und volle Gesundheit. Das Steintor im Süden führt zurück zum Portal.",
+          "Im Testraum (F1 > WELT > MISSION 2 · AREALE) gibt es die Knöpfe GEHEIM · DSCHUNGEL und GEHEIM · DSCHUNGEL-PORTAL; die drei Affenarten lassen sich auf der Seite GEGNER einzeln rufen."
+        ]
+      },
+      {
         "title": "Zielmarker",
         "items": [
           "Die blauen Zielmarker sind neu gestaltet: eine schlanke Raute mit dunklem Rand und leicht pulsierendem Schein, darüber der Name, darunter die Entfernung – beides gut lesbar auf hellem wie dunklem Hintergrund.",
@@ -15,7 +26,19 @@
         "title": "Bahnhof (Karte 2)",
         "items": [
           "Am Bahnhof zeigen Marker und Aufgabenliste nur noch, was die Nacht wirklich verlangt: Sicherungen ODER Benzin. Steht der Zug schon bereit, gibt es keine Marker dafür.",
-          "Trägst du einen Kanister, ist nur noch der Tank markiert. Im Koop gilt das für jeden Spieler einzeln: Was dein Partner trägt, ändert deine Marker nicht mehr."
+          "Trägst du einen Kanister, ist nur noch der Tank markiert. Im Koop gilt das für jeden Spieler einzeln: Was dein Partner trägt, ändert deine Marker nicht mehr.",
+          "Der Bahnhof ist neu getaktet: Kein langes Warten und Zuhören mehr. Sobald Nadjas Tür zufällt, kommen die Infizierten, und das Stellwerk ist sofort das Ziel. Die Operatoren kommen kämpfend aus dem Tunnel, und die ganze Geschichte (Nadjas Verrat, der Waffenstillstand, wer bleibt und wer mitkommt, Ghost am Funk, Colemans Wahrheit) läuft, während ihr den Zug hochfahrt und den Bahnsteig haltet.",
+          "Die Gespräche sind gestrafft: Statt dem ganzen Trupp antwortet jeweils einer, Nadja geht schneller, und wer bleibt, sagt es noch vor Colemans Rückkehr, damit am Ende nichts mehr über der Abfahrt hängt.",
+          "Der Zug fährt erst ab, wenn Coleman die Abfahrt freigibt. Wer schnell ist, verpasst so die Geschichte nicht mehr; der Bahnsteig wird bis dahin weiter gehalten (höchstens eine halbe Minute).",
+          "Ohne eingeschaltete Sicherungen kommt der Zug schneller hoch als bisher, und letzte Nachzügler auf dem Bahnsteig werden früher markiert und geben früher auf."
+        ]
+      },
+      {
+        "title": "Stimmen der Begleiter",
+        "items": [
+          "Über 500 neue Sprachzeilen für Viper, Scorpion, Raven, Phantom, Havoc und Ghost, neu aufgenommen mit ihren gewohnten Stimmen: mehr Varianten für Abschüsse, Nachladen, Treffer, neue Wellen, Rettungen, Lob, Munitionsmangel, Granaten, Heilfelder, Aufgaben und ruhige Momente.",
+          "45 neue Gespräche zwischen den Begleitern, für jede der 15 möglichen Paarungen. Jedes Paar beginnt die erste Unterhaltung einer Nacht mit einem eigenen Einstieg, der darauf eingeht, wer heute zusammen unterwegs ist – und wer fehlt.",
+          "Weniger Wiederholungen: Eine Sprachzeile kommt in einer Nacht erst wieder, wenn alle anderen Varianten dieses Rufs schon zu hören waren."
         ]
       },
       {
@@ -28,9 +51,25 @@
         ]
       },
       {
+        "title": "Tokio-Simulation: Raketenwerfer",
+        "items": [
+          "Die Stahltür, die der Raketenwerfer aufsprengt, ist jetzt wirklich der Weg weiter. Folgen nach dem Terminal Areale, steht der Lastenaufzug T-2 nicht mehr im Terminal um die Ecke, sondern am Ende des Gangs hinter der gesprengten Tür: durch die Schleuse, den Gang entlang, links in die Nische und mit dem Aufzug hinunter ins nächste Areal.",
+          "Ohne Areale an dieser Stelle führt der Gang wie bisher direkt zum Kontrollpunkt der Verwaltung. Meldung, Aufgabenliste und Schilder sagen jeweils, wohin es geht."
+        ]
+      },
+      {
         "title": "Gegner",
         "items": [
           "Infizierte, die aus Schächten, Löchern und Fenstern kommen, tragen keinen grauen Staubfilm mehr. Sie sind die ersten Sekunden weiterhin schneller und zäher – nur sieht man es ihnen nicht mehr an."
+        ]
+      },
+      {
+        "title": "Flüssigeres Spiel",
+        "items": [
+          "Weniger Ruckler im Kampf: Die Sprachzeilen der Begleiter, der C.R.U.-Soldaten und der Funksprüche werden jetzt im Hintergrund geladen, bevor sie gebraucht werden. Bisher hielt jede Zeile beim ersten Abspielen das ganze Spiel kurz an – bis zu 65 ms, etwa wenn ein Begleiter getroffen wurde oder ein Soldat etwas rief.",
+          "Ein kleines Stocken zweimal pro Sekunde ist weg: Eine Suche nach allen Lampen der Welt, die nur der Testraum braucht, lief in jeder Nacht mit – auf der Karte von Mission 2 kostete sie jedes Mal rund 10 ms.",
+          "Infizierte, die weit weg oder außerhalb des Blickfelds nur laufen oder stehen, werden seltener animiert. In großen Kämpfen spart das spürbar Rechenzeit; sobald sie nah sind, angreifen oder getroffen werden, bewegen sie sich wie bisher in jedem Bild.",
+          "Neue Grafikoption „Schatten der Lampen“ (Einstellungen > Grafik): HOCH weiche Schatten wie bisher, MITTEL harte Schattenkanten (auf dem Hof gut 1 ms schneller pro Bild), NIEDRIG Lampen ganz ohne Schatten. Mond und Taschenlampe behalten ihre Schatten."
         ]
       }
     ]

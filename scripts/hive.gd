@@ -76,6 +76,10 @@ const PRESSURE := {
 	"mirror": [["mauler", "mauler", "striker", "ripper"], 7, 5.5, "hidden", [2, 3]],
 	"descent": [["mauler", "ripper"], 4, 8.0, "hidden", [2, 2]],
 	"hold": [["mauler", "mauler", "striker", "ripper", "charger", "leech"], 12, 5.5, "hidden", [3, 4]],
+	# (v0.94, Henry: the station dragged - a minute and a half of talk with nobody coming.
+	# From the moment Nadja's door shuts they come: the story is told over the fight.)
+	"deal": [["mauler", "mauler", "striker", "ripper"], 7, 6.5, "hidden", [2, 3]],
+	"power": [["mauler", "mauler", "striker", "ripper", "leech"], 8, 6.0, "hidden", [2, 3]],
 	# (Where it is on its way they come in packs it can fight down and walk on from.
 	# The terminal had nobody coming at all: once its hall was cleared it stayed empty.)
 	"terminal": [["mauler", "mauler", "striker", "ripper", "leech"], 8, 10.0, "hidden", [2, 4]],
@@ -138,8 +142,9 @@ const STAFF_PLACES := {
 }
 ## The seconds the train takes to come up with all three fuses of the platform on (see
 ## "the fuses": with fewer it takes longer, every canister of fuel already in it makes it
-## shorter). It was 80 with nothing to do meanwhile, then 45.
-const HOLD_STATION := 30.0
+## shorter). It was 80 with nothing to do meanwhile, then 45, then 30; since v0.94 the story
+## is told while it comes up (and the fuses' slowest pace is quicker), so it is 38.
+const HOLD_STATION := 38.0
 const HOLD_CAFE := 70.0
 const HOLD_HALL := 60.0
 const KEYPAD_SECONDS := 20.0
@@ -162,7 +167,7 @@ const LAB_ROOMS := ["lab_corridor", "lab_a", "lab_b", "lab_c", "quarantine", "cr
 ## once (FUSE_TRIPS: the share of the way at which it may) and has to be switched on again.
 ## Every switch is loud: a few infected come to see (FUSE_DRAW).
 const FUSES := [[-16.0, -48.52, 1.0], [-8.0, -41.48, -1.0], [24.0, -48.52, 1.0]]
-const FUSE_PACE := [0.25, 0.4, 0.6, 1.0]
+const FUSE_PACE := [0.4, 0.55, 0.75, 1.0]
 const FUSE_TRIPS := [[0.35, 0.7]]
 const FUSE_REACH := 2.2
 const FUSE_DRAW := [["mauler", "striker"], ["mauler", "mauler", "ripper"]]
@@ -191,6 +196,10 @@ const FUEL_STAGES := ["station", "nadja", "deal", "power", "hold"]
 ## --station=both. --station=fuses|fuel|ready|both forces one.
 const STATION_KINDS := ["fuses", "fuel", "ready"]
 const HOLD_READY := 14.0
+## (v0.94) The train that is up waits for command's word at most this long (should the talk
+## ever stall), and how long it has waited.
+const GO_WAIT := 30.0
+var wait_go := 0.0
 ## What command says when the train comes up, by the kind of the station.
 const POWER_LINES := {"fuses": "m2_power_fuses", "fuel": "m2_power_fuel", "ready": "m2_power_ready"}
 ## The goal while the control room waits, by the kind of the station.
@@ -336,6 +345,8 @@ var seed_wanted := -2
 ## Whether the night has the simulation hall: -1 as its seed says (HiveLayout.tokyo_of; the
 ## classic night never), 0 never, 1 always. The start options --tokyo and --no-tokyo set it.
 var tokyo_wanted := -1
+## The same for the secret jungle's portal (JungleLevel): -1 as the seed says.
+var jungle_wanted := -1
 ## (v0.91) The hall's job wanted for the night (TokyoTasks.STABLE / CONVOY), "" by its seed.
 var tokyo_job_wanted := ""
 ## The objectives of the simulation hall in a night that has it (TokyoTasks), else null.
@@ -419,6 +430,12 @@ func prepare_night() -> Dictionary:
 			night["tokyo_job"] = TokyoTasks.CONVOY
 		elif "--tokyo-stabil" in OS.get_cmdline_user_args():
 			night["tokyo_job"] = TokyoTasks.STABLE
+		# The secret jungle's portal (JungleLevel): --jungle surely, --no-jungle never; the
+		# checks leave it out unless asked, so that their nights stay as they were.
+		if "--jungle" in OS.get_cmdline_user_args() or jungle_wanted == 1:
+			night = HiveLayout.with_jungle(night, true)
+		elif "--no-jungle" in OS.get_cmdline_user_args() or jungle_wanted == 0 or (game.check_mode and bool(night.get("jungle", false))):
+			night = HiveLayout.with_jungle(night, false)
 		# (v0.88) The endless night is held in the simulation hall: it is always there.
 		if _endless_wanted():
 			night = HiveLayout.with_tokyo(night, true)
@@ -872,6 +889,7 @@ func _enter(id: String) -> void:
 			# (Fuel that is in the train already has brought it part of the way.)
 			progress = minf(0.6, FUEL_BOOST * _fuel_in())
 			progress_text = _hold_text()
+			wait_go = 0.0
 			game.round_called = false
 			# Whoever goes on with the survivor is at his side when the infected come, and
 			# whoever stays is on his way - what they still have to say to each other they
@@ -1065,9 +1083,9 @@ func _update(delta: float) -> void:
 			var left := _guards_left()
 			# The last of the guards are pointed out; and should one of them be out of reach
 			# for minutes, the two that are left give the platform up.
-			if left > 0 and left <= 3 and stage_time > 20.0:
+			if left > 0 and left <= 3 and stage_time > 12.0:
 				marker = _nearest_guard()
-			if left > 0 and left <= 2 and stage_time > 150.0:
+			if left > 0 and left <= 2 and stage_time > 75.0:
 				_dismiss_guards()
 				left = 0
 			if left == 0 and stage_time > 4.0:
@@ -1122,12 +1140,25 @@ func _update(delta: float) -> void:
 				_post(["mauler", "striker", "ripper", "ripper", "charger"], [_point("depot") + Vector3(-2, 0, -2), _point("depot") + Vector3(2, 0, 0), _point("depot") + Vector3(-1, 0, 3), _point("depot") + Vector3(3, 0, 2), _point("depot") + Vector3(0, 0, -4)], false)
 			# (The train only leaves with fuel in it - or with its fuses on.)
 			if progress >= 1.0 and not short and not unfused:
-				_all_clear()
-				_enter("board")
+				# (v0.94) ... and on command's word: Coleman, back on the channel, gives the go.
+				# Who brought the train up fast holds the platform until he has told the squad
+				# who it was taking orders from; the story is not lost on the way.
+				if not done.has("power_said"):
+					wait_go += delta
+					progress_text = "ZUG BEREIT  ·  GHOST HOLT DEN FUNK ZURÜCK" if not done.has("radio_clear") else "ZUG BEREIT  ·  COLEMAN MELDET SICH"
+					goal = "Den Bahnsteig halten  ·  gleich gibt Coleman die Abfahrt frei"
+					# (Not for ever: what is left to say is said on the ride.)
+					if wait_go > GO_WAIT:
+						done["power_said"] = true
+						_part(false)
+				else:
+					_all_clear()
+					_enter("board")
 		"board":
 			# Whoever of the squad is not in the car yet is pulled in when the doors close.
 			board_time = board_time + delta if room_id == "car_a" else 0.0
-			if board_time > 1.4:
+			# (v0.94) The doors stay open while one who stays still has his word to say - not long.
+			if board_time > 1.4 and (not _stayers_talking() or board_time > 9.0):
 				_enter("ride")
 		"ride":
 			_run_ride(delta)
@@ -1349,7 +1380,8 @@ func _watch_nadja(delta: float) -> void:
 func _nadja_leaves() -> void:
 	# What the squad still had to say about the way here is not said any more.
 	lines = lines.filter(func(entry: Dictionary) -> bool: return str(entry.kind) != "squad")
-	face("m2_n_wait")
+	# (v0.94: said as she goes, before whatever else still waits.)
+	lines.push_front({"kind": "person", "cue": "m2_n_wait"})
 	map.set_door("nadja", true)
 	game.sounds.play_at("shutter_open", _point("nadja_door"))
 	nadja.order = "hold"
@@ -1366,19 +1398,24 @@ func _run_nadja_leaving() -> void:
 		return
 	var inside := _point("nadja_inside")
 	# To the door along the platform first, then straight through it.
-	if nadja.global_position.distance_to(_point("nadja_door")) < 1.6 or stage_time > 7.0:
+	# (v0.94: she does not keep the squad waiting long.)
+	if nadja.global_position.distance_to(_point("nadja_door")) < 1.6 or stage_time > 4.0:
 		nadja.hold_point = inside
-	if stage_time > 12.0:
+	if stage_time > 7.0:
 		nadja.global_position = inside
 	if nadja.global_position.distance_to(inside) < 1.4 and _once("nadja_inside"):
 		map.set_door("nadja", false)
 		game.sounds.play_at("shutter_close", _point("nadja_door"))
 		face("m2_n_sorry")
-		face("m2_n_home")
 		beat("nadja_walks")
-		talk("m2_betrayed")
-		until("nadja_off", 6.0)
+		# (One of the squad has the word for it, not all of them.)
+		var stung := _squad_look()
+		if stung != "":
+			talk("m2_betrayed", stung)
 		beat("deal")
+		# The shutter was loud: they come at once, and the squad has its goal at once.
+		game.sounds.play_sound("wave")
+		game.hud.announce("SIE KOMMEN", "Nadja ist weg, das Tor hat sie angelockt. Ins Stellwerk: den Zug hochfahren!", 4)
 		# What she says through the glass, what the squad makes of it and her going are
 		# carried by the lines (see _beat) - but nobody waits for them: the operators come
 		# out of the tunnel meanwhile and the train can be brought up (see "deal").
@@ -1407,35 +1444,43 @@ func _deal() -> void:
 		add_child(body)
 		body.global_position = from + Vector3(0, 0, (index - 1) * 1.4)
 		puppets.append({"node": body, "goal": stand + Vector3(0, 0, (index - 1) * 2.0), "look": looks[index], "leaving": false, "left": 0.0, "work": false})
-	talk("m2_operators")
-	until("ops_there", 7.0)
+	# (v0.94: they come out fighting, and the talk is cut to what tells the story - one of the
+	# squad has a word for them, one for Coleman.)
+	var wary := _squad_look()
+	if wary != "":
+		talk("m2_operators", wary)
+	until("ops_there", 3.0)
 	face("m2_p_truce")
 	face("m2_h_used")
-	# What is the matter with the train (v0.79): one of them knows, and the squad has its
-	# word for it. (The station of v0.78 has only the HUD's.)
+	# What is the matter with the train (v0.79): one of them knows. (The station of v0.78
+	# has only the HUD's.)
 	var kind := station_kind()
 	if kind != "both":
 		face(str(TRAIN_NEWS[kind][0]))
-		var reply := _squad_look()
-		if reply != "":
-			talk(str(TRAIN_NEWS[kind][1]), reply)
-	face("m2_g_radio")
-	beat("ghost_radio")
-	until("ops_there", 7.0)
-	beat("radio_clear")
-	face("m2_g_clear")
-	line("m2_back")
-	line("m2_truth")
-	beat("power")
-	talk("m2_colonel")
-	for part: Array in _settled_parts():
+	# (v0.94) Who goes on and who stays is settled right here, while Ghost is not yet at the
+	# relay - not after command is back, where it hung over the train's leaving. Command's own
+	# word about it comes once he is himself again.
+	var settled := _settled_parts()
+	for part: Array in settled:
 		match str(part[0]):
 			"face":
 				face(str(part[1]))
 			"talk":
 				talk(str(part[1]), str(part[2]) if part.size() > 2 else "")
-			"line":
-				line(str(part[1]))
+	face("m2_g_radio")
+	beat("ghost_radio")
+	until("ops_there", 4.0)
+	beat("radio_clear")
+	face("m2_g_clear")
+	line("m2_back")
+	line("m2_truth")
+	beat("power")
+	var glad := _squad_look()
+	if glad != "":
+		talk("m2_colonel", glad)
+	for part: Array in settled:
+		if str(part[0]) == "line":
+			line(str(part[1]))
 	beat("part")
 
 ## The operators at the station walk to where they are wanted, stand there turned to the
@@ -1709,6 +1754,19 @@ func _run_leavers(delta: float) -> void:
 			gone.append(leaver)
 	for leaver: Dictionary in gone:
 		leavers.erase(leaver)
+
+## Whether one who stays at the station still has a line waiting.
+func _stayers_talking() -> bool:
+	for look in stayed:
+		if _to_say(look):
+			return true
+	for leaver: Dictionary in leavers:
+		if is_instance_valid(leaver.node) and _to_say(str((leaver.node as Teammate).look)):
+			return true
+	for puppet: Dictionary in puppets:
+		if _to_say(str(puppet.look)):
+			return true
+	return false
 
 ## The train has left: nobody who stayed at the station is seen again.
 func _station_left() -> void:

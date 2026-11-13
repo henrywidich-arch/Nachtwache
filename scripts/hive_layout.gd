@@ -73,6 +73,22 @@ const LIFTS := {
 	"atrium": {"room": "atrium", "rect": Rect2(11.8, -493.4, 4.4, 4.4), "door": HiveCore.SOUTH, "title": "AUFZUG  B3"},
 	"pump": {"room": "pump", "rect": Rect2(55.6, -495.4, 4.4, 4.4), "door": HiveCore.SOUTH, "title": "LASTENAUFZUG  P-1"}
 }
+## (v0.93) On the rocket launcher's night (TokyoConvoy) the terminal's gate is jammed and
+## the way on is the blown steel door of the simulation hall: so the lift of seam s1 (T-2)
+## does not stand in the terminal then, but in a bay at the end of the passage behind that
+## door (HiveMap._lay_tokyo_breach). Its door faces the same way as in the terminal, so the
+## chain laid out for the night fits it all the same.
+const BREACH_LIFT := {"room": "tokyo_breach_bay", "rect": Rect2(34.0, -356.4, 4.4, 4.4), "door": HiveCore.WEST, "title": "LASTENAUFZUG  T-2"}
+
+## Where a freight lift of the old map stands in this night (LIFTS, or BREACH_LIFT).
+static func lift_spec(night: Dictionary, id: String) -> Dictionary:
+	if id == "terminal_b" and TokyoTasks.job_of(night) == TokyoTasks.CONVOY:
+		return BREACH_LIFT
+	return LIFTS.get(id, {})
+
+## Whether the blown steel door leads to a freight lift this night (not to the checkpoint).
+static func breach_lift(night: Dictionary) -> bool:
+	return (night.get("lifts", []) as Array).has("terminal_b") and TokyoTasks.job_of(night) == TokyoTasks.CONVOY
 const LIFT_DEF := "aufzug"
 ## How many areas a night has in all its seams together: count -> weight (two to six,
 ## mostly three to five; where there are more than seams, a chain gets two in a row).
@@ -253,7 +269,25 @@ static func plan(seed_value: int, must: String = "", length: String = "") -> Dic
 		night["length"] = length
 		var hall := bool(night.get("tokyo", false))
 		night["key"] = str(night.get("key", "")).trim_suffix("+tokio") + "+" + length + ("+tokio" if hall else "")
-	return night
+	return with_jungle(night, jungle_of(seed_value))
+
+## The secret jungle (JungleLevel): on so many nights its portal stands somewhere in the
+## facility, decided by the seed with dice of its own. Its mark is at the front of the key
+## ("dschungel:"), out of the way of the marks at its end.
+const JUNGLE_CHANCE := 0.3
+const JUNGLE_KEY := "dschungel:"
+
+static func jungle_of(seed_value: int) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("hive-dschungel-%d" % seed_value)
+	return rng.randf() < JUNGLE_CHANCE
+
+static func with_jungle(night: Dictionary, on: bool) -> Dictionary:
+	var out := night.duplicate()
+	var key := str(out.get("key", "classic")).trim_prefix(JUNGLE_KEY)
+	out["jungle"] = on
+	out["key"] = (JUNGLE_KEY if on else "") + key
+	return out
 
 ## On a night with a crash the first chain begins in the tunnel.
 static func _plan(seed_value: int, must: String = "", length: String = "") -> Dictionary:

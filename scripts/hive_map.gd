@@ -36,6 +36,9 @@ var tokyo: TokyoHall
 var boss_arena: BossArena
 var boss_level := -1
 var boss_roof_level := -1
+## The secret jungle and its floor, on a night that has it (HiveLayout.jungle_of, JungleLevel).
+var jungle: JungleLevel
+var jungle_level := -1
 ## What passes the windows of the car while the train runs (see ride).
 var ride_lamps: Array[MeshInstance3D] = []
 var riding := false
@@ -102,6 +105,8 @@ func _ready() -> void:
 		night = HiveAreale.wanted_from_args()
 		if "--tokyo" in OS.get_cmdline_user_args():
 			night = HiveLayout.with_tokyo(night, true)
+		if "--jungle" in OS.get_cmdline_user_args():
+			night = HiveLayout.with_jungle(night, true)
 	layout_key = str(night.get("key", "classic"))
 	if old_route.is_empty():
 		old_route = HiveLayout.old_route(night)
@@ -122,7 +127,9 @@ func _ready() -> void:
 	HiveAreale.declare_floors(self)
 	boss_level = _floor("boss", "REAKTOR  U9", BossArena.AT.y, BossArena.plan())
 	boss_roof_level = _floor("boss_roof", "DACH", BossArena.ROOF.y, BossArena.roof_plan())
-	areas = ["descent", "station", "nadja", "admin", "cafe", "atrium", "decon", "research", "hall"]
+	if bool(night.get("jungle", false)):
+		jungle_level = JungleLevel.declare(self)
+	areas =["descent", "station", "nadja", "admin", "cafe", "atrium", "decon", "research", "hall"]
 	var shop_sign := Label3D.new()
 	shop_sign.name = "WeaponShopLabel"
 	add_child(shop_sign)
@@ -139,6 +146,11 @@ func _ready() -> void:
 	HiveAreale.lay(self)
 	# The end of every night: the last corridor, the reactor hall, the roof (BossArena).
 	boss_arena = BossArena.build(self, boss_level, boss_roof_level)
+	# The secret jungle, far off in the south-west (JungleLevel).
+	if jungle_level >= 0:
+		var grown := Time.get_ticks_msec()
+		jungle = JungleLevel.build(self, jungle_level)
+		build_times["jungle"] = Time.get_ticks_msec() - grown
 	build_times["areale"] = Time.get_ticks_msec() - laid
 	# The furniture of the weapon caches, in the rooms off the way (see HiveCaches).
 	HiveCaches.furnish(self)
@@ -153,6 +165,9 @@ func _ready() -> void:
 	_commit()
 	build_times["commit"] = Time.get_ticks_msec() - mark
 	_after_build()
+	# Its portal in a room of the facility, now that the rooms are furnished.
+	if jungle != null:
+		jungle.place_portal()
 	# This night's pictures on the villa's walls (from the night's seed: the same on both sides
 	# of a co-op night).
 	if pictures != null:
@@ -2753,14 +2768,19 @@ func _lay_tokyo() -> void:
 ## (at the end of its north side street, TokyoConvoy.DOOR_Z) a lock chamber, and from it a
 ## service passage west to the guard room of the checkpoint. The door is barred (a script
 ## door that only the rocket opens); the guard room's end of the passage opens with it.
+## (v0.93) When the night has a chain of areas after the terminal (seam s1), the passage is
+## the way into it: it ends in a bay with freight lift T-2 (HiveLayout.BREACH_LIFT, built by
+## _lay_seam_lifts), not at the guard room, and the terminal has no lift T-2 that night.
 const BREACH_Z := -358.8
+const BREACH_BAY := Rect2(28.0, -357.0, 6.0, 5.6)
 func _lay_tokyo_breach() -> void:
 	if tokyo == null or not is_finite(tokyo.breach_z):
 		return
 	var door_z := TOKYO_AT.z + tokyo.breach_z
 	var z := BREACH_Z
 	var lock_x := TOKYO_AT.x - TokyoHall.TK_HALL - 1.2
-	var west := 15.0
+	var to_lift := HiveLayout.breach_lift(night)
+	var west := BREACH_BAY.position.x if to_lift else 15.0
 	var chamber_x := lock_x - 8.0
 	_own_dice(71032)
 	_begin_zone("tokyo_breach", "cold", ["admin"])
@@ -2771,9 +2791,16 @@ func _lay_tokyo_breach() -> void:
 	_room("tokyo_breach_lock", deep, Rect2(chamber_x, low, 8.0, high - low), 4.0, "panel", {"look": {"stripe": Color("c9a227")}})
 	_room("tokyo_breach", deep, Rect2(west, z - 1.8, chamber_x - west, 3.6), 3.4, "panel", {"look": {"stripe": Color("c9a227")}})
 	_door("tokyo_breach", "tokyo_breach_lock", z, 3.0, {"kind": "frame", "height": 3.0})
-	_door("guard", "tokyo_breach", z, 1.8, {"kind": "script", "name": "tk_breach_guard", "height": 2.4})
+	if to_lift:
+		# The bay south of the passage's west end; the lift's cabin lies east of it.
+		_room("tokyo_breach_bay", deep, BREACH_BAY, 3.4, "panel", {"look": {"stripe": Color("c9a227")}})
+		_door("tokyo_breach", "tokyo_breach_bay", BREACH_BAY.get_center().x, 3.0, {"kind": "frame", "height": 3.0})
+	else:
+		_door("guard", "tokyo_breach", z, 1.8, {"kind": "script", "name": "tk_breach_guard", "height": 2.4})
 	_chunk("Kit", false)
-	_sign_board("tokyo_breach_lock", HiveCore.WEST, z, 3.0, [["◄   KONTROLLPUNKT  ·  VERWALTUNG", Color("ffcf8a")]], 3.0, 30)
+	_sign_board("tokyo_breach_lock", HiveCore.WEST, z, 3.0, [["◄   LASTENAUFZUG  T-2" if to_lift else "◄   KONTROLLPUNKT  ·  VERWALTUNG", Color("ffcf8a")]], 3.0, 30)
+	if to_lift:
+		_sign_board("tokyo_breach", HiveCore.WEST, z, 3.0, [["LASTENAUFZUG  T-2   ◄", Color("ffcf8a")]], 2.6, 30)
 	for k in range(1, int((chamber_x - west) / 6.0)):
 		var x := west + k * 6.0
 		_glow_box(Vector3(x, UNDER + 0.02, z), Vector3(1.6, 0.02, 0.12), Color("ffb84d"), 3.0, Basis(Vector3.UP, 0.0))
@@ -6314,7 +6341,7 @@ func _lay_seam_lifts() -> void:
 	for id: String in night.get("lifts", []):
 		if not HiveLayout.LIFTS.has(id):
 			continue
-		var spec: Dictionary = HiveLayout.LIFTS[id]
+		var spec: Dictionary = HiveLayout.lift_spec(night, id)
 		var old: Dictionary = room_of[str(spec.room)]
 		_begin_zone(str(old.zone))
 		# (Of the area of its room: a way leads into it from there while that area is closed off,
@@ -6405,6 +6432,8 @@ func _after_build() -> void:
 		points.merge(tokyo.places, true)
 	if boss_arena != null:
 		points.merge(boss_arena.places, true)
+	if jungle != null:
+		points.merge(jungle.map_points(), true)
 	facings.merge(areal_facings, true)
 	# The tunnels of the rides of the random part are only there while the train runs.
 	for id in areal_rides:

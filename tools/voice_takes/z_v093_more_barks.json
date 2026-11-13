@@ -1,0 +1,691 @@
+{
+ "bark": {
+  "kill": {
+   "viper": [
+    "Hostile down. Keep scanning.",
+    "Got him. Eyes forward.",
+    "One off the list.",
+    "Down. Watch the next one.",
+    "Confirmed. Stay on your sector."
+   ],
+   "scorpion": [
+    "Betty says hello!",
+    "Ooh, he folded like a cheap tent!",
+    "Down you go, stinky!",
+    "Ha! Another one for the scrapbook!",
+    "That is what you get for staring!"
+   ],
+   "raven": [
+    "Still.",
+    "Not anymore.",
+    "That one is done breathing.",
+    "Down. Stay down.",
+    "Quiet, finally."
+   ],
+   "phantom": [
+    "Do forgive me.",
+    "Struck from the guest list.",
+    "And that is that.",
+    "How very final."
+   ],
+   "havoc": [
+    "Splat! Ha!",
+    "Ooh, that one flew!",
+    "Boop! Down you go!",
+    "Pieces! Lovely pieces!"
+   ],
+   "ghost": [
+    "Three.",
+    "Fell quietly.",
+    "Did not see me.",
+    "Mine."
+   ]
+  },
+  "reload": {
+   "viper": [
+    "Reloading, hold my lane!",
+    "Changing magazines, cover!",
+    "Fresh mag, two seconds!"
+   ],
+   "scorpion": [
+    "Betty needs a snack, cover me!",
+    "Shells, shells, shells, hold on!",
+    "Reloading! Nobody steal my kills!"
+   ],
+   "raven": [
+    "Dry. Cover.",
+    "Reloading. Watch my side.",
+    "Mag. Wait."
+   ],
+   "phantom": [
+    "A brief intermission. Reloading.",
+    "Reloading. Do keep them amused."
+   ],
+   "havoc": [
+    "Out! Getting more!",
+    "Reloading! Talk amongst yourselves!"
+   ],
+   "ghost": [
+    "Reloading. Hold.",
+    "Empty. Wait."
+   ]
+  },
+  "hurt": {
+   "viper": [
+    "I am hit, still in the fight!",
+    "Took one! I am fine!",
+    "Hit! Stay on them!"
+   ],
+   "scorpion": [
+    "Ow! That was my good side!",
+    "Hey! I just got this jacket fixed!",
+    "Argh! Okay! Okay! Still standing!"
+   ],
+   "raven": [
+    "Hit. Keep going.",
+    "Tch. I felt that.",
+    "Bleeding. It does not matter."
+   ],
+   "phantom": [
+    "Ah. That was impolite.",
+    "I shall send them the bill."
+   ],
+   "havoc": [
+    "Ow! Ha! Again!",
+    "Ouch! Not the leg! Oh wait, that one is metal."
+   ],
+   "ghost": [
+    "Grazed.",
+    "Tch. Careless."
+   ]
+  },
+  "clear": {
+   "viper": [
+    "Area is clear. Reload and regroup.",
+    "Clear. Good work, everyone.",
+    "Nothing moving. Use the time.",
+    "Clear for now. Stay sharp."
+   ],
+   "scorpion": [
+    "That is all of them? Lame.",
+    "Clear! Somebody sweep this up!",
+    "Ha! Who wants to go again?",
+    "All quiet. Betty is still hungry."
+   ],
+   "raven": [
+    "Nothing left. Good.",
+    "No more of them. For now.",
+    "All down. Check the shadows.",
+    "Quiet again."
+   ],
+   "phantom": [
+    "Clear. Shall we tidy up?",
+    "That is the end of that.",
+    "Silence. I rather missed it."
+   ],
+   "havoc": [
+    "Clear! Boring! Bring more!",
+    "All gone? Already? Rude.",
+    "Done! I want a rematch!"
+   ],
+   "ghost": [
+    "Silence. Good.",
+    "Nothing breathes.",
+    "Clear. For now."
+   ]
+  },
+  "round": {
+   "viper": [
+    "Contacts inbound. Check your lanes.",
+    "Here they come. Hold together.",
+    "Next wave. Steady, everyone."
+   ],
+   "scorpion": [
+    "Ha! Here comes dinner!",
+    "They are back! Did they miss me?",
+    "Here we go! Betty, wake up!"
+   ],
+   "raven": [
+    "They are back. Get ready.",
+    "More. Get ready.",
+    "Listen. Here they come."
+   ],
+   "phantom": [
+    "Ah. Our guests have returned.",
+    "More of them. Do try to look busy."
+   ],
+   "havoc": [
+    "Yes! More customers!",
+    "Here they come! Everybody smile!"
+   ],
+   "ghost": [
+    "Many feet.",
+    "They come. Get ready."
+   ]
+  },
+  "special": {
+   "viper": [
+    "Mutated hostile, focus fire!",
+    "Big one coming, do not let it close!",
+    "Special target, all guns on it!"
+   ],
+   "scorpion": [
+    "Whoa, who ordered the extra large?",
+    "Big ugly at twelve o'clock!",
+    "That one skipped leg day! Shoot it!"
+   ],
+   "raven": [
+    "That one is different. Kill it.",
+    "Mutant. Do not let it reach us.",
+    "Wrong shape. Shoot it."
+   ],
+   "phantom": [
+    "Something special. Do not stare.",
+    "A larger specimen. Remove it."
+   ],
+   "havoc": [
+    "Big one! Mine! Mine!",
+    "That one looks explodable!"
+   ],
+   "ghost": [
+    "Heavy one. Watch it.",
+    "That shape is wrong. Shoot."
+   ]
+  },
+  "praise": {
+   "viper": [
+    "Good shooting, leader.",
+    "That is the way. Keep it up.",
+    "Clean shot. Well done."
+   ],
+   "scorpion": [
+    "Ha! Teach me that later!",
+    "Oh, that was filthy! In a good way!",
+    "Show-off! I love it!"
+   ],
+   "raven": [
+    "Good shot. Quiet and clean.",
+    "Clean. Again.",
+    "Nice. I saw that."
+   ],
+   "phantom": [
+    "Splendid shot.",
+    "Almost as good as mine."
+   ],
+   "havoc": [
+    "Wow! Do it again!",
+    "Ha! You have talent!"
+   ],
+   "ghost": [
+    "Nice.",
+    "Good shot. Quiet."
+   ]
+  },
+  "low_ammo": {
+   "viper": [
+    "Low on ammunition, conserve fire!",
+    "I need a resupply soon."
+   ],
+   "scorpion": [
+    "Betty is running on fumes!",
+    "Shells are almost gone, help!"
+   ],
+   "raven": [
+    "Running dry.",
+    "Few rounds left. Careful."
+   ],
+   "phantom": [
+    "Nearly out. How dreadful.",
+    "My magazines are running thin."
+   ],
+   "havoc": [
+    "Almost out! Nooo!",
+    "I need more boom!"
+   ],
+   "ghost": [
+    "Running dry.",
+    "Few left."
+   ]
+  },
+  "big_kill": {
+   "viper": [
+    "Big one is down. Good work.",
+    "Special neutralized. Stay alert."
+   ],
+   "scorpion": [
+    "Ha! The big one is down! Who is next?",
+    "Timber! Look at it go!"
+   ],
+   "raven": [
+    "The big one is dead.",
+    "It fell. Good."
+   ],
+   "phantom": [
+    "The large one has fallen. Splendid.",
+    "And down it goes. Bravo."
+   ],
+   "havoc": [
+    "Boom! The big one is dead! Yes!",
+    "Did you hear it hit the floor? Beautiful!"
+   ],
+   "ghost": [
+    "Big one. Done.",
+    "Big one. Finished quietly."
+   ]
+  },
+  "horde": {
+   "viper": [
+    "Big group! Stay together!",
+    "Many contacts, hold your ground!"
+   ],
+   "scorpion": [
+    "Whoa, that is a lot of ugly!",
+    "The whole crowd is here! Party!"
+   ],
+   "raven": [
+    "Too many. Hold close.",
+    "A wall of them. Shoot."
+   ],
+   "phantom": [
+    "Rather a lot of them. Do not panic.",
+    "A crowd. How tiresome."
+   ],
+   "havoc": [
+    "So many! I love it!",
+    "Look at them all! Christmas!"
+   ],
+   "ghost": [
+    "Many. Pick your shots.",
+    "A flood. Stay close."
+   ]
+  },
+  "thanks": {
+   "viper": [
+    "Thanks. Back in the fight.",
+    "Appreciated. Let us go.",
+    "Good timing. Thank you."
+   ],
+   "scorpion": [
+    "You are a lifesaver! Literally!",
+    "Thanks, pal! Drinks on me!",
+    "Phew! I owe you big!"
+   ],
+   "raven": [
+    "Thank you. Truly.",
+    "I will not forget it.",
+    "You were fast. Good."
+   ],
+   "phantom": [
+    "Most kind. I am in your debt.",
+    "Thank you. Truly."
+   ],
+   "havoc": [
+    "Thanks! You are the best!",
+    "Back on my feet! Well, foot!"
+   ],
+   "ghost": [
+    "I will repay it.",
+    "I owe you."
+   ]
+  },
+  "rescue": {
+   "viper": [
+    "I have got you. Up.",
+    "Got you. Slowly now. Up.",
+    "Easy. I am here."
+   ],
+   "scorpion": [
+    "Up you get, buddy!",
+    "No napping, come on!",
+    "I have got you! Up!"
+   ],
+   "raven": [
+    "Up. Now.",
+    "Not yet. Stand.",
+    "Hand. Now. Up."
+   ],
+   "phantom": [
+    "Up you go. Quickly now.",
+    "Do get up. You are blocking the view."
+   ],
+   "havoc": [
+    "Up! Up! The party is not over!",
+    "Got you! Stand up!"
+   ],
+   "ghost": [
+    "Up. Quiet.",
+    "I have you."
+   ]
+  },
+  "down": {
+   "viper": [
+    "I am down! Need a revive!",
+    "Down! Somebody get to me!"
+   ],
+   "scorpion": [
+    "Ow! I am down, help me up!",
+    "Somebody grab me! Quick!"
+   ],
+   "raven": [
+    "On the ground. Hurry.",
+    "I cannot stand. Come."
+   ],
+   "phantom": [
+    "I am down. Do hurry, please.",
+    "On the floor. Not by choice."
+   ],
+   "havoc": [
+    "I fell! Help me up!",
+    "Down! Not funny! Help!"
+   ],
+   "ghost": [
+    "On the floor. Come.",
+    "Cannot stand."
+   ]
+  },
+  "idle": {
+   "viper": [
+    "Check your gear. Then check it again.",
+    "We are doing well. Stay focused.",
+    "Short breaks keep you alive. Take one.",
+    "Eyes open. It will not stay this quiet.",
+    "Keep moving when they come. Do not freeze."
+   ],
+   "scorpion": [
+    "I could really go for a pizza right now.",
+    "If I survive this, I am taking a long nap.",
+    "Betty and I are doing great, thanks for asking.",
+    "You know what? I kinda like this job.",
+    "Anybody else hear music? No? Just me then."
+   ],
+   "raven": [
+    "I do not like quiet.",
+    "Something is out there. Waiting.",
+    "Rest your eyes. Not your gun.",
+    "Clean your weapon while you can.",
+    "The dark does not sleep. Neither do I."
+   ],
+   "phantom": [
+    "One does miss civilized conversation.",
+    "I wonder what Helix is doing now. Panicking, I hope.",
+    "This is not how I pictured my evening.",
+    "Patience. They always come back."
+   ],
+   "havoc": [
+    "I have a new idea for a bomb. Want to hear it?",
+    "Too quiet! Let us make some noise!",
+    "Gerald says hello. Gerald is a grenade.",
+    "My leg is squeaking again. Oil, anybody?"
+   ],
+   "ghost": [
+    "Quiet. Good.",
+    "I hear nothing. I do not trust it.",
+    "Stay low. Breathe slow.",
+    "Patience."
+   ]
+  },
+  "mate_rescue": {
+   "viper": [
+    "I have got you. Back in it.",
+    "Up. Stay close to me.",
+    "On your feet, we need you."
+   ],
+   "scorpion": [
+    "Up, buddy! No sleeping on duty!",
+    "Got you! Shake it off!",
+    "Come on, back on your feet!"
+   ],
+   "raven": [
+    "Up. Fight.",
+    "Stand. We are not done.",
+    "Again. On your feet."
+   ],
+   "phantom": [
+    "There we are. Back to work.",
+    "Up. Do try to stay that way."
+   ],
+   "havoc": [
+    "Up you go! Back to the fun!",
+    "Got you! Now go break things!"
+   ],
+   "ghost": [
+    "Back up. Stay low.",
+    "Stand. Move."
+   ]
+  },
+  "leader_down": {
+   "viper": [
+    "Leader is down! I am going in!",
+    "Leader down! Keep them off me, I am going in!"
+   ],
+   "scorpion": [
+    "Boss is down! Hang on!",
+    "I am coming, boss! Do not die on me!"
+   ],
+   "raven": [
+    "Hold on. I am coming.",
+    "Do not move. I have got you."
+   ],
+   "phantom": [
+    "Our leader is on the floor. Cover me.",
+    "Stay down. I am on my way."
+   ],
+   "havoc": [
+    "Boss! Hang on! I am coming!",
+    "Nobody touches the boss! I am on my way!"
+   ],
+   "ghost": [
+    "Hold on. Coming.",
+    "Stay still. On my way."
+   ]
+  },
+  "heal": {
+   "viper": [
+    "Healing field down. Step in.",
+    "Get in the field, patch up."
+   ],
+   "scorpion": [
+    "Free healing, step right up!",
+    "Get in the green, it fixes everything!"
+   ],
+   "raven": [
+    "Heal. Step in.",
+    "Field is down. Use it."
+   ],
+   "phantom": [
+    "Do step into the field. It helps.",
+    "A little healing. You are welcome."
+   ],
+   "havoc": [
+    "Healing bubble! Get in! Get in!",
+    "Step in, it tickles!"
+   ],
+   "ghost": [
+    "Heal here.",
+    "Step in. Quick."
+   ]
+  },
+  "multi_kill": {
+   "viper": [
+    "Two at once. Well done.",
+    "Double down. Keep it up."
+   ],
+   "scorpion": [
+    "Two for the price of one!",
+    "Double whammy! Ha!"
+   ],
+   "raven": [
+    "Two. Good.",
+    "Both of them. Done."
+   ],
+   "phantom": [
+    "Two in one stroke. How economical.",
+    "A pair. Neatly done."
+   ],
+   "havoc": [
+    "Two! Two at once! Ha!",
+    "Double boom! Write it down!"
+   ],
+   "ghost": [
+    "Two at once. Quiet.",
+    "Both. One shot."
+   ]
+  },
+  "obj_done": {
+   "viper": [
+    "Done. The way is open.",
+    "Good. On me, let us move."
+   ],
+   "scorpion": [
+    "Ha! Open sesame! Let us go!",
+    "Done! Next stop, anywhere else!"
+   ],
+   "raven": [
+    "Done. Go.",
+    "It is open. Move."
+   ],
+   "phantom": [
+    "Finished. Shall we?",
+    "There. The path is ours."
+   ],
+   "havoc": [
+    "Done! Onwards! Faster!",
+    "Ha! It worked! Go go!"
+   ],
+   "ghost": [
+    "Finished. Go.",
+    "Open. Move."
+   ]
+  },
+  "obj_found": {
+   "viper": [
+    "Got it. Keep going.",
+    "Good find. Next one."
+   ],
+   "scorpion": [
+    "Ha! Found it! Gimme!",
+    "Another one! We are on a roll!"
+   ],
+   "raven": [
+    "Got it.",
+    "That is one. Next."
+   ],
+   "phantom": [
+    "Well found.",
+    "There it is. Splendid."
+   ],
+   "havoc": [
+    "Found it! I am a genius!",
+    "Ooh, shiny! Got it!"
+   ],
+   "ghost": [
+    "Got it.",
+    "Got one."
+   ]
+  },
+  "gear_up": {
+   "viper": [
+    "New gear. Thank you, leader.",
+    "Good kit. That helps."
+   ],
+   "scorpion": [
+    "Ooh, new toys! Thanks, boss!",
+    "Now we are talking! Thanks!"
+   ],
+   "raven": [
+    "Good kit. I will use it.",
+    "Better. Thank you."
+   ],
+   "phantom": [
+    "Much better. Thank you.",
+    "Finally, proper equipment."
+   ],
+   "havoc": [
+    "Presents! I love presents!",
+    "New stuff! Thank you!"
+   ],
+   "ghost": [
+    "Good kit.",
+    "Useful. Thank you."
+   ]
+  },
+  "arms_up": {
+   "viper": [
+    "Weapons are better now. Use it.",
+    "Feels sharper. Good."
+   ],
+   "scorpion": [
+    "Betty just got meaner! I love it!",
+    "Ooh, that kicks harder now!"
+   ],
+   "raven": [
+    "Sharper. Good.",
+    "Hits harder now."
+   ],
+   "phantom": [
+    "A finer instrument now. Good.",
+    "Ah. That is an improvement."
+   ],
+   "havoc": [
+    "Bigger boom! Yes!",
+    "It hits harder! I can feel it!"
+   ],
+   "ghost": [
+    "Heavier hits.",
+    "It bites harder."
+   ]
+  },
+  "grenade": {
+   "viper": [
+    "Grenade! Clear the area, now!",
+    "Frag on the ground, move!"
+   ],
+   "scorpion": [
+    "Grenade! Run, run, run!",
+    "Hot potato! Get away!"
+   ],
+   "raven": [
+    "Grenade. Get away from it.",
+    "Frag. Get clear."
+   ],
+   "phantom": [
+    "Grenade. Do step aside.",
+    "Move, please! Grenade!"
+   ],
+   "havoc": [
+    "Grenade! Not mine! Run!",
+    "Something is about to go boom! Move!"
+   ],
+   "ghost": [
+    "Grenade. Step away.",
+    "Away. Now."
+   ]
+  },
+  "cru": {
+   "viper": [
+    "Armed soldiers! Find cover!",
+    "C.R.U. contact! Return fire!"
+   ],
+   "scorpion": [
+    "Guys with guns! Real guns!",
+    "Helix boys! Get down!"
+   ],
+   "raven": [
+    "Soldiers. Stay low.",
+    "Gunmen. Pick them off."
+   ],
+   "phantom": [
+    "C.R.U. Old friends. Shoot them.",
+    "Helix soldiers. Do keep your heads down."
+   ],
+   "havoc": [
+    "Soldiers! Finally, a fair fight!",
+    "Helix! Let us ruin their day!"
+   ],
+   "ghost": [
+    "C.R.U. Get low.",
+    "Soldiers. I count six."
+   ]
+  }
+ }
+}

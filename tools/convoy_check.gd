@@ -18,7 +18,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var nights: Array = ["classic", "6", "11", "all"]
+	var nights: Array = ["classic", "6", "11", "all", "s1"]
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--nights="):
 			nights = Array(arg.trim_prefix("--nights=").split(","))
@@ -41,6 +41,8 @@ func _run() -> void:
 		var night: Dictionary = HiveLayout.classic()
 		if which == "all":
 			night = HiveLayout.every_seam()
+		elif which == "s1":
+			night = HiveLayout.plan_with(3, false, {"s1": 1, "s3": 1})
 		elif str(which).is_valid_int():
 			night = HiveLayout.plan(int(which))
 		night = HiveLayout.with_tokyo(night, true)
@@ -55,9 +57,36 @@ func _run() -> void:
 		if map.tokyo == null or not is_finite(map.tokyo.breach_z):
 			faults.append(prefix + "no hall with a steel door")
 			continue
-		if not map.room_of.has("tokyo_breach") or not map.door_of.has(TokyoConvoy.DOOR) or not map.door_of.has("tk_breach_guard"):
+		# (v0.93) With a chain of areas after the terminal the passage ends at lift T-2.
+		var to_lift := HiveLayout.breach_lift(night)
+		if not map.room_of.has("tokyo_breach") or not map.door_of.has(TokyoConvoy.DOOR) or map.door_of.has("tk_breach_guard") == to_lift:
 			faults.append(prefix + "the passage or its doors are missing")
 			continue
+		if to_lift:
+			map.lock_all()
+			await physics_frame
+			var cabin: Vector3 = map.points.get("lift_terminal_b_mid", Vector3.INF)
+			var hall_in: Vector3 = map.points.tokyo_start
+			var in_terminal := Vector3(20.0, HiveMap.UNDER, -332.0)
+			if not map.room_of.has("lift_terminal_b") or str(map.room_of.lift_terminal_b.zone) != "tokyo_breach" or not is_finite(cabin.x):
+				faults.append(prefix + "lift T-2 is not at the end of the passage")
+			else:
+				map.set_door("lift_terminal_b", true, true)
+				await physics_frame
+				var shut: PackedVector3Array = map.path_between(in_terminal, cabin)
+				map.set_door(TokyoConvoy.DOOR, true, true)
+				await physics_frame
+				var blown: PackedVector3Array = map.path_between(hall_in, cabin)
+				var walk := 0.0
+				for k in range(1, blown.size()):
+					walk += blown[k - 1].distance_to(blown[k])
+				print("%sbreach -> lift T-2: shut %d points, blown %d points (%.0f m from the hall's way in)" % [prefix, shut.size(), blown.size(), walk])
+				if shut.size() > 1 and shut[shut.size() - 1].distance_to(cabin) < 1.5:
+					faults.append(prefix + "lift T-2 is reachable while the steel door is shut")
+				if blown.size() < 2 or blown[blown.size() - 1].distance_to(cabin) > 1.5:
+					faults.append(prefix + "no way from the hall through the blown door to lift T-2")
+				map.set_door(TokyoConvoy.DOOR, false, true)
+				await physics_frame
 		# The road: rays across the truck's width and along it, at three heights.
 		var space := map.get_world_3d().direct_space_state
 		var convoy := TokyoConvoy.new(null, map.tokyo, map, null)
@@ -90,6 +119,10 @@ func _run() -> void:
 		map.set_door("tk_breach_guard", true, true)
 		map.unlock("admin", true)
 		await physics_frame
+		if to_lift:
+			map.queue_free()
+			await process_frame
+			continue
 		var route: PackedVector3Array = map.path_between(start, map.points.junction)
 		# (From the middle of the passage the checkpoint is a short walk west, not round by the hall.)
 		var mid := Vector3(40.0, HiveMap.UNDER, guard_side.z)

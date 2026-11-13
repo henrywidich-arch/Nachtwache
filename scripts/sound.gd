@@ -589,8 +589,93 @@ func play_on(kind: String, target: Node3D, volume: float = 0.0) -> void:
 
 func _speech(path: String) -> AudioStream:
 	if not speech.has(path):
+		_take_fetched()
+	if not speech.has(path):
 		speech[path] = load(path)
 	return speech[path]
+
+## (v0.93) The recorded lines are read from the disk in the background, long before anybody
+## says them: loading one only when it was first said held the whole game for 10 to 65 ms
+## (on a disk that a virus scanner watches) - the jolts in the middle of a fight, whenever a
+## companion was hurt or a soldier called out. One thread of its own, at low priority, reads
+## one file after the other (the shared worker threads stay free for the renderer): first the
+## folders of this night's speakers, then the rest of assets/voice. What it has read is
+## handed over in _process; a line that is wanted before that is loaded as before.
+const VOICE_ROOT := "res://assets/voice/"
+## False: no reading ahead (for measuring the difference: tools/perf_audit.gd --no-prefetch).
+var prefetch_enabled := true
+var fetch_thread: Thread
+var fetch_lock := Mutex.new()
+## Guarded by fetch_lock: the speakers to read first, what was read (path -> stream), stop.
+var fetch_first: Array = []
+var fetched: Dictionary = {}
+var fetch_stop := false
+
+func prefetch_voices(first: Array = []) -> void:
+	# (Not in the checks without a screen: they run many short nights and quit at once.)
+	if not prefetch_enabled or DisplayServer.get_name() == "headless":
+		return
+	fetch_lock.lock()
+	fetch_first = first.duplicate()
+	fetch_lock.unlock()
+	if fetch_thread == null:
+		fetch_thread = Thread.new()
+		fetch_thread.start(_fetch_all, Thread.PRIORITY_LOW)
+
+func _fetch_all() -> void:
+	var folders: Array = []
+	for name in ResourceLoader.list_directory(VOICE_ROOT):
+		if name.ends_with("/"):
+			folders.append(name.trim_suffix("/"))
+	var done := {}
+	while true:
+		fetch_lock.lock()
+		var order: Array = fetch_first + folders
+		var stop := fetch_stop
+		fetch_lock.unlock()
+		if stop:
+			return
+		var next := ""
+		for name in order:
+			if folders.has(str(name)) and not done.has(str(name)):
+				next = str(name)
+				break
+		if next == "":
+			return
+		done[next] = true
+		var base := VOICE_ROOT + next + "/"
+		for file in ResourceLoader.list_directory(base):
+			if file.get_extension().to_lower() != "ogg":
+				continue
+			var stream := load(base + file) as AudioStream
+			fetch_lock.lock()
+			if stream != null:
+				fetched[base + file] = stream
+			stop = fetch_stop
+			fetch_lock.unlock()
+			if stop:
+				return
+
+## Takes over what the reading thread has finished.
+func _take_fetched() -> void:
+	if fetch_thread == null:
+		return
+	fetch_lock.lock()
+	var ready := fetched
+	fetched = {}
+	fetch_lock.unlock()
+	for path in ready:
+		if not speech.has(path):
+			speech[path] = ready[path]
+		Radio.known[path] = true
+
+func _stop_fetch() -> void:
+	if fetch_thread != null:
+		fetch_lock.lock()
+		fetch_stop = true
+		fetch_lock.unlock()
+		fetch_thread.wait_to_finish()
+		fetch_thread = null
 
 ## A recorded radio line. One at a time: a new line cuts off the one before. Returns its
 ## length in seconds. `fake`: the voice of somebody who sits on the channel and passes
@@ -671,6 +756,8 @@ func set_shelter(indoors: bool) -> void:
 
 func _process(delta: float) -> void:
 	_break_up(delta)
+	if fetch_thread != null:
+		_take_fetched()
 	if weather_filter == null:
 		return
 	var blend := minf(1.0, delta * 3.0)
@@ -695,4 +782,5 @@ func stop_all() -> void:
 			loop.stream = null
 
 func _exit_tree() -> void:
+	_stop_fetch()
 	stop_all()
