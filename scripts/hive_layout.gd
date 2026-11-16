@@ -63,14 +63,27 @@ const SEAM_ORDER := ["s0", "s1", "s2", "s3", "s4"]
 ## after the security centre leaves by V-1 at its west end (`swap_v`, diced in _plan; their
 ## doors face the other way, so the chains are laid out for it), and on some the chain after
 ## the terminal leaves by T-1 instead of T-2 (both open west into the hall, so it is only a
-## change of name: lift_swap, after the plan).
-static func seam_spec(seam: String, swap_v: bool) -> Dictionary:
+## change of name: lift_swap, after the plan). Further on, the chain after the lockdown may
+## leave by K-3 in the canteen's store instead of K-2 ("k3") and come back up by M-1 in the
+## sick bay instead of B3 in the central hall ("m1"), and the one after the power is on may
+## leave by G-1 in the generator room instead of P-1 in the pump room ("g1").
+static func seam_spec(seam: String, pick: Dictionary = {}) -> Dictionary:
 	var spec: Dictionary = (SEAMS[seam] as Dictionary).duplicate()
-	if swap_v:
-		if seam == "s1":
-			spec["in"] = "admin_o"
-		elif seam == "s2":
-			spec["out"] = "admin_w"
+	match seam:
+		"s1":
+			if bool(pick.get("swap_v", false)):
+				spec["in"] = "admin_o"
+		"s2":
+			if bool(pick.get("swap_v", false)):
+				spec["out"] = "admin_w"
+		"s3":
+			if bool(pick.get("k3", false)):
+				spec["out"] = "cafe_w"
+			if bool(pick.get("m1", false)):
+				spec["in"] = "med"
+		"s4":
+			if bool(pick.get("g1", false)):
+				spec["out"] = "generator"
 	return spec
 
 ## A night's chain after the terminal leaves by T-1 (not on a night with the crash, whose
@@ -102,7 +115,16 @@ static func lift_swap(night: Dictionary) -> Dictionary:
 static func lift_dice(seed_value: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("hive-aufzug-%d" % seed_value)
-	return {"swap_v": rng.randf() < 0.5, "t1": rng.randf() < 0.5}
+	return {"swap_v": rng.randf() < 0.5, "t1": rng.randf() < 0.5, "k3": rng.randf() < 0.45, "m1": rng.randf() < 0.45, "g1": rng.randf() < 0.45}
+
+## The mark a night's key gets for the lifts it uses other than the old ones (so that a map
+## built with the old ones is built anew).
+static func lift_mark(pick: Dictionary) -> String:
+	var mark := ""
+	for key in ["swap_v", "k3", "m1", "g1"]:
+		if bool(pick.get(key, false)):
+			mark += "~" + str(key)
+	return mark
 ## The freight lifts of the old map that the seams use (built only on a night that uses
 ## them): the room of the old map it opens on, the cabin (a rectangle of the plan on the
 ## facility's floor, CABIN square) and the side of the cabin its door is on. Each is where
@@ -116,7 +138,11 @@ const LIFTS := {
 	"cafe_s": {"room": "cafeteria", "rect": Rect2(9.8, -405.0, 4.4, 4.4), "door": HiveCore.NORTH, "title": "LASTENAUFZUG  K-1"},
 	"cafe_n": {"room": "cafeteria", "rect": Rect2(13.8, -439.4, 4.4, 4.4), "door": HiveCore.SOUTH, "title": "LASTENAUFZUG  K-2"},
 	"atrium": {"room": "atrium", "rect": Rect2(11.8, -493.4, 4.4, 4.4), "door": HiveCore.SOUTH, "title": "AUFZUG  B3"},
-	"pump": {"room": "pump", "rect": Rect2(55.6, -495.4, 4.4, 4.4), "door": HiveCore.SOUTH, "title": "LASTENAUFZUG  P-1"}
+	"pump": {"room": "pump", "rect": Rect2(55.6, -495.4, 4.4, 4.4), "door": HiveCore.SOUTH, "title": "LASTENAUFZUG  P-1"},
+	# (v0.94) More of them, for the seams' other choices (seam_spec).
+	"cafe_w": {"room": "cafe_store", "rect": Rect2(-42.4, -421.0, 4.4, 4.4), "door": HiveCore.EAST, "title": "LASTENAUFZUG  K-3"},
+	"med": {"room": "med", "rect": Rect2(-32.0, -483.4, 4.4, 4.4), "door": HiveCore.SOUTH, "title": "LASTENAUFZUG  M-1"},
+	"generator": {"room": "generator", "rect": Rect2(60.0, -458.0, 4.4, 4.4), "door": HiveCore.WEST, "title": "LASTENAUFZUG  G-1"}
 }
 ## (v0.93) On the rocket launcher's night (TokyoConvoy) the terminal's gate is jammed and
 ## the way on is the blown steel door of the simulation hall: so the lift of seam s1 (T-2)
@@ -395,19 +421,19 @@ static func _plan(seed_value: int, must: String = "", length: String = "") -> Di
 	_shuffle(rng, order)
 	var count := mini(_weighted(rng, LENGTHS[length].counts if LENGTHS.has(length) else AREA_COUNTS), order.size())
 	var per := seams_for(rng, crash, count)
-	var swap_v := bool(lift_dice(seed_value).swap_v)
+	var pick := lift_dice(seed_value)
+	var mark := lift_mark(pick)
 	for attempt in range(ATTEMPTS):
-		var night := _night(rng, seed_value, crash, per, order, false, must, swap_v)
+		var night := _night(rng, seed_value, crash, per, order, false, must, pick)
 		if not night.is_empty():
 			night.tries = attempt + 1
-			if swap_v:
-				night.key = str(night.key).replace("s%d" % seed_value, "s%d~v2" % seed_value)
+			night.key = str(night.key).replace("s%d" % seed_value, "s%d%s" % [seed_value, mark])
 			return night
 	# What can always be laid: corridors as straight as they can be.
 	for attempt in range(ATTEMPTS):
-		var night := _night(rng, seed_value, crash, per, order, true, must, swap_v)
-		if not night.is_empty() and swap_v:
-			night.key = str(night.key).replace("s%d" % seed_value, "s%d~v2" % seed_value)
+		var night := _night(rng, seed_value, crash, per, order, true, must, pick)
+		if not night.is_empty():
+			night.key = str(night.key).replace("s%d" % seed_value, "s%d%s" % [seed_value, mark])
 		if not night.is_empty():
 			night.tries = ATTEMPTS + attempt + 1
 			return night
@@ -463,7 +489,7 @@ static func every_seam() -> Dictionary:
 	return night
 
 ## One try at a night. {} if a chain got stuck.
-static func _night(rng: RandomNumberGenerator, seed_value: int, crash: bool, per: Dictionary, order: Array, straight: bool, must: String = "", swap_v: bool = false) -> Dictionary:
+static func _night(rng: RandomNumberGenerator, seed_value: int, crash: bool, per: Dictionary, order: Array, straight: bool, must: String = "", pick: Dictionary = {}) -> Dictionary:
 	var pieces: Array = []
 	var links: Array = []
 	var chains: Array = []
@@ -474,7 +500,7 @@ static func _night(rng: RandomNumberGenerator, seed_value: int, crash: bool, per
 		var count := int(per.get(seam, 0))
 		if count <= 0 or (seam == "s0" and not crash):
 			continue
-		var spec: Dictionary = seam_spec(seam, swap_v)
+		var spec: Dictionary = seam_spec(seam, pick)
 		var index := chains.size()
 		var at := Vector3(START.x + index * CHAIN_SPACING, BASE, START.z)
 		var want := {"chain": index, "count": count, "order": avail, "start_at": at}

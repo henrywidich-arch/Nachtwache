@@ -3526,7 +3526,9 @@ func _lay_canteen() -> void:
 	_smear(Vector3(27.0, UNDER, -409.4), Vector3(24.6, UNDER, -409.0), 0.3)
 	# --- the store
 	_stores(Vector3(-33.0, UNDER, -414.0), 5)
-	_against("cafe_store", WEST, -417.0, "steel_frame_shelves_01", {"height": 2.3})
+	# (v0.94: where freight lift K-3 stands this night, its door is there.)
+	if not uses_lift("cafe_w"):
+		_against("cafe_store", WEST, -417.0, "steel_frame_shelves_01", {"height": 2.3})
 	_shelf(Vector3(-31.0, UNDER, -409.55), PI, 9.0, 0.5, 2.2, 4, Color("4a5258"), 0.8)
 	if exit_way == "west":
 		# (The back door of the store to the supply passage: the shelf beside it, the crates
@@ -4399,7 +4401,9 @@ func _dress_med() -> void:
 	_office_chair(Vector3(-26.7, UNDER, -474.4), PI / 2)
 	_house_prop("mop_trolley", Vector3(-29.0, UNDER, -460.6), 1.9, {"far": 40.0})
 	_litter(Vector3(-37.0, UNDER, -464.0), 1.4, 7)
-	_board("med", NORTH, -29.0, 2.2)
+	# (v0.94: not where freight lift M-1 opens this night.)
+	if not uses_lift("med"):
+		_board("med", NORTH, -29.0, 2.2)
 
 ## The plant rooms: valves, a small generator somebody carried in, water under the pumps.
 func _dress_tech() -> void:
@@ -6447,7 +6451,7 @@ func _lay_entries() -> void:
 	_way_hole("maint", SOUTH, 33.1, "vent")
 	_way_trench("maint", 45.0, -467.3, 2)
 	_way_drop("maint", 56.9, -467.25, 2)
-	_way_hole("generator", EAST, -456.0, "pipes")
+	_way_hole("generator", EAST, -449.5 if uses_lift("generator") else -456.0, "pipes")
 	_way_trench("generator", 46.0, -446.5, 2)
 	_way_duct("generator", WEST, -452.0)
 	_way_hole("pump", NORTH, 45.0, "pipes")

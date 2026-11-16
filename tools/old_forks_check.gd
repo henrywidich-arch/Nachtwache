@@ -44,8 +44,11 @@ func _run() -> void:
 	print("lifts: ", lifts)
 	if all_classic > 0:
 		faults.append("%d seeds give the old way past the canteen" % all_classic)
-	for need in ["s1:terminal_a>admin_w", "s1:terminal_b>admin_o", "s2:admin_w>cafe_s", "s2:admin_o>cafe_s"]:
-		if not lifts.has(need):
+	for need in ["s1:terminal_a>admin_w", "s1:terminal_b>admin_o", "s2:admin_w>cafe_s", "s2:admin_o>cafe_s", "s3:cafe_w>", "s3:cafe_n>", ">med", ">atrium", "s4:generator>", "s4:pump>"]:
+		var found := false
+		for tag: String in lifts:
+			found = found or tag.contains(need)
+		if not found:
 			faults.append("no seed has " + need)
 	# --- the maps
 	var base := {"desk": "security", "block": "", "cafe": "ring", "control": "deck"}
