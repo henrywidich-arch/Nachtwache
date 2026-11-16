@@ -54,8 +54,8 @@ func _run() -> void:
 	var base := {"desk": "security", "block": "", "cafe": "ring", "control": "deck"}
 	var cases := [
 		{"entry": "gate", "exit": "north", "power": "generator", "labs": "corridor", "villa": "hall"},
-		{"entry": "west", "exit": "west", "power": "pump", "labs": "west", "villa": "west"},
-		{"entry": "west", "exit": "east", "power": "west", "labs": "east", "villa": "east"},
+		{"entry": "west", "exit": "west", "power": "pump", "labs": "west", "villa": "west", "lock": "west"},
+		{"entry": "west", "exit": "east", "power": "west", "labs": "east", "villa": "east", "lock": "east"},
 		{"entry": "gate", "exit": "east", "power": "pump", "labs": "west"},
 		{"entry": "west", "exit": "north", "power": "west", "labs": "east"},
 		{"entry": "gate", "exit": "west", "power": "generator", "labs": "corridor"}
@@ -81,6 +81,16 @@ func _run() -> void:
 		var to_power := _length(map.path_between(p.atrium, power_at))
 		var through := _length(map.path_between(p.labs_south, p.cross))
 		var across := _length(map.path_between(Vector3(0, HiveMap.UNDER, -534.0), Vector3(0, HiveMap.UNDER, -543.0)))
+		var lock := str(case.get("lock", "middle"))
+		var into_labs := map.path_between(p.atrium, p.labs_south)
+		var by_middle := false
+		for spot in into_labs:
+			by_middle = by_middle or (absf(spot.x) < 3.0 and spot.z < -490.0 and spot.z > -500.0)
+		print("  lock %s: atrium > labs %5.1f (through the middle lock: %s)" % [lock, _length(into_labs), by_middle])
+		if into_labs.size() < 2 or (lock != "middle" and by_middle) or (lock == "middle" and not by_middle):
+			faults.append("%s: the lock's way is not what it should be (%s)" % [name, lock])
+		if lock != "middle" and not p.has("decon_side"):
+			faults.append("%s: no point at the side lock" % name)
 		var villa := str(case.get("villa", "hall"))
 		var to_dining := _length(map.path_between(Vector3(0, 0, 16.0), p.dining))
 		print("  villa %s: hall > dining %5.1f" % [villa, to_dining])

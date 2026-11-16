@@ -1195,7 +1195,8 @@ func _update(delta: float) -> void:
 			if here.distance_to(_point("atrium")) < 8.0 or (room_id in ["maint", "generator", "pump"] and str(map.old_route.get("exit", "north")) == "east"):
 				_enter("generator")
 		"decon":
-			if room_id == "decon":
+			# (v0.94: or the lock beside it, on a night whose middle lock is jammed.)
+			if room_id == "decon" or room_id == "decon_side":
 				if _once("decon_spray"):
 					game.hud.announce("DEKONTAMINATION", "Bleibt in der Schleuse. Das Tor nach Norden öffnet gleich.", 4)
 					game.sounds.play_sound("beep")

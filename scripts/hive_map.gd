@@ -3191,6 +3191,9 @@ const PLANT_W := Rect2(-48, -459, 10, 12)
 const COLD_STUB := Rect2(28, -541, 4, 4)
 const COLD_GANG := Rect2(32, -575, 4, 38)
 const COLD_LINK := Rect2(30, -575, 2, 4)
+## The locks beside the middle one (lock "west": into laboratory A, "east": into C).
+const DECON_W := Rect2(-20, -501, 8, 12)
+const DECON_E := Rect2(17, -501, 6, 12)
 ## Where the laboratory corridor has caved in on a night that has it (labs "west"/"east").
 const LAB_BLOCK_Z := -538.5
 ## The rooms of the administration (the stage "admin" ends in one of them).
@@ -3228,13 +3231,25 @@ func fork_rooms() -> Array:
 		"west":
 			out.append_array(["lab_b", "quarantine"])
 		"east":
-			out.append("cryo")
+			# (The wet laboratory's cache stands at the wall the cooling passage runs behind.)
+			out.append_array(["cryo", "flooded"])
+	match str(old_route.get("lock", "middle")):
+		"west":
+			out.append("lab_a")
+		"east":
+			out.append("lab_c")
 	return out
 
 ## What a stage of the old route says this night where its route forks: {goal, marker}
 ## (the name of a point), or {} where it is as it always was.
 func old_way(stage_id: String) -> Dictionary:
 	match stage_id:
+		"decon":
+			match str(old_route.get("lock", "middle")):
+				"west":
+					return {"goal": "Die Schleuse klemmt: durch die Schleuse West ins Labor A", "marker": "decon_side"}
+				"east":
+					return {"goal": "Die Schleuse klemmt: durch die Schleuse Ost ins Labor C", "marker": "decon_side"}
 		"villa":
 			match str(old_route.get("villa", "hall")):
 				"west":
@@ -3371,6 +3386,26 @@ func _lay_plant_east() -> void:
 	_litter(Vector3(35.5, UNDER, -433.0), 0.9, 6)
 	_blot(Vector3(35.6, UNDER, -444.0), 1.0, 0.7, Color(0.03, 0.03, 0.025, 0.7))
 	_sign_board("kitchen_f", NORTH, 35.5, 2.95, [["▲   TECHNIK", orange]], 2.2, 24)
+
+## The lock beside the jammed middle one (lock "west" or "east"): its nozzles and grating,
+## the middle one's lamp red, words and arrows in the central hall.
+func _lay_side_lock(way: String) -> void:
+	var rect := DECON_W if way == "west" else DECON_E
+	var mid := rect.get_center()
+	old_spots["decon_side"] = Vector3(mid.x, UNDER, mid.y)
+	for z in [-492.0, -495.0, -498.0]:
+		for x in [rect.position.x + 0.7, rect.end.x - 0.7]:
+			_part("steel", Vector3(x, UNDER + 2.4, z), Vector3(0.2, 0.2, 0.2), Color("7d8284"))
+			_pipe(Vector3(x, UNDER + 2.4, z), Vector3(x, UNDER + 3.6, z), 0.04, Color("7d8284"), 6, "steel")
+	_part("tread", Vector3(mid.x, UNDER + 0.006, mid.y), Vector3(rect.size.x - 3.0, 0.012, 9.0), Color(0.3, 0.32, 0.34))
+	_stencil("decon_side", WEST if way == "west" else EAST, -495.0, 2.6, "SCHLEUSE  " + ("W" if way == "west" else "O"), 120, Color(0.2, 0.5, 0.55))
+	# In the central hall: the middle lock's lamp red, the way to the other one.
+	_glow_box(Vector3(0, UNDER + 3.35, -488.75), Vector3(2.0, 0.08, 0.06), Color("ff3a2a"), 4.0)
+	_floor_text("SCHLEUSE GESPERRT", Vector3(0, UNDER, -484.6), 56, Color("c94a2a"))
+	var teal: Color = GUIDE.research
+	var arrow_x := mid.x * 0.55
+	_floor_arrow(Vector3(arrow_x, UNDER, -486.6), PI / 2 if way == "west" else -PI / 2, teal)
+	_floor_text(("◄  SCHLEUSE WEST" if way == "west" else "SCHLEUSE OST  ►"), Vector3(arrow_x, UNDER, -483.4), 44, teal)
 
 ## The laboratory corridor caved in (labs "west" or "east") and the way round, marked.
 func _lay_lab_detour(way: String) -> void:
@@ -3844,7 +3879,13 @@ func _lay_research() -> void:
 	_room("decon", deep, Rect2(-4, -501, 8, 12), 4.2, "lab", {"look": {"light": Color("bfe8ff"), "strip_color": Color("7fe0ff")}})
 	# (In a night with a random part the squad comes into the lock from its twin at the end
 	# of that part, and the gate to the central hall stays shut: it belongs to the hall.)
-	_door("atrium", "decon", 0.0, 3.0, {"kind": "gate", "area": "decon", "name": "gate_decon"})
+	# (v0.94) On some nights the middle lock is jammed and one beside it leads into a
+	# laboratory (old_route "lock", see below).
+	var lock_way := str(old_route.get("lock", "middle"))
+	if lock_way == "middle":
+		_door("atrium", "decon", 0.0, 3.0, {"kind": "gate", "area": "decon", "name": "gate_decon"})
+	else:
+		_door("atrium", "decon", 0.0, 3.0, {"kind": "script", "name": "gate_decon_wedged"})
 	area = "research"
 	_room("lab_corridor", deep, Rect2(-4, -569, 8, 68), 5.0, "lab", {"lamps": "none", "look": {"tide": 1.6, "tide_sides": [EAST, WEST], "tide_span": [-569.0, -539.5]}})
 	_door("decon", "lab_corridor", 0.0, 3.0, {"kind": "gate", "area": "research", "name": "gate_research"})
@@ -3852,6 +3893,16 @@ func _lay_research() -> void:
 	_room("lab_b", deep, Rect2(-28, -537, 24, 18), 3.8, "lab")
 	_room("quarantine", deep, Rect2(-28, -565, 24, 28), 4.6, "lab", {"look": {"stripe": Color("b8452f"), "light": Color("ffd9c8")}})
 	_room("lab_c", deep, Rect2(4, -519, 24, 18), 3.8, "lab")
+	if lock_way != "middle":
+		# The lock beside the jammed one: from the central hall into laboratory A or C.
+		var side_rect := DECON_W if lock_way == "west" else DECON_E
+		var side_lab := "lab_a" if lock_way == "west" else "lab_c"
+		var side_x := side_rect.get_center().x
+		area = "decon"
+		_room("decon_side", deep, side_rect, 4.2, "lab", {"look": {"light": Color("bfe8ff"), "strip_color": Color("7fe0ff"), "stripe": Color("c9a227")}})
+		_door("atrium", "decon_side", side_x, 2.6, {"kind": "gate", "area": "decon", "name": "gate_decon"})
+		area = "research"
+		_door("decon_side", side_lab, side_x, 2.4, {"kind": "gate", "area": "research", "name": "gate_research_side"})
 	_room("cryo", deep, Rect2(4, -541, 24, 22), 3.8, "lab", {"look": {"light": Color("a8d8ff"), "energy": 1.2, "stripe": Color("2f6fb0")}})
 	# North of the cold store the wing stands under water: one laboratory is still full
 	# behind its glass, the glass of the next has burst into the corridor.
@@ -3890,6 +3941,8 @@ func _lay_research() -> void:
 			_part("steel", Vector3(x, UNDER + 2.4, z), Vector3(0.2, 0.2, 0.2), Color("7d8284"))
 			_pipe(Vector3(x, UNDER + 2.4, z), Vector3(x, UNDER + 3.6, z), 0.04, Color("7d8284"), 6, "steel")
 	_part("tread", Vector3(0, UNDER + 0.006, -495.0), Vector3(5.0, 0.012, 9.0), Color(0.3, 0.32, 0.34))
+	if lock_way != "middle":
+		_lay_side_lock(lock_way)
 	var corridor: Dictionary = room_of["lab_corridor"]
 	_wall_sign("FORSCHUNGSTRAKT  ·  SCHUTZSTUFE  3", _face_point(corridor, WEST, -503.0, 3.3, -0.05), 20, Color("b8452f"), PI / 2)
 	# (Its bays are counted from the north: the first five stand in the water.)
@@ -6464,7 +6517,9 @@ func _lay_entries() -> void:
 	# infirmary
 	_way_hole("atrium", SOUTH, -20.0, "pipes")
 	_way_duct("atrium", SOUTH, 12.0, {"sill": 2.6, "trunk": 4.0})
-	_way_hole("atrium", NORTH, -14.0, "vent")
+	# (v0.94: clear of the side locks into the research wing, on a night that has one.)
+	var side_lock := str(old_route.get("lock", "middle"))
+	_way_hole("atrium", NORTH, -22.0 if side_lock == "west" else -14.0, "vent")
 	if not uses_lift("atrium"):
 		_way_gate("atrium", NORTH, 14.0, "AUFZUG  B3")
 	_way_breach("atrium", EAST, -485.5, -1.0)
@@ -6495,14 +6550,14 @@ func _lay_entries() -> void:
 	_way_drop("lab_corridor", -2.5, -543.5, 1)
 	_way_trench("lab_corridor", 2.9, -554.5, 3)
 	_way_drop("lab_corridor", -2.5, -565.5, 1)
-	_way_breach("lab_a", SOUTH, -18.0)
+	_way_breach("lab_a", SOUTH, -25.0 if side_lock == "west" else -18.0)
 	_way_drop("lab_a", -14.0, -513.5, 0)
 	_way_hole("lab_b", WEST, -535.6, "vent")
 	_way_drop("lab_b", -14.0, -531.5, 0)
 	_way_hole("quarantine", NORTH, -15.0)
 	_way_breach("quarantine", WEST, -558.4, -1.0)
 	_way_drop("quarantine", -18.0, -551.0, 0)
-	_way_hole("lab_c", SOUTH, 16.0, "vent")
+	_way_hole("lab_c", SOUTH, 9.0 if side_lock == "east" else 16.0, "vent")
 	_way_drop("lab_c", 18.0, -513.5, 0)
 	_way_hole("cryo", EAST, -533.6 if str(old_route.get("labs", "corridor")) == "east" else -536.5, "pipes")
 	_way_drop("cryo", 16.0, -524.0, 0)

@@ -11418,7 +11418,7 @@ func _areas(game: Node3D) -> void:
 		var fork_map := game.cabin as HiveMap
 		var wedged_shut := true
 		if fork_map != null:
-			for door_name in ["gate_admin_wedged", "gate_atrium_wedged", "villa_dining_wedged"]:
+			for door_name in ["gate_admin_wedged", "gate_atrium_wedged", "villa_dining_wedged", "gate_decon_wedged"]:
 				if fork_map.door_of.has(door_name) and fork_map.door_open(door_name):
 					wedged_shut = false
 		if fork_map != null and str(fork_map.old_route.get(str(fork[0]), "")) == str(fork[1]) and player.global_position.distance_to(fork[3]) < 1.0 and wedged_shut:

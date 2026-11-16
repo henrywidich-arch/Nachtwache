@@ -270,14 +270,18 @@ const OLD_LABS := ["corridor", "west", "east"]
 ## barricaded - "hall" open, the way round through salon and library "west", or through
 ## the gallery of paintings and the kitchen "east".)
 const OLD_VILLAS := ["hall", "west", "east"]
+## (And the decontamination lock into the research wing: "middle" as ever, or the middle one
+## is jammed and a lock beside it leads into laboratory A ("west") or C ("east"). Never on a
+## night whose last chain of areas ends in the twin of the middle one: see old_route.)
+const OLD_LOCKS := ["middle", "west", "east"]
 ## The forks of the old route in the order --hive-old= names them.
-const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs", "villa"]
+const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs", "villa", "lock"]
 const OLD_CHOICES := {
 	"desk": OLD_DESKS, "block": OLD_BLOCKS, "cafe": OLD_CAFE, "control": OLD_CONTROLS,
-	"entry": OLD_ENTRIES, "exit": OLD_EXITS, "power": OLD_POWERS, "labs": OLD_LABS, "villa": OLD_VILLAS
+	"entry": OLD_ENTRIES, "exit": OLD_EXITS, "power": OLD_POWERS, "labs": OLD_LABS, "villa": OLD_VILLAS, "lock": OLD_LOCKS
 }
 ## The route as it always was.
-const OLD_CLASSIC := {"desk": "security", "block": "", "cafe": "ring", "control": "deck", "entry": "gate", "exit": "north", "power": "generator", "labs": "corridor", "villa": "hall"}
+const OLD_CLASSIC := {"desk": "security", "block": "", "cafe": "ring", "control": "deck", "entry": "gate", "exit": "north", "power": "generator", "labs": "corridor", "villa": "hall", "lock": "middle"}
 ## (For the test room: a classic night whose key begins so carries the forks it wants in its
 ## "old": see old_visit and Sandbox.OLD_VISIT.)
 const OLD_VISIT_KEY := "altweg"
@@ -326,6 +330,10 @@ static func old_route(night: Dictionary) -> Dictionary:
 		out.labs = "west" if rng.randf() < 0.5 else "east"
 	# The villa: the hall's door open on half the nights.
 	out.villa = "hall" if rng.randf() < 0.5 else ("west" if rng.randf() < 0.5 else "east")
+	out.lock = OLD_LOCKS[rng.randi_range(0, OLD_LOCKS.size() - 1)]
+	for chain: Dictionary in night.get("chains", []):
+		if str(chain.get("in", "")) == "decon":
+			out.lock = "middle"
 	return out
 
 static func classic() -> Dictionary:

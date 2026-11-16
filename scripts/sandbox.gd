@@ -426,6 +426,8 @@ const OLD_FORKS := [
 	["exit", "east", "KANTINE  ·  KÜCHE ZUR TECHNIK", Vector3(19.0, -9.6, -411.0), -PI / 2, "Nach der Abriegelung klemmt das Nordtor. Der Technikgang hinter der Küche führt direkt in die Technik – der kurze Weg."],
 	["power", "pump", "NOTSTROM  ·  PUMPENRAUM", Vector3(50.0, -9.6, -474.0), 0.0, "Der Schalter für den Notstrom der Schleuse steht diesmal im Pumpenraum; die Tafel im Generatorraum ist tot."],
 	["power", "west", "NOTSTROM  ·  VERTEILER WEST", Vector3(-35.0, -9.6, -466.0), 2.48, "Der Notstrom wird diesmal im Verteiler hinter der Krankenstation eingeschaltet – quer durch den Zentralraum nach Westen."],
+	["lock", "west", "SCHLEUSE  ·  WEST INS LABOR A", Vector3(0.0, -9.6, -478.0), 0.0, "Die mittlere Schleuse in die Forschung klemmt. Die Schleuse links daneben führt direkt ins Labor A."],
+	["lock", "east", "SCHLEUSE  ·  OST INS LABOR C", Vector3(0.0, -9.6, -478.0), 0.0, "Die mittlere Schleuse in die Forschung klemmt. Die Schleuse rechts daneben führt direkt ins Labor C."],
 	["labs", "west", "LABORGANG  ·  UMWEG WEST", Vector3(0.0, -9.6, -522.0), 0.0, "Der Laborgang ist verschüttet. Der Umweg führt durch Labor B und die Quarantäne zurück in den Gang."],
 	["labs", "east", "LABORGANG  ·  KÜHLGANG OST", Vector3(0.0, -9.6, -522.0), 0.0, "Der Laborgang ist verschüttet. Der Umweg führt durchs Kryolager und den langen Kühlgang an die Ostseite der Kreuzung."]
 ]
