@@ -8934,7 +8934,8 @@ func _hive(game: Node3D) -> void:
 	_wipe_all(game)
 	reached.clear()
 	await step.call("atrium", "generator")
-	player.global_position = (map.points.generator as Vector3) + Vector3(0, 0.05, 0)
+	# (v0.94: wherever this night's switch of the lock's power is, HiveMap.old_way.)
+	player.global_position = (map.points.get("power", map.points.generator) as Vector3) + Vector3(0, 0.05, 0)
 	player.camera.look_at(preload("res://scripts/interaction_focus.gd").bounds(map.interaction_devices.generator).get_center())
 	await frames(4)
 	game.interact()
@@ -11408,6 +11409,23 @@ func _areas(game: Node3D) -> void:
 	game.sandbox.leave_visit()
 	await _idle_frames()
 	expect(visited.size() == 4 and labels and game.cabin == game.farm and game.sandbox.visit_id == "", "In the test room the pieces of mission two's random part can be walked alone - each has a German name on its button - and back to the farm (%s)" % ", ".join(PackedStringArray(visited)))
+	# (v0.94) The forks of the fixed route, each a button of the test room.
+	var forked: Array[String] = []
+	for fork: Array in Sandbox.OLD_FORKS:
+		var fork_id := "%s%s=%s" % [Sandbox.OLD_VISIT, fork[0], fork[1]]
+		game.sandbox.visit(fork_id)
+		await _idle_frames()
+		var fork_map := game.cabin as HiveMap
+		var wedged_shut := true
+		if fork_map != null:
+			for door_name in ["gate_admin_wedged", "gate_atrium_wedged"]:
+				if fork_map.door_of.has(door_name) and fork_map.door_open(door_name):
+					wedged_shut = false
+		if fork_map != null and str(fork_map.old_route.get(str(fork[0]), "")) == str(fork[1]) and player.global_position.distance_to(fork[3]) < 1.0 and wedged_shut:
+			forked.append(fork_id)
+	game.sandbox.leave_visit()
+	await _idle_frames()
+	expect(forked.size() == Sandbox.OLD_FORKS.size() and game.cabin == game.farm and HiveLayout.old_route(HiveLayout.plan(7)) == HiveLayout.old_route(HiveLayout.plan(7)), "In the test room every fork of mission two's fixed route can be visited as a night has it, its wedged gates shut (%d of %d)" % [forked.size(), Sandbox.OLD_FORKS.size()])
 	game.return_to_menu()
 	await _idle_frames()
 	profile.mode = kept_mode

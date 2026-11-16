@@ -1493,6 +1493,35 @@ func _cave_in(x: float, z0: float, z1: float, tall: float) -> void:
 	_blot(Vector3(x + 2.1, UNDER, mid - 1.4), 1.4, 1.0, Color(0.3, 0.3, 0.28, 0.5))
 	_solid(Vector3(x, UNDER + tall * 0.5, mid), Vector3(2.6, tall, wide))
 
+## (v0.94) The same across a corridor running north-south, at `z`; `x0`, `x1`: its walls
+## (the laboratory corridor on a night it has caved in: old_route "labs").
+func _cave_in_ns(z: float, x0: float, x1: float, tall: float) -> void:
+	var mid := (x0 + x1) * 0.5
+	var wide := absf(x1 - x0)
+	# (Turned a quarter: its local x runs along the corridor, its local z across it.)
+	var frame := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(mid, UNDER, z))
+	var grey := Color(0.46, 0.46, 0.44)
+	_placed(frame, "beton", Vector3(-0.55, tall * 0.5, -wide * 0.22), Vector3(0.35, tall * 1.08, wide * 0.5), _vary(grey, 0.04), Vector3(4, 0, 24))
+	_placed(frame, "beton", Vector3(0.6, tall * 0.48, wide * 0.24), Vector3(0.32, tall * 1.06, wide * 0.48), _vary(grey, 0.04), Vector3(-6, 0, -27))
+	_placed(frame, "beton", Vector3(0.0, tall - 0.25, 0.0), Vector3(1.6, 0.4, wide), grey.darkened(0.2))
+	for i in range(26):
+		var size := Vector3(random.randf_range(0.25, 0.9), random.randf_range(0.2, 0.6), random.randf_range(0.25, 0.9))
+		var spread := random.randf_range(-1.0, 1.0)
+		var at := Vector3(spread * 1.9, size.y * 0.5 + (1.0 - absf(spread)) * random.randf_range(0.0, 1.3), random.randf_range(-wide * 0.47, wide * 0.47))
+		_placed(frame, "beton", at, size, _vary(grey, 0.06), Vector3(random.randf_range(-25, 25), random.randf_range(0, 90), random.randf_range(-25, 25)))
+	for i in range(7):
+		var from := frame * Vector3(random.randf_range(-0.6, 0.6), tall - 0.3, random.randf_range(-wide * 0.4, wide * 0.4))
+		_pipe(from, from + Vector3(random.randf_range(-0.5, 0.5), -random.randf_range(0.9, 2.0), random.randf_range(-0.9, 0.9)), 0.018, Color("3a2a22"), 5)
+	_placed(frame, "plate", Vector3(1.1, 0.35, -0.6), Vector3(1.2, 0.08, 0.3), Color("2a2e31"), Vector3(0, 30, 18))
+	for side in [-1.0, 1.0]:
+		_stripe(frame * Vector3(side * 2.4, 0, -wide * 0.5 + 0.3), frame * Vector3(side * 2.4, 0, wide * 0.5 - 0.3), 0.22, Color("c9a227"))
+		var warn := _floor_text("EINSTURZ", frame * Vector3(side * 3.2, 0, 0), 80, Color("c94a2a"), 0.0 if side < 0.0 else PI)
+		warn.modulate.a = 0.9
+	_haze(Vector3(mid, UNDER + 1.4, z), Vector3(wide, 2.8, 6.0), 0.05, Color(0.7, 0.68, 0.64))
+	_blot(frame * Vector3(-2.0, 0, 1.0), 1.6, 1.2, Color(0.3, 0.3, 0.28, 0.5))
+	_blot(frame * Vector3(2.1, 0, -1.4), 1.4, 1.0, Color(0.3, 0.3, 0.28, 0.5))
+	_solid(Vector3(mid, UNDER + tall * 0.5, z), Vector3(wide, tall, 2.6))
+
 ## Steel lockers along a side of a room.
 func _lockers(room_id: String, side: int, a: float, b: float, color: Color = Color("4a5a66")) -> void:
 	var room: Dictionary = room_of[room_id]
@@ -2821,7 +2850,13 @@ func _lay_admin() -> void:
 	var red: Color = GUIDE.security
 	var gold: Color = GUIDE.cafe
 	_room("checkpoint", deep, Rect2(-6, -361, 12, 16), 5.0, "panel", {"lamps": "none", "look": {"stripe": GUIDE.terminal}})
-	_door("terminal", "checkpoint", 0.0, 6.0, {"kind": "gate", "area": "admin", "height": 3.6, "name": "gate_admin"})
+	# (v0.94) On some nights the big gate is wedged and the way in is the service passage off
+	# the terminal's west wall (old_route "entry", see _lay_service_west).
+	var entry := str(old_route.get("entry", "gate"))
+	if entry == "west":
+		_door("terminal", "checkpoint", 0.0, 6.0, {"kind": "script", "height": 3.6, "name": "gate_admin_wedged"})
+	else:
+		_door("terminal", "checkpoint", 0.0, 6.0, {"kind": "gate", "area": "admin", "height": 3.6, "name": "gate_admin"})
 	_room("guard", deep, Rect2(6, -361, 9, 12), 3.4, "panel", {"look": {"stripe": red}})
 	_door("checkpoint", "guard", -358.5, 1.6, {"kind": "slide"})
 	_pane("checkpoint", EAST, -353.5, 5.0, 1.0, 2.4, "glass", "guard")
@@ -2866,6 +2901,14 @@ func _lay_admin() -> void:
 	else:
 		_door("ring_s", "spine", 0.0, 4.0, {"kind": "gate", "area": "cafe", "name": "gate_cafe", "height": 3.0})
 	area = "admin"
+	if entry == "west":
+		_room("service_w_hatch", deep, SERVICE_W_HATCH, 3.2, "panel", {"look": {"stripe": GUIDE.terminal}})
+		_door("terminal", "service_w_hatch", -339.0, 2.6, {"kind": "gate", "area": "admin", "height": 2.8, "name": "gate_admin"})
+		_room("service_w", deep, SERVICE_W, 3.4, "tech", {"look": {"light": Color("ffd2a0"), "energy": 2.4}})
+		_door("service_w_hatch", "service_w", -339.0, 2.4, {"height": 2.8})
+		_room("service_w_end", deep, SERVICE_W_END, 3.2, "panel", {"look": {"stripe": GUIDE.admin}})
+		_door("service_w", "service_w_end", -389.5, 2.2, {"height": 2.8})
+		_door("service_w_end", "office", -389.5, 2.0, {"kind": "slide"})
 	_chunk("Kit", false)
 	# --- the way in: two lanes through scanner arches, a booth between them, a belt for
 	# what people carried at either wall
@@ -2970,7 +3013,11 @@ func _lay_admin() -> void:
 				_litter(at + Vector3(0.6, 0, -away * 1.5), 0.9, 7)
 			else:
 				_desk(at, PI if row != 1 else 0.0, 1 + (row + column) % 3)
-	_lockers("office", WEST, -391.5, -385.0, Color("5d6468"))
+	if entry == "west":
+		# (The door from the service passage is where the first of them stood.)
+		_lockers("office", WEST, -387.6, -385.0, Color("5d6468"))
+	else:
+		_lockers("office", WEST, -391.5, -385.0, Color("5d6468"))
 	_model("modern_arm_chair_01", Vector3(-18.5, UNDER, -390.5), -0.8, {"far": 40.0})
 	_machine("office", SOUTH, -30.0, "cooler")
 	_machine("office", EAST, -374.5)
@@ -3098,8 +3145,237 @@ func _lay_admin() -> void:
 	_smear(Vector3(2.1, UNDER, -396.8), Vector3(1.5, UNDER, -403.6), 0.3)
 	_blot(Vector3(-0.6, UNDER, -395.6), 1.5, 1.0, Color(0.02, 0.02, 0.02, 0.66))
 	_litter(Vector3(1.4, UNDER, -392.5), 1.2, 7)
+	if entry == "west":
+		_lay_service_west()
 	_shared_dice()
 	_end_zone()
+
+## (v0.94) The forks of the old route further on (HiveLayout.old_route): the rooms they add.
+## The service passage west of the terminal (entry "west"): a hatch off the terminal's west
+## wall, a long passage north beside the administration, its end into the open office.
+const SERVICE_W_HATCH := Rect2(-53, -341, 13, 4)
+const SERVICE_W := Rect2(-58, -392, 5, 55)
+const SERVICE_W_END := Rect2(-53, -391.5, 9, 4)
+## The supply passage from the canteen's store to the sick bay (exit "west").
+const SUPPLY_W := Rect2(-36, -459, 5, 34)
+## The plant passage from the kitchen to the plant rooms (exit "east").
+const PLANT_E := Rect2(33.5, -449, 4, 26)
+const PLANT_E_LINK := Rect2(37.5, -449, 2.5, 4)
+## The distribution room behind the sick bay (power "west").
+const PLANT_W := Rect2(-48, -459, 10, 12)
+## The cooling passage from the cold store to the flooded laboratory (labs "east").
+const COLD_STUB := Rect2(28, -541, 4, 4)
+const COLD_GANG := Rect2(32, -575, 4, 38)
+const COLD_LINK := Rect2(30, -575, 2, 4)
+## Where the laboratory corridor has caved in on a night that has it (labs "west"/"east").
+const LAB_BLOCK_Z := -538.5
+## The rooms of the administration (the stage "admin" ends in one of them).
+const ADMIN_INNER := ["ring_s", "office", "meeting", "copy", "security", "server", "archive", "staff", "checkpoint"]
+
+## The rooms of the old map that this night's forks lead the squad through or to (no weapon
+## cache stands in them: HiveCaches.furnish).
+func fork_rooms() -> Array:
+	var out: Array = []
+	if str(old_route.get("entry", "gate")) == "west" or str(old_route.get("block", "")) == "west":
+		out.append("office")
+	match str(old_route.get("block", "")):
+		"west":
+			out.append("meeting")
+		"east":
+			out.append_array(["copy", "security"])
+	# (The forks of v0.89 too: the room of the lockdown desk, the staff room the jammed gate
+	# sends the squad through.)
+	var desk := str(old_route.get("desk", "security"))
+	if desk != "security":
+		out.append(desk)
+	if str(old_route.get("cafe", "ring")) == "staff" and not out.has("staff"):
+		out.append("staff")
+	match str(old_route.get("exit", "north")):
+		"west":
+			out.append_array(["cafe_store", "med"])
+		"east":
+			out.append("kitchen_f")
+	match str(old_route.get("power", "generator")):
+		"pump":
+			out.append("pump")
+		"west":
+			out.append("med")
+	match str(old_route.get("labs", "corridor")):
+		"west":
+			out.append_array(["lab_b", "quarantine"])
+		"east":
+			out.append("cryo")
+	return out
+
+## What a stage of the old route says this night where its route forks: {goal, marker}
+## (the name of a point), or {} where it is as it always was.
+func old_way(stage_id: String) -> Dictionary:
+	match stage_id:
+		"admin":
+			if str(old_route.get("entry", "gate")) == "west":
+				return {"goal": "Das Tor klemmt: durch den Versorgungsgang West in die Verwaltung", "marker": "service_w_end"}
+		"atrium":
+			match str(old_route.get("exit", "north")):
+				"west":
+					return {"goal": "Das Nordtor klemmt: über Lager und Krankenstation zum Zentralraum", "marker": "med"}
+				"east":
+					return {"goal": "Das Nordtor klemmt: durch die Küche und den Technikgang zum Generatorraum", "marker": "generator"}
+		"generator":
+			match str(old_route.get("power", "generator")):
+				"pump":
+					return {"goal": "Im Pumpenraum den Notstrom der Schleuse einschalten", "marker": "power"}
+				"west":
+					return {"goal": "Im Notstromverteiler hinter der Krankenstation den Notstrom einschalten", "marker": "power"}
+		"labs":
+			match str(old_route.get("labs", "corridor")):
+				"west":
+					return {"goal": "Der Laborgang ist verschüttet: durch Labor B und die Quarantäne zur Eindämmung"}
+				"east":
+					return {"goal": "Der Laborgang ist verschüttet: durchs Kryolager und den Kühlgang zur Kreuzung"}
+	return {}
+
+## The service passage west of the terminal, furnished (entry "west").
+func _lay_service_west() -> void:
+	_chunk("Kit", false)
+	old_spots["service_w_end"] = Vector3(-48.5, UNDER, -389.5)
+	old_spots["gate_admin"] = Vector3(-38.6, UNDER, -339.0)
+	var amber := Color("c9a227")
+	var term: Dictionary = room_of["terminal"]
+	# The big gate is wedged: a beam across it, its lamp red, words on the floor before it.
+	_part("steel", Vector3(0, UNDER + 1.4, -344.2), Vector3(7.4, 0.36, 0.36), Color("5a4a2a"), Vector3(0, 0, 9))
+	_part("steel", Vector3(-2.6, UNDER + 0.9, -343.9), Vector3(0.3, 1.8, 0.3), Color("3a3d40"), Vector3(0, 0, -14))
+	_glow_box(Vector3(0, UNDER + 3.95, -344.75), Vector3(2.0, 0.08, 0.06), Color("ff3a2a"), 4.0)
+	_floor_text("TOR VERKEILT", Vector3(0, UNDER, -341.6), 90, Color("c94a2a"))
+	_floor_text("◄  VERSORGUNGSGANG  WEST", Vector3(-7.0, UNDER, -340.2), 50, amber)
+	_stripe(Vector3(-4.0, UNDER, -339.0), Vector3(-39.6, UNDER, -339.0), 0.16, amber)
+	for x in [-12.0, -24.0, -36.0]:
+		_floor_arrow(Vector3(x, UNDER, -339.0), PI / 2, amber)
+	_sign_board("terminal", WEST, -339.0, 3.4, [["VERSORGUNGSGANG  W  ·  VERWALTUNG   ▲", amber]], 4.4, 28)
+	_face_glow(term, WEST, -340.4, -337.6, 2.95, 3.0, -0.08, -0.04, Color("ffb347"), 3.0)
+	# The passage: pipes along its wall, cable trays, crates of what was brought this way.
+	var gang: Dictionary = room_of["service_w"]
+	_passage("service_w", {"step": 5.6, "light": Color("ffd2a0"), "energy": 2.0, "reach": 9.0, "dead": [2, 6], "fail": [4], "lines": [[0.0, amber, 0.14]], "tray": WEST})
+	for y in [2.5, 2.8]:
+		_pipe(_face_point(gang, WEST, -340.0, y, -0.25), _face_point(gang, WEST, -390.0, y, -0.25), 0.07, Color("4a5a50") if y < 2.6 else Color("6a4a2a"), 8, "steel")
+	for z in [-346.0, -362.0, -378.0]:
+		_floor_arrow(Vector3(-55.5, UNDER, z), 0.0, amber)
+	_stores(Vector3(-56.4, UNDER, -352.0), 2)
+	_stores(Vector3(-56.4, UNDER, -371.0), 2)
+	_litter(Vector3(-55.0, UNDER, -360.0), 1.0, 6)
+	_blot(Vector3(-55.2, UNDER, -383.0), 1.1, 0.8)
+	_smear(Vector3(-55.4, UNDER, -383.4), Vector3(-55.6, UNDER, -389.0), 0.28)
+	_stencil("service_w", EAST, -350.0, 2.2, "V-W", 150, Color(0.78, 0.6, 0.2))
+	_stencil("service_w", EAST, -374.0, 2.2, "VERWALTUNG  ▲", 90, Color(0.78, 0.6, 0.2))
+	_sign_board("service_w_end", NORTH, -48.5, 2.6, [["BÜROS  ·  VERWALTUNG   ►", GUIDE.admin]], 3.0, 26)
+	_floor_arrow(Vector3(-48.5, UNDER, -389.5), -PI / 2, GUIDE.admin)
+
+## Where the north gate of the canteen stays wedged (exit "west" or "east"): its lamp red,
+## words on the floor, arrows to the way that opens instead.
+func _wedged_north(way: String) -> void:
+	var amber := Color("c9a227")
+	_glow_box(Vector3(0, UNDER + 3.45, -434.75), Vector3(2.0, 0.08, 0.06), Color("ff3a2a"), 4.0)
+	_floor_text("TOR KLEMMT", Vector3(0, UNDER, -433.2), 80, Color("c94a2a"))
+	if way == "west":
+		_floor_text("◄  WEITER ÜBER DAS LAGER", Vector3(-9.0, UNDER, -431.6), 46, amber)
+		_floor_arrow(Vector3(-20.5, UNDER, -418.0), PI / 2, amber)
+	else:
+		_floor_text("WEITER ÜBER DIE KÜCHE  ►", Vector3(9.0, UNDER, -431.6), 46, amber)
+		_floor_arrow(Vector3(20.5, UNDER, -410.0), -PI / 2, amber)
+
+## The supply passage from the store to the sick bay (exit "west").
+func _lay_supply_west() -> void:
+	_chunk("Kit", false)
+	_wedged_north("west")
+	var cyan: Color = GUIDE.med
+	var gang: Dictionary = room_of["supply_w"]
+	_passage("supply_w", {"step": 5.6, "light": Color("e8f2ff"), "energy": 2.0, "reach": 9.0, "dead": [3], "fail": [1], "lines": [[0.0, cyan, 0.14]], "tray": EAST})
+	for z in [-430.0, -442.0, -453.0]:
+		_floor_arrow(Vector3(-33.5, UNDER, z), 0.0, cyan)
+	_pipe(_face_point(gang, WEST, -426.0, 2.7, -0.22), _face_point(gang, WEST, -458.0, 2.7, -0.22), 0.06, Color("8fa9a6"), 8, "steel")
+	_stencil("supply_w", WEST, -436.0, 2.1, "VERSORGUNG", 110, Color(0.3, 0.55, 0.6))
+	_stencil("supply_w", EAST, -449.0, 2.1, "KRANKENSTATION  ▲", 80, Color(0.3, 0.55, 0.6))
+	_model("hand_truck", Vector3(-35.0, UNDER, -437.5), 0.4, {"far": 40.0})
+	_stores(Vector3(-34.9, UNDER, -446.0), 2)
+	_model("medical_box", Vector3(-32.0, UNDER, -451.5), 1.1, {"scale": 1.3, "far": 30.0})
+	_litter(Vector3(-33.5, UNDER, -441.0), 1.0, 6)
+	_blot(Vector3(-33.2, UNDER, -455.5), 1.0, 0.7)
+	_sign_board("cafe_store", NORTH, -33.5, 2.95, [["▲   KRANKENSTATION  ·  ZENTRALRAUM", cyan]], 3.4, 24)
+
+## The distribution room behind the sick bay (power "west"): switch cabinets, cables, the
+## desk that switches the lock's power on. Returns where one stands to use it.
+func _lay_plant_west() -> Vector3:
+	_chunk("Kit", false)
+	var room: Dictionary = room_of["plant_w"]
+	var orange: Color = GUIDE.tech
+	for k in range(5):
+		var a := -457.6 + k * 1.2
+		_face_box(room, WEST, "steel", a - 0.55, a + 0.55, 0.0, 2.2, -0.6, 0.0, Color("2c3236"))
+		_face_box(room, WEST, "plain", a - 0.45, a + 0.45, 0.4, 2.0, -0.612, -0.6, Color("1b1f22"))
+		_led(_face_point(room, WEST, a, 2.05, -0.61), Vector3(0.012, 0.07, 0.07), Color("ff3a2a") if k % 2 == 0 else Color("ffb347"), 3.0, 0.4 + k * 0.1)
+	_solid(_face_centre(room, WEST, -458.2, -452.2, 0.0, 2.2, -0.6, 0.0), _face_size(WEST, -458.2, -452.2, 0.0, 2.2, -0.6, 0.0))
+	for y in [2.9, 3.15]:
+		_pipe(_face_point(room, EAST, -458.4, y, -0.2), _face_point(room, EAST, -447.6, y, -0.2), 0.05, Color("1b1b1b"), 6)
+	_wall_sign("NOTSTROMVERTEILER  WEST", _face_point(room, SOUTH, -43.0, 2.85, -0.05), 22, Color("c9a227"), PI)
+	_floor_text("NOTSTROM", Vector3(-43.0, UNDER, -452.0), 70, orange, PI)
+	_house_prop("gas_cylinder", Vector3(-39.0, UNDER, -448.2), 0.7, {"far": 40.0})
+	_stores(Vector3(-46.8, UNDER, -448.4), 2)
+	_blot(Vector3(-42.0, UNDER, -455.0), 1.2, 0.8, Color(0.03, 0.03, 0.025, 0.7))
+	_wall_sign("NOTSTROM", _face_point(room_of["med"], SOUTH, -41.5, 2.75, -0.05), 20, Color("c9a227"), PI)
+	return _pult(Vector3(-42.0, UNDER, -449.0), Vector3(0, 0, -1), "generator", "NOTSTROM  ·  SCHLEUSE", Color("ffb347"))
+
+## The plant passage from the kitchen to the plant rooms (exit "east").
+func _lay_plant_east() -> void:
+	_chunk("Kit", false)
+	_wedged_north("east")
+	var orange: Color = GUIDE.tech
+	var gang: Dictionary = room_of["plant_e"]
+	_passage("plant_e", {"step": 5.2, "light": Color("ffc890"), "energy": 2.0, "reach": 9.0, "dead": [2], "lines": [[0.0, orange, 0.14]], "tray": WEST})
+	for z in [-428.0, -436.0, -443.0]:
+		_floor_arrow(Vector3(35.5, UNDER, z), 0.0, orange)
+	_floor_arrow(Vector3(36.6, UNDER, -447.0), -PI / 2, orange)
+	for y in [2.6, 2.9]:
+		_pipe(_face_point(gang, WEST, -424.0, y, -0.22), _face_point(gang, WEST, -448.0, y, -0.22), 0.08, Color("6a4a2a") if y < 2.7 else Color("4a5a50"), 8, "steel")
+	_stencil("plant_e", EAST, -432.0, 2.1, "TECHNIK  ▲", 100, Color(0.78, 0.6, 0.2))
+	_wall_sign("GENERATOR  ►", _face_point(gang, NORTH, 35.5, 2.6, -0.05), 22, Color("c9a227"))
+	_stores(Vector3(34.6, UNDER, -440.0), 1)
+	_litter(Vector3(35.5, UNDER, -433.0), 0.9, 6)
+	_blot(Vector3(35.6, UNDER, -444.0), 1.0, 0.7, Color(0.03, 0.03, 0.025, 0.7))
+	_sign_board("kitchen_f", NORTH, 35.5, 2.95, [["▲   TECHNIK", orange]], 2.2, 24)
+
+## The laboratory corridor caved in (labs "west" or "east") and the way round, marked.
+func _lay_lab_detour(way: String) -> void:
+	_chunk("Kit", false)
+	var teal: Color = GUIDE.research
+	_cave_in_ns(LAB_BLOCK_Z, -4.0, 4.0, 5.0)
+	if way == "west":
+		_floor_text("◄  UMWEG ÜBER LABOR  B", Vector3(-0.6, UNDER, -534.2), 40, Color("c9a227"))
+		_floor_arrow(Vector3(-2.6, UNDER, -528.0), PI / 2, Color("c9a227"))
+		var lab_b: Dictionary = room_of["lab_b"]
+		_wall_sign("QUARANTÄNE  ▲", _face_point(lab_b, NORTH, -7.0, 2.75, -0.05), 20, Color("ff8a7a"))
+		_floor_arrow(Vector3(-7.0, UNDER, -535.4), 0.0, Color("ff8a7a"))
+		_floor_arrow(Vector3(-6.4, UNDER, -547.0), -PI / 2, teal)
+	else:
+		_floor_text("UMWEG ÜBER KRYOLAGER  ►", Vector3(0.6, UNDER, -534.2), 40, Color("c9a227"))
+		_floor_arrow(Vector3(2.6, UNDER, -530.0), -PI / 2, Color("c9a227"))
+		var cryo: Dictionary = room_of["cryo"]
+		_wall_sign("KÜHLGANG  ►", _face_point(cryo, EAST, -539.5, 2.75, -0.05), 20, Color("9fd8ff"), -PI / 2)
+		var gang: Dictionary = room_of["cold_gang"]
+		for z in [-542.0, -552.0, -562.0]:
+			_floor_arrow(Vector3(34.0, UNDER, z), 0.0, Color("9fd8ff"))
+		_floor_arrow(Vector3(33.4, UNDER, -573.0), PI / 2, Color("9fd8ff"))
+		for y in [2.5, 2.8]:
+			_pipe(_face_point(gang, EAST, -538.0, y, -0.2), _face_point(gang, EAST, -574.0, y, -0.2), 0.07, Color("c8d6dc"), 8, "steel")
+		_stencil("cold_gang", EAST, -548.0, 2.0, "K-02", 140, Color(0.3, 0.45, 0.6))
+		_stencil("cold_gang", EAST, -566.0, 2.0, "EINDÄMMUNG  ◄", 80, Color(0.5, 0.12, 0.1))
+		_blot(Vector3(34.2, UNDER, -556.0), 1.2, 0.8, Color(0.5, 0.6, 0.62, 0.22))
+		_flood(Rect2(32.2, -568.8, 3.6, 8.0), UNDER, 0.05, SOUTH)
+		_haze(Vector3(30.0, UNDER + 1.0, -539.0), Vector3(3.4, 2.0, 3.4), 0.05, Color(0.8, 0.9, 1.0))
+
+## A switchboard that is dead this night (its switch is elsewhere): red over it.
+func _dead_board(room_id: String, side: int, a: float) -> void:
+	var dead := lettering("AUSGEFALLEN", _face_point(room_of[room_id], side, a, 2.45, -0.56), 30, Color("ff3a2a"))
+	dead.rotation.y = _face_yaw(side) + PI
+	dead.outline_size = 0
 
 ## (v0.89) What the squad is told to do where the lockdown is lifted, and where the gate
 ## of the facility is opened, this night (old_route).
@@ -3136,7 +3412,13 @@ func _lay_canteen() -> void:
 	_door("cafeteria", "cafe_store", -417.0, 2.4)
 	area = "atrium"
 	_room("north_link", deep, Rect2(-4, -445, 8, 10), 5.0, "panel", {"lamps": "none", "look": {"stripe": GUIDE.core}})
-	_door("cafeteria", "north_link", 0.0, 4.0, {"kind": "gate", "area": "atrium", "name": "gate_atrium", "height": 3.0})
+	# (v0.94) On some nights the gate north stays wedged after the lockdown and the way on is
+	# through the store or the kitchen (old_route "exit"; their passages: _lay_atrium).
+	var exit_way := str(old_route.get("exit", "north"))
+	if exit_way == "north":
+		_door("cafeteria", "north_link", 0.0, 4.0, {"kind": "gate", "area": "atrium", "name": "gate_atrium", "height": 3.0})
+	else:
+		_door("cafeteria", "north_link", 0.0, 4.0, {"kind": "script", "name": "gate_atrium_wedged", "height": 3.0})
 	area = "cafe"
 	_chunk("Kit", false)
 	var white: Color = GUIDE.core
@@ -3219,7 +3501,11 @@ func _lay_canteen() -> void:
 	_plant(Vector3(21.8, UNDER, -406.6), 1.3)
 	# --- the kitchen: a stove under a hood, cold stores, the hatch to the counter
 	var kitchen: Dictionary = room_of["kitchen_f"]
-	_counter("kitchen_f", NORTH, 25.0, 37.0, Color(0.34, 0.36, 0.38), Color(0.66, 0.68, 0.69))
+	if exit_way == "east":
+		# (The door to the plant passage is at the east end of where the counter ran.)
+		_counter("kitchen_f", NORTH, 25.0, 34.2, Color(0.34, 0.36, 0.38), Color(0.66, 0.68, 0.69))
+	else:
+		_counter("kitchen_f", NORTH, 25.0, 37.0, Color(0.34, 0.36, 0.38), Color(0.66, 0.68, 0.69))
 	_counter("kitchen_f", EAST, -420.0, -408.0, Color(0.34, 0.36, 0.38), Color(0.66, 0.68, 0.69))
 	_table(Vector3(29.6, UNDER, -412.4), Vector3(3.0, 0.9, 1.2), Color("787d80"))
 	var stove := Vector3(31.0, UNDER, -418.0)
@@ -3240,10 +3526,16 @@ func _lay_canteen() -> void:
 	_smear(Vector3(27.0, UNDER, -409.4), Vector3(24.6, UNDER, -409.0), 0.3)
 	# --- the store
 	_stores(Vector3(-33.0, UNDER, -414.0), 5)
-	_stores(Vector3(-34.0, UNDER, -421.0), 5)
 	_against("cafe_store", WEST, -417.0, "steel_frame_shelves_01", {"height": 2.3})
 	_shelf(Vector3(-31.0, UNDER, -409.55), PI, 9.0, 0.5, 2.2, 4, Color("4a5258"), 0.8)
-	_shelf(Vector3(-31.0, UNDER, -424.45), 0.0, 9.0, 0.5, 2.2, 4, Color("4a5258"), 0.75)
+	if exit_way == "west":
+		# (The back door of the store to the supply passage: the shelf beside it, the crates
+		# that stood before it pushed aside.)
+		_shelf(Vector3(-28.0, UNDER, -424.45), 0.0, 6.0, 0.5, 2.2, 4, Color("4a5258"), 0.75)
+		_stores(Vector3(-36.6, UNDER, -413.4), 2)
+	else:
+		_stores(Vector3(-34.0, UNDER, -421.0), 5)
+		_shelf(Vector3(-31.0, UNDER, -424.45), 0.0, 9.0, 0.5, 2.2, 4, Color("4a5258"), 0.75)
 	_model("hand_truck", Vector3(-26.4, UNDER, -421.6), 1.1, {"far": 40.0})
 	# --- what the lockdown switches on: red lamps that beat, turning nothing else
 	alarm_node = Node3D.new()
@@ -3369,6 +3661,16 @@ func _lay_atrium() -> void:
 	})
 	_room("med", deep, Rect2(-48, -479, 24, 20), 3.6, "canteen", {"look": {"trim": Color("2f6f8a")}})
 	_door("atrium", "med", -469.0, 2.0, {"kind": "slide"})
+	# (v0.94) The forks of the old route by the sick bay (old_route "exit" and "power").
+	var exit_way := str(old_route.get("exit", "north"))
+	var power_at := str(old_route.get("power", "generator"))
+	if exit_way == "west":
+		_room("supply_w", deep, SUPPLY_W, 3.4, "concrete", {"look": {"light": Color("e8f2ff"), "energy": 1.9}})
+		_door("cafe_store", "supply_w", -33.5, 2.2, {"kind": "gate", "area": "atrium", "name": "gate_atrium", "height": 2.7})
+		_door("supply_w", "med", -33.5, 2.2, {"kind": "slide"})
+	if power_at == "west":
+		_room("plant_w", deep, PLANT_W, 3.6, "tech", {"look": {"light": Color("ffb36b"), "energy": 2.6}})
+		_door("med", "plant_w", -41.5, 1.8, {"kind": "slide"})
 	_chunk("Kit", false)
 	# The gallery around the hall, on posts, and two flights up to it.
 	_deck_floor(Rect2(-23.8, -449.0, 47.6, 3.8), DECK, UNDER, [[NORTH, -23.8, 13.0], [NORTH, 15.0, 23.8]])
@@ -3412,6 +3714,12 @@ func _lay_atrium() -> void:
 	_model("medical_box", Vector3(-32.0, UNDER + 0.9, -462.0), 0.3, {"scale": 1.2, "solid": false, "far": 25.0})
 	_dress_atrium()
 	_dress_med()
+	old_spots["med"] = Vector3(-37.0, UNDER, -466.0)
+	if exit_way == "west":
+		_lay_supply_west()
+	if power_at == "west":
+		old_spots["plant_w"] = Vector3(-43.0, UNDER, -453.0)
+		old_spots["power"] = _lay_plant_west()
 	_shared_dice()
 	_end_zone()
 	# --- the plant rooms east of the hall
@@ -3423,6 +3731,14 @@ func _lay_atrium() -> void:
 	_door("maint", "generator", 50.0, 3.0)
 	_room("pump", deep, Rect2(40, -491, 20, 19), 6.0, "tech", {"look": {"light": Color("9fd0c0"), "energy": 3.2}})
 	_door("maint", "pump", 50.0, 3.0)
+	if exit_way == "east":
+		# (v0.94) The plant passage from the canteen's kitchen (old_route "exit").
+		_room("plant_e", deep, PLANT_E, 3.4, "tech", {"look": {"light": Color("ffc890"), "energy": 2.3}})
+		_door("kitchen_f", "plant_e", 35.5, 2.0, {"kind": "gate", "area": "atrium", "name": "gate_atrium", "height": 2.7})
+		# (At its end a short way east straight into the generator room: the shortcut.)
+		_room("plant_e_link", deep, PLANT_E_LINK, 3.2, "tech", {"look": {"light": Color("ffc890"), "energy": 2.0}})
+		_door("plant_e", "plant_e_link", -447.0, 2.0, {"height": 2.7})
+		_door("plant_e_link", "generator", -447.0, 1.8, {"kind": "slide"})
 	_chunk("Kit", false)
 	# The generators: two sets on plinths, the switchboard on the south wall.
 	for x in [45.0, 55.0]:
@@ -3446,10 +3762,13 @@ func _lay_atrium() -> void:
 	device.name = "GeneratorControl"
 	add_child(device)
 	batch.commit(device, "Control", true)
-	interaction_devices["generator"] = device
+	# (v0.94: not where the desk of the distribution room west has been built before it.)
+	if not interaction_devices.has("generator"):
+		interaction_devices["generator"] = device
 	batch = previous_batch
 	_wall_sign("NOTSTROM  ·  SCHLEUSE", _face_point(generator, SOUTH, 50.0, 2.75, -0.05), 24, Color("c9a227"), PI)
-	_stores(Vector3(43.0, UNDER, -448.5), 3)
+	# (v0.94: on a night with the plant passage its door is where these stood.)
+	_stores(Vector3(57.0, UNDER, -461.5) if str(old_route.get("exit", "north")) == "east" else Vector3(43.0, UNDER, -448.5), 3)
 	# The pumps: tanks, pipes, water on the floor.
 	for x in [44.5, 55.5]:
 		for z in [-476.5, -486.0]:
@@ -3473,6 +3792,14 @@ func _lay_atrium() -> void:
 	_stores(Vector3(33.0, UNDER, -470.8), 2)
 	_blot(Vector3(38.0, UNDER, -468.6), 1.4, 0.9, Color(0.03, 0.03, 0.025, 0.7))
 	_dress_tech()
+	if exit_way == "east":
+		_lay_plant_east()
+	if power_at == "pump":
+		# (v0.94) The switch of the lock's power is in the pump room this night: a desk by its
+		# south wall; the board in the generator room is dead.
+		old_spots["power"] = _pult(Vector3(52.8, UNDER, -489.6), Vector3(0, 0, 1), "generator", "NOTSTROM  ·  SCHLEUSE", Color("ffb347"))
+	if power_at != "generator":
+		_dead_board("generator", SOUTH, 50.0)
 	_shared_dice()
 	_end_zone()
 
@@ -3501,6 +3828,17 @@ func _lay_research() -> void:
 	for entry in [["lab_a", -510.0], ["lab_b", -528.0], ["quarantine", -551.0], ["lab_c", -510.0], ["cryo", -530.0]]:
 		_door("lab_corridor", str(entry[0]), float(entry[1]), 2.0, {"kind": "slide"})
 	_door("lab_corridor", "flooded", -562.0, 9.0, {"kind": "join"})
+	# (v0.94) On some nights the corridor has caved in half-way (old_route "labs"): the way
+	# round goes through laboratory B into quarantine, or through the cold store and a
+	# cooling passage into the flooded laboratory.
+	var labs_way := str(old_route.get("labs", "corridor"))
+	if labs_way == "west":
+		_door("lab_b", "quarantine", -7.0, 1.8, {"kind": "slide"})
+	elif labs_way == "east":
+		_room("cold_stub", deep, COLD_STUB, 3.4, "lab", {"look": {"light": Color("a8d8ff"), "energy": 1.4, "stripe": Color("2f6fb0")}})
+		_door("cryo", "cold_stub", -539.5, 1.8, {"kind": "slide"})
+		_room("cold_gang", deep, COLD_GANG, 3.4, "lab", {"look": {"light": Color("a8d8ff"), "energy": 1.5, "flicker": 0.2, "stripe": Color("2f6fb0")}})
+		_door("cold_stub", "cold_gang", -539.0, 1.8, {"height": 2.6})
 	for at in [-551.5, -544.5]:
 		_pane("lab_corridor", EAST, at, 6.0, 0.6, 3.4, "glass", "sunken")
 	for entry in [["lab_a", WEST, -504.5, 5.0], ["lab_a", WEST, -515.0, 6.0], ["lab_b", WEST, -522.5, 5.0], ["lab_b", WEST, -533.0, 6.0], ["quarantine", WEST, -543.0, 8.0], ["quarantine", WEST, -559.0, 8.0], ["lab_c", EAST, -504.5, 5.0], ["lab_c", EAST, -515.0, 6.0], ["cryo", EAST, -524.0, 6.0], ["cryo", EAST, -536.0, 6.0]]:
@@ -3508,6 +3846,11 @@ func _lay_research() -> void:
 	# The corridor runs into the crossing without a wall between them.
 	_room("cross", deep, Rect2(-30, -577, 60, 8), 5.0, "panel", {"lamps": "none", "look": {"stripe": GUIDE.hall, "panel": Color(0.62, 0.62, 0.6), "tide": 1.6, "tide_span": [-10.0, 10.0]}})
 	_door("lab_corridor", "cross", 0.0, 8.0, {"kind": "join"})
+	if labs_way == "east":
+		# (The end of the cooling passage: a short lock into the crossing's east end.)
+		_room("cold_link", deep, COLD_LINK, 3.0, "lab", {"look": {"light": Color("a8d8ff"), "energy": 1.4}})
+		_door("cold_gang", "cold_link", -573.0, 1.8, {"height": 2.6})
+		_door("cold_link", "cross", -573.0, 1.8, {"kind": "slide"})
 	_chunk("Kit", false)
 	# The sluice: nozzles and a grating.
 	for z in [-492.0, -495.0, -498.0]:
@@ -3521,6 +3864,8 @@ func _lay_research() -> void:
 	_passage("lab_corridor", {"step": 5.63, "light": Color("d6f5e6"), "energy": 2.3, "reach": 10.0, "dead": [3], "fail": [0, 2, 4, 8], "lines": [[-0.9, GUIDE.research], [0.9, GUIDE.research]], "tray": -1})
 	for z in [-506.0, -524.0]:
 		_floor_arrow(Vector3(0, UNDER, z), 0.0, GUIDE.research)
+	if labs_way != "corridor":
+		_lay_lab_detour(labs_way)
 	_display(Vector3(0, UNDER + 3.55, -512.47), 0.0, 3.0, "research", "hang", 0.3)
 	# (The tag of laboratory A is on the other side of its door: an equipment station
 	# stands in the pier on this side, see HiveStations.)
@@ -3585,7 +3930,9 @@ func _lay_research() -> void:
 	_stencil("cross", NORTH, 10.0, 3.2, "STUFE  4", 130, Color(0.5, 0.12, 0.1))
 	_hazard(Vector3(-4.0, UNDER + 0.008, -576.2), Vector3(4.0, UNDER + 0.008, -576.2), Vector3(0.5, 0.016, 0.4), 16)
 	_sealed_door("cross", WEST, -573.0)
-	_sealed_door("cross", EAST, -573.0)
+	# (v0.94: on a night with the cooling passage its end opens here instead.)
+	if str(old_route.get("labs", "corridor")) != "east":
+		_sealed_door("cross", EAST, -573.0)
 	_stores(Vector3(-22.0, UNDER, -574.0), 3)
 	_stores(Vector3(22.0, UNDER, -574.6), 3)
 	_shared_dice()
@@ -6092,6 +6439,9 @@ func _lay_entries() -> void:
 	_way_duct("atrium", WEST, -452.0, {"sill": 2.6, "trunk": 4.0})
 	_way_gate("med", NORTH, -43.9, "AUFZUG")
 	_way_drop("med", -36.0, -468.5, 0)
+	# (v0.94) The distribution room behind the sick bay, on a night that has it.
+	if room_of.has("plant_w"):
+		_way_drop("plant_w", -45.5, -452.5, 1)
 	# --- the plant rooms: the passage and the two rooms at its end
 	_way_hole("maint", NORTH, 27.1, "pipes")
 	_way_hole("maint", SOUTH, 33.1, "vent")
@@ -6120,9 +6470,10 @@ func _lay_entries() -> void:
 	_way_drop("quarantine", -18.0, -551.0, 0)
 	_way_hole("lab_c", SOUTH, 16.0, "vent")
 	_way_drop("lab_c", 18.0, -513.5, 0)
-	_way_hole("cryo", EAST, -536.5, "pipes")
+	_way_hole("cryo", EAST, -533.6 if str(old_route.get("labs", "corridor")) == "east" else -536.5, "pipes")
 	_way_drop("cryo", 16.0, -524.0, 0)
-	_way_duct("flooded", EAST, -562.4)
+	if str(old_route.get("labs", "corridor")) != "east":
+		_way_duct("flooded", EAST, -562.4)
 	_way_drop("flooded", 16.0, -563.5, 0)
 	_way_gate("cross", SOUTH, -26.9, "AUFZUG")
 	_way_trench("cross", 16.0, -570.5, 2)

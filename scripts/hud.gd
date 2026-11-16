@@ -1799,6 +1799,12 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 	if room.visit_id != "":
 		pieces.append(_chip("ZURÜCK ZUM HOF", _test_do.bind("farm"), false, 200))
 	_test_row(column, "MISSION 2  ·  AREALE (ALLEIN BEGEHEN)", pieces)
+	# (v0.94) The forks of the fixed route of mission two, each as a night has it (HiveLayout.old_route).
+	var forks: Array = []
+	for fork: Array in Sandbox.OLD_FORKS:
+		var visit_id := "%s%s=%s" % [Sandbox.OLD_VISIT, fork[0], fork[1]]
+		forks.append(_chip(str(fork[2]), _test_do.bind("visit", visit_id), room.visit_id == visit_id, 300))
+	_test_row(column, "MISSION 2  ·  FESTE WEGE, VARIANTEN", forks)
 	# The houses of the simulation hall, each built after a picture: stand before it.
 	var houses: Array = [_chip("RAMEN IZAKAYA", _test_do.bind("visit", Sandbox.TOKYO_IZAKAYA), room.visit_id == Sandbox.TOKYO_IZAKAYA, 230)]
 	# (v0.91) The bus and the cars (VehicleKit).

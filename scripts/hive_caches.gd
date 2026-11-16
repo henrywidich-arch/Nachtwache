@@ -1272,6 +1272,9 @@ static func furnish(map: HiveMap, specs: Array = SITES) -> void:
 	for spec: Array in specs:
 		if not map.room_of.has(str(spec[1])) or not LOOKS.has(str(spec[4])):
 			continue
+		# (v0.94) Not in a room this night's old route leads through (HiveMap.fork_rooms).
+		if specs == SITES and map.fork_rooms().has(str(spec[1])):
+			continue
 		var room: Dictionary = map.room_of[str(spec[1])]
 		var side: int = spec[2]
 		var look: Dictionary = LOOKS[str(spec[4])]

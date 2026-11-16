@@ -406,9 +406,33 @@ func visit(def: String) -> void:
 		game.visit_night = HiveLayout.with_tokyo(HiveLayout.classic(), true)
 		# (v0.91) The hall's job: the rocket launcher only for its own visit.
 		game.visit_night["tokyo_job"] = TokyoTasks.CONVOY if def == TOKYO_CONVOY else TokyoTasks.STABLE
-	elif str(game.visit_night.get("key", "")).ends_with("+tokio") or str(game.visit_night.get("key", "")).begins_with(HiveLayout.JUNGLE_KEY):
+	elif def.begins_with(OLD_VISIT):
+		# (v0.94) A fork of the old route: the classic night with it (HiveLayout.old_visit).
+		var pick := def.trim_prefix(OLD_VISIT).split("=")
+		game.visit_night = HiveLayout.old_visit(pick[0], pick[1] if pick.size() > 1 else "")
+	elif str(game.visit_night.get("key", "")).ends_with("+tokio") or str(game.visit_night.get("key", "")).begins_with(HiveLayout.JUNGLE_KEY) or str(game.visit_night.get("key", "")).begins_with(HiveLayout.OLD_VISIT_KEY):
 		game.visit_night = {}
 	game.start_run(true)
+
+## (v0.94) The forks of the old route of mission two (HiveLayout.old_route), as visits
+## "altweg:<fork>=<value>": the label of its button, where one stands and which way one
+## looks, and what the test room says there.
+const OLD_VISIT := "altweg:"
+const OLD_FORKS := [
+	["entry", "west", "TERMINAL  ·  VERSORGUNGSGANG WEST", Vector3(-30.0, -9.6, -339.0), PI / 2, "Das große Tor zur Kontrolle klemmt. Der Weg in die Verwaltung führt durch die Luke links und den langen Versorgungsgang nach Norden ins Großraumbüro."],
+	["exit", "west", "KANTINE  ·  UMWEG ÜBER LAGER", Vector3(-19.0, -9.6, -418.0), PI / 2, "Nach der Abriegelung klemmt das Nordtor. Weiter geht es durchs Lager, den Versorgungsgang und die Krankenstation in den Zentralraum."],
+	["exit", "east", "KANTINE  ·  KÜCHE ZUR TECHNIK", Vector3(19.0, -9.6, -411.0), -PI / 2, "Nach der Abriegelung klemmt das Nordtor. Der Technikgang hinter der Küche führt direkt in die Technik – der kurze Weg."],
+	["power", "pump", "NOTSTROM  ·  PUMPENRAUM", Vector3(50.0, -9.6, -474.0), 0.0, "Der Schalter für den Notstrom der Schleuse steht diesmal im Pumpenraum; die Tafel im Generatorraum ist tot."],
+	["power", "west", "NOTSTROM  ·  VERTEILER WEST", Vector3(-35.0, -9.6, -466.0), 2.48, "Der Notstrom wird diesmal im Verteiler hinter der Krankenstation eingeschaltet – quer durch den Zentralraum nach Westen."],
+	["labs", "west", "LABORGANG  ·  UMWEG WEST", Vector3(0.0, -9.6, -522.0), 0.0, "Der Laborgang ist verschüttet. Der Umweg führt durch Labor B und die Quarantäne zurück in den Gang."],
+	["labs", "east", "LABORGANG  ·  KÜHLGANG OST", Vector3(0.0, -9.6, -522.0), 0.0, "Der Laborgang ist verschüttet. Der Umweg führt durchs Kryolager und den langen Kühlgang an die Ostseite der Kreuzung."]
+]
+
+static func old_fork(def: String) -> Array:
+	for fork: Array in OLD_FORKS:
+		if def == "%s%s=%s" % [OLD_VISIT, fork[0], fork[1]]:
+			return fork
+	return []
 
 ## The secret jungle of mission two (JungleLevel): at its stone gate, where the portal
 ## brings one; and the portal itself, in the room of the facility it stands in this night.
@@ -467,6 +491,8 @@ func visit_spot(def: String) -> Array:
 	if def == TOKYO_CONVOY and is_instance_valid(map.tokyo):
 		# (Behind and beside the launcher, looking at it.)
 		return [map.tokyo.origin + Vector3(61.0, 0.05, 31.0), atan2(-5.0, 7.0)]
+	if def.begins_with(OLD_VISIT) and not old_fork(def).is_empty():
+		return [old_fork(def)[3], float(old_fork(def)[4])]
 	if def == BOSS_VISIT and map.points.has("boss_vorraum"):
 		return [map.points.boss_vorraum, 0.0]
 	if def == JUNGLE_VISIT and map.points.has("jungle_arrive"):
@@ -502,7 +528,8 @@ func _place_visit() -> void:
 	for id in map.areas:
 		map.unlock(str(id), true)
 	for door in map.doors:
-		if str(door.kind) == "script":
+		# (A gate that is wedged this night stays so: v0.94, HiveLayout.old_route.)
+		if str(door.kind) == "script" and not str(door.name).ends_with("_wedged"):
 			map.set_door(str(door.name), true, true)
 	for name in map.areal_signs:
 		map.set_port(str(name), true, true)
@@ -535,6 +562,11 @@ func _place_visit() -> void:
 		convoy.setup()
 		convoy.told = true
 		game.hud.announce("TESTRAUM  ·  RAKETENWERFER", "Tokio-Halle, Auftrag Raketenwerfer: [E] am Fahrzeug schickt ihn los. Begleite ihn zur Stahltür an der Westwand, halte die Feuerstellung – dann fliegt die Rakete.", 8)
+		return
+	if visit_id.begins_with(OLD_VISIT):
+		var fork := old_fork(visit_id)
+		if not fork.is_empty():
+			game.hud.announce("TESTRAUM  ·  " + str(fork[2]), str(fork[5]) + " F1: Menü – auf der Seite WELT zu den anderen Varianten.", 8)
 		return
 	var label := "Tokio-Simulationshalle"
 	if visit_id.begins_with(TOKYO_HOUSE):

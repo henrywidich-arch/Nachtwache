@@ -838,6 +838,12 @@ func _enter(id: String) -> void:
 	var info: Array = stages[id]
 	goal = str(info[1])
 	marker = _point(str(info[2]))
+	# (v0.94) Where this night's old route forks (HiveLayout.old_route), the stage says so.
+	var way := map.old_way(id)
+	if way.has("goal"):
+		goal = str(way.goal)
+	if way.has("marker") and map.points.has(str(way.marker)):
+		marker = _point(str(way.marker))
 	game.wave = int(info[3])
 	pressure_left = 3.0
 	match id:
@@ -969,10 +975,15 @@ func _enter(id: String) -> void:
 			talk("m2_bought")
 			_post(["cru_elite", "cru_assault", "cru_assault", "cru_marksman"], [_point("atrium") + Vector3(-12, 0, -10), _point("atrium") + Vector3(12, 0, -8), _point("atrium") + Vector3(0, 0, -16), _point("atrium") + Vector3(-15, 0, 6)], false)
 		"generator":
-			_use("generator", "generator", "[E] Notstrom einschalten")
+			# (v0.94) Where the switch is this night: see HiveMap.old_way.
+			_use("power" if map.points.has("power") else "generator", "generator", "[E] Notstrom einschalten")
 			talk("m2_atrium")
 			line("m2_generator")
-			_post(["ripper", "ripper", "leech", "mauler", "striker"], [_point("maint") + Vector3(6, 0, 0), _point("maint") + Vector3(14, 0, 0), _point("pump") + Vector3(0, 0, -4), _point("generator") + Vector3(-4, 0, -4), _point("generator") + Vector3(4, 0, -6)], false)
+			if str(map.old_route.get("power", "generator")) == "west":
+				# (v0.94) The distribution room behind the sick bay: they wait there and in the beds.
+				_post(["ripper", "ripper", "leech", "mauler", "striker"], [_point("med") + Vector3(-6, 0, -4), _point("med") + Vector3(4, 0, 3), _point("plant_w") + Vector3(-2, 0, 2), _point("plant_w") + Vector3(2, 0, -2), _point("med") + Vector3(-9, 0, 5)], false)
+			else:
+				_post(["ripper", "ripper", "leech", "mauler", "striker"], [_point("maint") + Vector3(6, 0, 0), _point("maint") + Vector3(14, 0, 0), _point("pump") + Vector3(0, 0, -4), _point("generator") + Vector3(-4, 0, -4), _point("generator") + Vector3(4, 0, -6)], false)
 		"decon":
 			map.unlock("decon")
 			game.sounds.play_sound("beep")
@@ -1163,7 +1174,9 @@ func _update(delta: float) -> void:
 		"ride":
 			_run_ride(delta)
 		"admin":
-			if here.distance_to(_point("junction")) < 5.0:
+			# (v0.94) Through the gate one comes to the junction; by the west passage into the
+			# open office.
+			if here.distance_to(_point("junction")) < 5.0 or (room_id in HiveMap.ADMIN_INNER and room_id != "checkpoint"):
 				_enter("security")
 		"cafe":
 			if room_id == "cafeteria" and here.distance_to(_point("cafeteria")) < 9.0:
@@ -1178,7 +1191,8 @@ func _update(delta: float) -> void:
 				_all_clear()
 				_enter("atrium")
 		"atrium":
-			if here.distance_to(_point("atrium")) < 8.0:
+			# (v0.94) By the plant passage the squad comes into the plant rooms first.
+			if here.distance_to(_point("atrium")) < 8.0 or (room_id in ["maint", "generator", "pump"] and str(map.old_route.get("exit", "north")) == "east"):
 				_enter("generator")
 		"decon":
 			if room_id == "decon":
@@ -1207,7 +1221,8 @@ func _update(delta: float) -> void:
 					game.mission.stalker_dead = false
 					game.mission.stalker_health = -1.0
 					game.mission.stalker = game.spawn_stalker(lair, "hunt", player)
-			if here.distance_to(_point("cross")) < 6.0:
+			# (v0.94: by the cooling passage the squad comes into the crossing at its east end.)
+			if here.distance_to(_point("cross")) < 6.0 or room_id == "cross":
 				_enter("hall")
 		"endless":
 			# Stronger with every step (the infected: game.wave); the clock stands in the goal.

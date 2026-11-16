@@ -58,6 +58,51 @@ const SEAMS := {
 	"s4": {"from": "generator", "to": "labs", "out": "pump", "in": "decon"}
 }
 const SEAM_ORDER := ["s0", "s1", "s2", "s3", "s4"]
+## (v0.94) Which freight lifts a seam uses is not always the same either: on some nights the
+## chain after the terminal comes back up in V-2 at the east end of the corridor and the one
+## after the security centre leaves by V-1 at its west end (`swap_v`, diced in _plan; their
+## doors face the other way, so the chains are laid out for it), and on some the chain after
+## the terminal leaves by T-1 instead of T-2 (both open west into the hall, so it is only a
+## change of name: lift_swap, after the plan).
+static func seam_spec(seam: String, swap_v: bool) -> Dictionary:
+	var spec: Dictionary = (SEAMS[seam] as Dictionary).duplicate()
+	if swap_v:
+		if seam == "s1":
+			spec["in"] = "admin_o"
+		elif seam == "s2":
+			spec["out"] = "admin_w"
+	return spec
+
+## A night's chain after the terminal leaves by T-1 (not on a night with the crash, whose
+## chain comes up in T-1, nor on the rocket launcher's, whose T-2 stands behind the steel
+## door: see BREACH_LIFT).
+static func lift_swap(night: Dictionary) -> Dictionary:
+	if bool(night.get("crash", false)) or TokyoTasks.job_of(night) == TokyoTasks.CONVOY:
+		return night
+	var lifts: Array = night.get("lifts", [])
+	if not lifts.has("terminal_b"):
+		return night
+	var out := night.duplicate()
+	out.lifts = lifts.duplicate()
+	out.lifts[out.lifts.find("terminal_b")] = "terminal_a"
+	out.chains = []
+	for chain: Dictionary in night.get("chains", []):
+		var copy := chain.duplicate()
+		if str(copy.out) == "terminal_b":
+			copy.out = "terminal_a"
+			for piece: Dictionary in night.pieces:
+				if str(piece.id) == str(copy.first):
+					piece.lift = "terminal_a"
+		out.chains.append(copy)
+	var seed_mark := "s%d" % int(night.get("seed", 0))
+	out.key = str(out.get("key", "")).replace(seed_mark, seed_mark + "~t1")
+	return out
+
+## (v0.94) The dice of the lifts of a seed (their own: the areas of a seed stay as they were).
+static func lift_dice(seed_value: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("hive-aufzug-%d" % seed_value)
+	return {"swap_v": rng.randf() < 0.5, "t1": rng.randf() < 0.5}
 ## The freight lifts of the old map that the seams use (built only on a night that uses
 ## them): the room of the old map it opens on, the cabin (a rectangle of the plan on the
 ## facility's floor, CABIN square) and the side of the cabin its door is on. Each is where
@@ -172,20 +217,61 @@ static func transitions() -> Array[String]:
 ##   control  where the gate of the facility is opened in the terminal: "deck" (the control
 ##            room on the gallery) or an emergency desk on the floor of the hall ("west", "east")
 ## The classic night, the showcase and the checks keep the route as it always was.
+##
+## (v0.94, Henry: the fixed stretches still felt learnt by heart.) Four more forks, diced
+## after the four above (so those stay what they were for a seed):
+##   entry    how the squad gets from the terminal into the administration: "gate" (the
+##            big gate to the checkpoint) or "west" (that gate is wedged; a service passage
+##            off the terminal's west wall runs north to the open office - a long way round)
+##   exit     the way on from the canteen once the lockdown is over: "north" (the gate to
+##            the central hall), "west" (round through the store, a supply passage and the
+##            sick bay - longer) or "east" (through the kitchen and a plant passage straight
+##            into the plant rooms - shorter: the central hall is only passed at its edge)
+##   power    where the emergency power of the lock is switched on: "generator", "pump" (the
+##            pump room) or "west" (a distribution room behind the sick bay)
+##   labs     the laboratory corridor: "corridor" (open) or caved in half-way, the way round
+##            through laboratory B and quarantine ("west") or through the cold store, a
+##            cooling passage and the flooded laboratory ("east")
 const OLD_DESKS := ["security", "archive", "server", "staff"]
 const OLD_BLOCKS := ["", "east", "west"]
 const OLD_CAFE := ["ring", "staff"]
 const OLD_CONTROLS := ["deck", "west", "east"]
+const OLD_ENTRIES := ["gate", "west"]
+const OLD_EXITS := ["north", "west", "east"]
+const OLD_POWERS := ["generator", "pump", "west"]
+const OLD_LABS := ["corridor", "west", "east"]
+## The forks of the old route in the order --hive-old= names them.
+const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs"]
+const OLD_CHOICES := {
+	"desk": OLD_DESKS, "block": OLD_BLOCKS, "cafe": OLD_CAFE, "control": OLD_CONTROLS,
+	"entry": OLD_ENTRIES, "exit": OLD_EXITS, "power": OLD_POWERS, "labs": OLD_LABS
+}
+## The route as it always was.
+const OLD_CLASSIC := {"desk": "security", "block": "", "cafe": "ring", "control": "deck", "entry": "gate", "exit": "north", "power": "generator", "labs": "corridor"}
+## (For the test room: a classic night whose key begins so carries the forks it wants in its
+## "old": see old_visit and Sandbox.OLD_VISIT.)
+const OLD_VISIT_KEY := "altweg"
+
+## The classic night with one fork of the old route set (for the test room).
+static func old_visit(fork: String, value: String) -> Dictionary:
+	var night := classic()
+	night.key = "%s_%s_%s" % [OLD_VISIT_KEY, fork, value]
+	night["old"] = {fork: value}
+	return night
 
 static func old_route(night: Dictionary) -> Dictionary:
-	var out := {"desk": "security", "block": "", "cafe": "ring", "control": "deck"}
+	var out := OLD_CLASSIC.duplicate()
 	for arg in OS.get_cmdline_user_args():
-		# (For pictures and checks: --hive-old=desk,block,cafe,control.)
+		# (For pictures and checks: --hive-old=desk,block,cafe,control,entry,exit,power,labs;
+		# words left out stay as they always were.)
 		if arg.begins_with("--hive-old="):
 			var words := arg.trim_prefix("--hive-old=").split(",")
-			for i in range(mini(words.size(), 4)):
-				out[["desk", "block", "cafe", "control"][i]] = words[i]
+			for i in range(mini(words.size(), OLD_KEYS.size())):
+				out[OLD_KEYS[i]] = words[i]
 			return out
+	if str(night.get("key", "")).begins_with(OLD_VISIT_KEY):
+		out.merge(night.get("old", {}), true)
+		return out
 	var seed_value := int(night.get("seed", 0))
 	if bool(night.get("classic", true)) or seed_value <= 0:
 		return out
@@ -199,6 +285,15 @@ static func old_route(night: Dictionary) -> Dictionary:
 	# corridor whole and the usual gate comes with the corridor caved in before it.
 	if out.desk == "security" and out.block == "" and out.cafe == "ring":
 		out.block = "east"
+	# (v0.94) The forks further on: the wedged gate on not quite half the nights, the rest a
+	# third each.
+	out.entry = "west" if rng.randf() < 0.42 else "gate"
+	out.exit = OLD_EXITS[rng.randi_range(0, OLD_EXITS.size() - 1)]
+	out.power = OLD_POWERS[rng.randi_range(0, OLD_POWERS.size() - 1)]
+	out.labs = OLD_LABS[rng.randi_range(0, OLD_LABS.size() - 1)]
+	# Past the canteen, too, never all of it as it always was.
+	if out.exit == "north" and out.power == "generator" and out.labs == "corridor":
+		out.labs = "west" if rng.randf() < 0.5 else "east"
 	return out
 
 static func classic() -> Dictionary:
@@ -269,6 +364,8 @@ static func plan(seed_value: int, must: String = "", length: String = "") -> Dic
 		night["length"] = length
 		var hall := bool(night.get("tokyo", false))
 		night["key"] = str(night.get("key", "")).trim_suffix("+tokio") + "+" + length + ("+tokio" if hall else "")
+	if bool(lift_dice(seed_value).t1):
+		night = lift_swap(night)
 	return with_jungle(night, jungle_of(seed_value))
 
 ## The secret jungle (JungleLevel): on so many nights its portal stands somewhere in the
@@ -298,14 +395,19 @@ static func _plan(seed_value: int, must: String = "", length: String = "") -> Di
 	_shuffle(rng, order)
 	var count := mini(_weighted(rng, LENGTHS[length].counts if LENGTHS.has(length) else AREA_COUNTS), order.size())
 	var per := seams_for(rng, crash, count)
+	var swap_v := bool(lift_dice(seed_value).swap_v)
 	for attempt in range(ATTEMPTS):
-		var night := _night(rng, seed_value, crash, per, order, false, must)
+		var night := _night(rng, seed_value, crash, per, order, false, must, swap_v)
 		if not night.is_empty():
 			night.tries = attempt + 1
+			if swap_v:
+				night.key = str(night.key).replace("s%d" % seed_value, "s%d~v2" % seed_value)
 			return night
 	# What can always be laid: corridors as straight as they can be.
 	for attempt in range(ATTEMPTS):
-		var night := _night(rng, seed_value, crash, per, order, true, must)
+		var night := _night(rng, seed_value, crash, per, order, true, must, swap_v)
+		if not night.is_empty() and swap_v:
+			night.key = str(night.key).replace("s%d" % seed_value, "s%d~v2" % seed_value)
 		if not night.is_empty():
 			night.tries = ATTEMPTS + attempt + 1
 			return night
@@ -361,7 +463,7 @@ static func every_seam() -> Dictionary:
 	return night
 
 ## One try at a night. {} if a chain got stuck.
-static func _night(rng: RandomNumberGenerator, seed_value: int, crash: bool, per: Dictionary, order: Array, straight: bool, must: String = "") -> Dictionary:
+static func _night(rng: RandomNumberGenerator, seed_value: int, crash: bool, per: Dictionary, order: Array, straight: bool, must: String = "", swap_v: bool = false) -> Dictionary:
 	var pieces: Array = []
 	var links: Array = []
 	var chains: Array = []
@@ -372,7 +474,7 @@ static func _night(rng: RandomNumberGenerator, seed_value: int, crash: bool, per
 		var count := int(per.get(seam, 0))
 		if count <= 0 or (seam == "s0" and not crash):
 			continue
-		var spec: Dictionary = SEAMS[seam]
+		var spec: Dictionary = seam_spec(seam, swap_v)
 		var index := chains.size()
 		var at := Vector3(START.x + index * CHAIN_SPACING, BASE, START.z)
 		var want := {"chain": index, "count": count, "order": avail, "start_at": at}
