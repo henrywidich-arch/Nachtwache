@@ -22,6 +22,8 @@ func _run() -> void:
 	var legs := {
 		"labs=east": [Vector3(0, u, -505), Vector3(10, u, -535), Vector3(30, u, -539), Vector3(34, u, -545), Vector3(34, u, -572), Vector3(31, u, -573), Vector3(0, u, -573)],
 		"labs=west": [Vector3(0, u, -505), Vector3(-12, u, -530), Vector3(-7, u, -540), Vector3(-6, u, -550), Vector3(0, u, -573)],
+		"villa=east": [Vector3(0, 0, 16), Vector3(15, 0, 15), Vector3(17, 0, 2), Vector3(0, 0, 2)],
+		"villa=west": [Vector3(0, 0, 16), Vector3(-15, 0, 15), Vector3(-17, 0, 2), Vector3(0, 0, 2)],
 		"exit=east": [Vector3(0, u, -420), Vector3(30, u, -414), Vector3(35.5, u, -440), Vector3(38.7, u, -447), Vector3(50, u, -455)]
 	}
 	var spots: Array = legs.get(fork, [])
