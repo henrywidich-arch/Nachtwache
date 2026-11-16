@@ -561,7 +561,12 @@ func _lay_villa() -> void:
 	_room("gallery", upper, Rect2(-7, 8, 14, 3.8), 4.0, "hall", {"walls": false, "floor": false, "ceiling": false, "lamps": "none"})
 	# --- ways through the house
 	_opening("hall", SOUTH, 0.0, 2.6, {"height": 3.2, "wings": false})
-	_door("hall", "dining", 0.0, 2.4, {"height": 3.0})
+	# (v0.94) On some nights the guards barricaded the door to the dining room: the way to the
+	# mirror goes round through the west or the east wing (old_route "villa").
+	if str(old_route.get("villa", "hall")) == "hall":
+		_door("hall", "dining", 0.0, 2.4, {"height": 3.0})
+	else:
+		_door("hall", "dining", 0.0, 2.4, {"height": 3.0, "kind": "script", "name": "villa_dining_wedged", "leaf": "panel"})
 	_door("hall", "salon", 20.5, 1.8)
 	_door("hall", "galerie", 20.5, 1.8)
 	_door("salon", "library", -17.0, 1.8)
@@ -596,8 +601,27 @@ func _lay_villa() -> void:
 	# Two guests who wander about the gallery (scripts/villa_guests.gd).
 	add_child(VillaGuests.new())
 	_villa_rooms()
+	if str(old_route.get("villa", "hall")) != "hall":
+		_villa_barricade(str(old_route.get("villa", "hall")))
 	_shared_dice()
 	_end_zone()
+
+## (v0.94) The barricaded door to the dining room (old_route "villa"): furniture heaped
+## before it in the hall, and chalk on the floor that sends the squad round.
+func _villa_barricade(way: String) -> void:
+	_chunk("Kit", false)
+	_barricade(Vector3(0, 0, 9.2), 0.0, 3.6)
+	_barricade(Vector3(0.2, 0, 10.4), 0.12, 2.6)
+	var chalk := Color(0.92, 0.9, 0.84)
+	# (Over the heap, not on the floor: the carpet of the hall would hide it.)
+	var sign := lettering("VERSPERRT", Vector3(0, 1.75, 9.6), 64, Color("ff5a3a"))
+	sign.outline_size = 0
+	if way == "west":
+		_floor_text("◄  ÜBER SALON UND BIBLIOTHEK", Vector3(-4.0, 0, 14.0), 36, chalk)
+		_floor_arrow(Vector3(-5.2, 0, 20.5), PI / 2, chalk)
+	else:
+		_floor_text("ÜBER GALERIE UND KÜCHE  ►", Vector3(4.0, 0, 14.0), 36, chalk)
+		_floor_arrow(Vector3(5.2, 0, 20.5), -PI / 2, chalk)
 
 ## A window of the upper storey, which nobody can enter: dark or lit glass in a frame on
 ## the outside of a wall.
@@ -3211,6 +3235,12 @@ func fork_rooms() -> Array:
 ## (the name of a point), or {} where it is as it always was.
 func old_way(stage_id: String) -> Dictionary:
 	match stage_id:
+		"villa":
+			match str(old_route.get("villa", "hall")):
+				"west":
+					return {"goal": "Die Tür zum Speisesaal ist verbarrikadiert: über Salon und Bibliothek hinein"}
+				"east":
+					return {"goal": "Die Tür zum Speisesaal ist verbarrikadiert: über Galerie und Küche hinein"}
 		"admin":
 			if str(old_route.get("entry", "gate")) == "west":
 				return {"goal": "Das Tor klemmt: durch den Versorgungsgang West in die Verwaltung", "marker": "service_w_end"}

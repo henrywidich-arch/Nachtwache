@@ -266,14 +266,18 @@ const OLD_ENTRIES := ["gate", "west"]
 const OLD_EXITS := ["north", "west", "east"]
 const OLD_POWERS := ["generator", "pump", "west"]
 const OLD_LABS := ["corridor", "west", "east"]
+## (And before the station: in the villa the door from the hall to the dining room may be
+## barricaded - "hall" open, the way round through salon and library "west", or through
+## the gallery of paintings and the kitchen "east".)
+const OLD_VILLAS := ["hall", "west", "east"]
 ## The forks of the old route in the order --hive-old= names them.
-const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs"]
+const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs", "villa"]
 const OLD_CHOICES := {
 	"desk": OLD_DESKS, "block": OLD_BLOCKS, "cafe": OLD_CAFE, "control": OLD_CONTROLS,
-	"entry": OLD_ENTRIES, "exit": OLD_EXITS, "power": OLD_POWERS, "labs": OLD_LABS
+	"entry": OLD_ENTRIES, "exit": OLD_EXITS, "power": OLD_POWERS, "labs": OLD_LABS, "villa": OLD_VILLAS
 }
 ## The route as it always was.
-const OLD_CLASSIC := {"desk": "security", "block": "", "cafe": "ring", "control": "deck", "entry": "gate", "exit": "north", "power": "generator", "labs": "corridor"}
+const OLD_CLASSIC := {"desk": "security", "block": "", "cafe": "ring", "control": "deck", "entry": "gate", "exit": "north", "power": "generator", "labs": "corridor", "villa": "hall"}
 ## (For the test room: a classic night whose key begins so carries the forks it wants in its
 ## "old": see old_visit and Sandbox.OLD_VISIT.)
 const OLD_VISIT_KEY := "altweg"
@@ -320,6 +324,8 @@ static func old_route(night: Dictionary) -> Dictionary:
 	# Past the canteen, too, never all of it as it always was.
 	if out.exit == "north" and out.power == "generator" and out.labs == "corridor":
 		out.labs = "west" if rng.randf() < 0.5 else "east"
+	# The villa: the hall's door open on half the nights.
+	out.villa = "hall" if rng.randf() < 0.5 else ("west" if rng.randf() < 0.5 else "east")
 	return out
 
 static func classic() -> Dictionary:

@@ -53,9 +53,9 @@ func _run() -> void:
 	# --- the maps
 	var base := {"desk": "security", "block": "", "cafe": "ring", "control": "deck"}
 	var cases := [
-		{"entry": "gate", "exit": "north", "power": "generator", "labs": "corridor"},
-		{"entry": "west", "exit": "west", "power": "pump", "labs": "west"},
-		{"entry": "west", "exit": "east", "power": "west", "labs": "east"},
+		{"entry": "gate", "exit": "north", "power": "generator", "labs": "corridor", "villa": "hall"},
+		{"entry": "west", "exit": "west", "power": "pump", "labs": "west", "villa": "west"},
+		{"entry": "west", "exit": "east", "power": "west", "labs": "east", "villa": "east"},
 		{"entry": "gate", "exit": "east", "power": "pump", "labs": "west"},
 		{"entry": "west", "exit": "north", "power": "west", "labs": "east"},
 		{"entry": "gate", "exit": "west", "power": "generator", "labs": "corridor"}
@@ -81,6 +81,11 @@ func _run() -> void:
 		var to_power := _length(map.path_between(p.atrium, power_at))
 		var through := _length(map.path_between(p.labs_south, p.cross))
 		var across := _length(map.path_between(Vector3(0, HiveMap.UNDER, -534.0), Vector3(0, HiveMap.UNDER, -543.0)))
+		var villa := str(case.get("villa", "hall"))
+		var to_dining := _length(map.path_between(Vector3(0, 0, 16.0), p.dining))
+		print("  villa %s: hall > dining %5.1f" % [villa, to_dining])
+		if to_dining <= 0.0 or (villa != "hall" and to_dining < 25.0) or (villa == "hall" and to_dining > 15.0):
+			faults.append("%s: the villa's way is not what it should be (%s, %.1f m)" % [name, villa, to_dining])
 		print("%-28s into admin %5.1f  canteen>atrium %5.1f  canteen>plant %5.1f  atrium>power %5.1f  labs %5.1f  across %5.1f" % [name, into, to_atrium, to_maint, to_power, through, across])
 		if name == "gate,north,generator,corridor":
 			plain = {"into": into, "atrium": to_atrium, "maint": to_maint, "labs": through}

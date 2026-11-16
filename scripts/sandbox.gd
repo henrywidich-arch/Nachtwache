@@ -419,6 +419,8 @@ func visit(def: String) -> void:
 ## looks, and what the test room says there.
 const OLD_VISIT := "altweg:"
 const OLD_FORKS := [
+	["villa", "west", "VILLA  ·  UMWEG WESTFLÜGEL", Vector3(0.0, 0.0, 17.0), 0.0, "Die Tür von der Halle zum Speisesaal ist verbarrikadiert. Hinein geht es über Salon und Bibliothek."],
+	["villa", "east", "VILLA  ·  UMWEG OSTFLÜGEL", Vector3(0.0, 0.0, 17.0), 0.0, "Die Tür von der Halle zum Speisesaal ist verbarrikadiert. Hinein geht es über die Gemäldegalerie und die Küche."],
 	["entry", "west", "TERMINAL  ·  VERSORGUNGSGANG WEST", Vector3(-30.0, -9.6, -339.0), PI / 2, "Das große Tor zur Kontrolle klemmt. Der Weg in die Verwaltung führt durch die Luke links und den langen Versorgungsgang nach Norden ins Großraumbüro."],
 	["exit", "west", "KANTINE  ·  UMWEG ÜBER LAGER", Vector3(-19.0, -9.6, -418.0), PI / 2, "Nach der Abriegelung klemmt das Nordtor. Weiter geht es durchs Lager, den Versorgungsgang und die Krankenstation in den Zentralraum."],
 	["exit", "east", "KANTINE  ·  KÜCHE ZUR TECHNIK", Vector3(19.0, -9.6, -411.0), -PI / 2, "Nach der Abriegelung klemmt das Nordtor. Der Technikgang hinter der Küche führt direkt in die Technik – der kurze Weg."],

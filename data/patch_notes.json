@@ -10,7 +10,8 @@
           "Kantine: Nach der Abriegelung klemmt manchmal das Nordtor. Dann geht es entweder durchs Lager, einen Versorgungsgang und die Krankenstation in den Zentralraum (der lange Weg) oder durch die Küche und einen Technikgang direkt in den Generatorraum (die Abkürzung).",
           "Notstrom für die Schleuse: Der Schalter steht mal im Generatorraum, mal im Pumpenraum und mal in einem neuen Notstromverteiler hinter der Krankenstation. Die tote Schalttafel ist dann rot markiert.",
           "Laborgang: Manchmal ist er auf halber Strecke eingestürzt. Der Umweg führt entweder durch Labor B und die Quarantäne oder durchs Kryolager und einen langen Kühlgang an die Ostseite der Kreuzung.",
-          "Lastenaufzüge: Die Zwischen-Areale beginnen und enden je nach Nacht an anderen Aufzügen (T-1 oder T-2 im Terminal, V-1 oder V-2 in der Verwaltung).",
+          "Villa: Manchmal haben die Wachen die Tür von der Halle zum Speisesaal verbarrikadiert. Dann geht es über Salon und Bibliothek oder über die Gemäldegalerie und die Küche zum Spiegel.",
+          "Lastenaufzüge: Die Zwischen-Areale beginnen und enden je nach Nacht an anderen Aufzügen (T-1 oder T-2 im Terminal, V-1 oder V-2 in der Verwaltung). Drei neue Aufzüge kommen dazu: K-3 im Lager der Kantine, M-1 in der Krankenstation und G-1 im Generatorraum.",
           "Zusammen mit den Varianten aus 0.89 (Sperr-Pult, eingestürzter Ring-Gang, Kantinentor, Leitstand) gibt es weit über tausend verschiedene Abläufe. Alles ergibt sich aus dem Seed der Nacht, im Koop sehen alle denselben Weg.",
           "Zielanzeige und Marker sagen jeweils, welcher Weg heute offen ist. Waffenverstecke stehen nie in einem Raum, durch den der Weg der Nacht führt.",
           "Testraum (F1 > WELT): Unter „MISSION 2 · FESTE WEGE, VARIANTEN“ lässt sich jede neue Variante direkt besuchen."
