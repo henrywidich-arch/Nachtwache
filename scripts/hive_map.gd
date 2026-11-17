@@ -121,6 +121,12 @@ func _ready() -> void:
 	# (With the simulation hall the facility's floor reaches east over it: one grid with the
 	# terminal. Its footbridge is a floor of its own.)
 	var facility := Rect2(-60, -644, 132, 340)
+	# (v0.94) A chain of areas walked into from the terminal lies beside the facility, on its
+	# floor (HiveLayout.DOORS): the floor reaches over it.
+	for piece: Dictionary in night.get("pieces", []):
+		if HiveLayout.walked_chains(night).has(int(piece.get("chain", -1))) and (piece.heights as Array).has(snappedf(UNDER, 0.01)):
+			for part: Rect2 in piece.parts:
+				facility = facility.merge(part.grow(3.0))
 	deep = _floor("facility", "ANLAGE", UNDER, facility.merge(TokyoHall.plan_of(TOKYO_AT)) if hall else facility)
 	deck = _floor("deck", "GALERIE", DECK, Rect2(-60, -644, 132, 340))
 	tokyo_deck = _floor("tokyo_deck", "BRÜCKE", UNDER + TokyoHall.TK_DECK, TokyoHall.deck_plan(TOKYO_AT)) if hall else -1
@@ -144,6 +150,7 @@ func _ready() -> void:
 	var laid := Time.get_ticks_msec()
 	_lay_seam_lifts()
 	HiveAreale.lay(self)
+	_lay_walk_ins()
 	# The end of every night: the last corridor, the reactor hall, the roof (BossArena).
 	boss_arena = BossArena.build(self, boss_level, boss_roof_level)
 	# The secret jungle, far off in the south-west (JungleLevel).
@@ -2876,7 +2883,9 @@ func _lay_admin() -> void:
 	# (v0.94) On some nights the big gate is wedged and the way in is the service passage off
 	# the terminal's west wall (old_route "entry", see _lay_service_west).
 	var entry := str(old_route.get("entry", "gate"))
-	if entry == "west":
+	# (v0.94) Where the west gate leads straight into a chain of areas, the big gate stays
+	# shut: that way is the night's (see _lay_walk_ins).
+	if entry == "west" or uses_walk("terminal_w"):
 		_door("terminal", "checkpoint", 0.0, 6.0, {"kind": "script", "height": 3.6, "name": "gate_admin_wedged"})
 	else:
 		_door("terminal", "checkpoint", 0.0, 6.0, {"kind": "gate", "area": "admin", "height": 3.6, "name": "gate_admin"})
@@ -2993,7 +3002,7 @@ func _lay_admin() -> void:
 	_floor_arrow(Vector3(-20.0, UNDER, -365.2), PI / 2, blue)
 	_floor_arrow(Vector3(20.0, UNDER, -365.2), -PI / 2, red)
 	# (Where a freight lift of the night stands instead, see _lay_seam_lifts.)
-	if not uses_lift("admin_w"):
+	if not uses_lift("admin_w") and not uses_walk("ring_w"):
 		_sealed_door("ring_s", WEST, -365.0)
 	if not uses_lift("admin_o"):
 		_sealed_door("ring_s", EAST, -365.0)
@@ -3202,6 +3211,40 @@ const LANDING_PADS := {"south": Vector3(0, 0, 68), "west": Vector3(-40, 0, 21), 
 var old_facings: Dictionary = {}
 ## The rooms of the administration (the stage "admin" ends in one of them).
 const ADMIN_INNER := ["ring_s", "office", "meeting", "copy", "security", "server", "archive", "staff", "checkpoint"]
+
+## (v0.94) The gates of the old map that lead straight into a chain of areas, on a night
+## that has one (HiveLayout.DOORS): the doorway from the old room into the passage at the
+## chain's head. It is a gate of the area that the terminal's control opens ("admin").
+func _lay_walk_ins() -> void:
+	var chains: Array = night.get("chains", [])
+	for index in HiveLayout.walked_chains(night):
+		var chain: Dictionary = chains[index]
+		var gate: Dictionary = HiveLayout.DOORS[str(chain.out)]
+		var head := str(chain.first)
+		var inside := "%s_gang" % head
+		if not room_of.has(inside) or not room_of.has(str(gate.room)):
+			push_error("HiveMap: no room for the walk-in gate %s" % str(chain.out))
+			continue
+		var mouth: Vector2 = gate.mouth
+		var along := mouth.y if int(gate.side) in [WEST, EAST] else mouth.x
+		_begin_zone(str(room_of[str(gate.room)].zone))
+		# (Opened when the chain's stage begins: HiveAreaRun.enter.)
+		_door(str(gate.room), inside, along, 3.0, {"kind": "script", "height": 3.4, "name": "walk_%s" % str(chain.out)})
+		_chunk("Kit", false)
+		# Over the gate, on the old room's side, the facility's own plate: what lies behind it.
+		var tall := float(room_of[str(gate.room)].height)
+		_sign_board(str(gate.room), int(gate.side), along, minf(3.9, tall - 0.5), [["SEKTOR  " + HiveAreaRun.sector({"chain": index}) + "  ·  " + str(gate.title), Color("ffcf8a")]], 4.4, 28)
+		_end_zone()
+		areal_points["walk_%s" % str(chain.out)] = Vector3(mouth.x - HiveCore.OUT[int(gate.toward)].x * 1.5, UNDER, mouth.y - HiveCore.OUT[int(gate.toward)].y * 1.5)
+		if str(chain.out) == "terminal_w":
+			old_spots["gate_admin"] = areal_points["walk_terminal_w"]
+
+## Whether a gate of the old map leads into a chain of areas this night (HiveLayout.DOORS).
+func uses_walk(id: String) -> bool:
+	for chain: Dictionary in night.get("chains", []):
+		if str(chain.get("out", "")) == id:
+			return true
+	return false
 
 ## The rooms of the old map that this night's forks lead the squad through or to (no weapon
 ## cache stands in them: HiveCaches.furnish).
@@ -3574,7 +3617,7 @@ func _lay_canteen() -> void:
 	# --- the store
 	_stores(Vector3(-33.0, UNDER, -414.0), 5)
 	# (v0.94: where freight lift K-3 stands this night, its door is there.)
-	if not uses_lift("cafe_w"):
+	if not uses_lift("cafe_w") and not uses_walk("store_w"):
 		_against("cafe_store", WEST, -417.0, "steel_frame_shelves_01", {"height": 2.3})
 	_shelf(Vector3(-31.0, UNDER, -409.55), PI, 9.0, 0.5, 2.2, 4, Color("4a5258"), 0.8)
 	if exit_way == "west":
@@ -3835,9 +3878,11 @@ func _lay_atrium() -> void:
 	_stencil("maint", SOUTH, 32.9, 2.4, "TECHNIK", 150, Color(0.78, 0.6, 0.2))
 	_display(_face_point(room_of["maint"], SOUTH, 27.2, 1.75, 0.0), _model_yaw(SOUTH), 2.0, "tech")
 	# The end of the passage: the house's own steel door, shut for good.
-	if _house_prop("steel_door", _face_point(room_of["maint"], EAST, -469.0, 0.0, -0.56), _model_yaw(EAST), {"far": 60.0}) == null:
-		_sealed_door("maint", EAST, -469.0)
-	_face_glow(room_of["maint"], EAST, -469.3, -468.7, 2.5, 2.56, -0.2, -0.17, Color("ff3a2a"), 3.0)
+	# (v0.94: on a night it leads into a chain of areas, it is a gate: HiveLayout.DOORS.)
+	if not uses_walk("maint_e"):
+		if _house_prop("steel_door", _face_point(room_of["maint"], EAST, -469.0, 0.0, -0.56), _model_yaw(EAST), {"far": 60.0}) == null:
+			_sealed_door("maint", EAST, -469.0)
+		_face_glow(room_of["maint"], EAST, -469.3, -468.7, 2.5, 2.56, -0.2, -0.17, Color("ff3a2a"), 3.0)
 	_stores(Vector3(33.0, UNDER, -470.8), 2)
 	_blot(Vector3(38.0, UNDER, -468.6), 1.4, 0.9, Color(0.03, 0.03, 0.025, 0.7))
 	_dress_tech()

@@ -7,7 +7,11 @@ func _initialize() -> void:
 	var first := {}
 	for s in range(1, 400):
 		var night := HiveLayout.plan(s)
-		for id in night.get("lifts", []):
+		var used: Array = (night.get("lifts", []) as Array).duplicate()
+		for chain: Dictionary in night.get("chains", []):
+			if HiveLayout.DOORS.has(str(chain.out)):
+				used.append(str(chain.out))
+		for id in used:
 			if not first.has(id):
 				first[id] = []
 			if (first[id] as Array).size() < 4:

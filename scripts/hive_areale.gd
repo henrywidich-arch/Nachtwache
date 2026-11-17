@@ -61,6 +61,10 @@ static func declare_floors(map: HiveMap) -> void:
 				for part: Rect2 in piece.parts:
 					by_chain[chain] = part if not by_chain.has(chain) else (by_chain[chain] as Rect2).merge(part)
 			for chain in by_chain:
+				# (v0.94) A chain walked into from the facility is on the facility's own floor.
+				if HiveLayout.walked_chains(map.night).has(int(chain)) and is_equal_approx(float(h), HiveMap.UNDER):
+					map.area_floors["%d|%.2f" % [int(chain), float(h)]] = map.deep
+					continue
 				shared_index += 1
 				# (Named by the sector of its chain, as the card of an area says it, and its storey.)
 				var label := "SEKTOR %s · UG %d" % [HiveAreaRun.sector({"chain": chain}), HiveAreaRun.storey(float(h))]
@@ -136,7 +140,9 @@ static func lay(map: HiveMap) -> void:
 		map._begin_zone(str(map.room_of[a].zone))
 		var door := map._door(a, b, at, AreaKit.PORT_WIDE, {"kind": "script", "name": str(link.name), "starts_open": bool(link.open), "height": AreaKit.PORT_TALL})
 		map.areal_points[str(link.name)] = spot
-		if str(link.name).ends_with("_out") and not door.is_empty() and not lift:
+		# (Nor over the far end of a passage walked into from the old map: v0.94.)
+		var passage := str(piece(map, str(link.a)).get("kind", "")) == "door"
+		if str(link.name).ends_with("_out") and not door.is_empty() and not lift and not passage:
 			_sign(map, str(link.name), door)
 		map._end_zone()
 	map._shared_dice()

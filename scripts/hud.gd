@@ -1805,6 +1805,12 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 		var visit_id := "%s%s=%s" % [Sandbox.OLD_VISIT, fork[0], fork[1]]
 		forks.append(_chip(str(fork[2]), _test_do.bind("visit", visit_id), room.visit_id == visit_id, 300))
 	_test_row(column, "MISSION 2  ·  FESTE WEGE, VARIANTEN", forks)
+	# (v0.94) The gates that lead straight into a chain of areas, without a lift.
+	var walks: Array = []
+	for gate: String in Sandbox.WALK_LABELS:
+		var visit_id := Sandbox.WALK_VISIT + gate
+		walks.append(_chip(str(Sandbox.WALK_LABELS[gate]), _test_do.bind("visit", visit_id), room.visit_id == visit_id, 300))
+	_test_row(column, "MISSION 2  ·  DURCHGÄNGE STATT AUFZUG", walks)
 	# The houses of the simulation hall, each built after a picture: stand before it.
 	var houses: Array = [_chip("RAMEN IZAKAYA", _test_do.bind("visit", Sandbox.TOKYO_IZAKAYA), room.visit_id == Sandbox.TOKYO_IZAKAYA, 230)]
 	# (v0.91) The bus and the cars (VehicleKit).

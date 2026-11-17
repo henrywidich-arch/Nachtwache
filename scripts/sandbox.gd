@@ -406,6 +406,19 @@ func visit(def: String) -> void:
 		game.visit_night = HiveLayout.with_tokyo(HiveLayout.classic(), true)
 		# (v0.91) The hall's job: the rocket launcher only for its own visit.
 		game.visit_night["tokyo_job"] = TokyoTasks.CONVOY if def == TOKYO_CONVOY else TokyoTasks.STABLE
+	elif def.begins_with(WALK_VISIT):
+		# (v0.94) A night whose chain of areas is walked into through that gate (the first seed
+		# that has it): the squad stands before the gate, in the old room.
+		var gate := def.trim_prefix(WALK_VISIT)
+		var found := false
+		for seed_value in range(1, 400):
+			var night := HiveLayout.plan(seed_value)
+			for chain: Dictionary in night.get("chains", []):
+				if str(chain.out) == gate:
+					game.visit_night = night
+					found = true
+			if found:
+				break
 	elif def.begins_with(OLD_VISIT):
 		# (v0.94) A fork of the old route: the classic night with it (HiveLayout.old_visit).
 		var pick := def.trim_prefix(OLD_VISIT).split("=")
@@ -418,6 +431,10 @@ func visit(def: String) -> void:
 ## "altweg:<fork>=<value>": the label of its button, where one stands and which way one
 ## looks, and what the test room says there.
 const OLD_VISIT := "altweg:"
+## (v0.94) The gates of the old map that lead straight into a chain of areas, as visits
+## "durchgang:<id>" (HiveLayout.DOORS): their buttons' labels.
+const WALK_VISIT := "durchgang:"
+const WALK_LABELS := {"terminal_w": "TERMINAL  ·  WESTTOR", "ring_w": "VERWALTUNG  ·  WESTFLÜGEL", "store_w": "KANTINE  ·  LAGERGANG", "maint_e": "TECHNIK  ·  OSTSTOLLEN"}
 const OLD_FORKS := [
 	["landing", "west", "PARK  ·  LANDUNG WESTRASEN", Vector3(-33.5, 0.0, 21.0), -PI / 2, "Der Hubschrauber setzt diesmal auf dem Rasen westlich der Villa ab. Der Weg zur Haustür ist kürzer, die Abwurfzone liegt neben dem Landeplatz."],
 	["landing", "east", "PARK  ·  LANDUNG OSTRASEN", Vector3(33.5, 0.0, 18.0), PI / 2, "Der Hubschrauber setzt diesmal auf dem Rasen östlich der Villa ab. Der Weg zur Haustür ist kürzer, die Abwurfzone liegt neben dem Landeplatz."],
@@ -497,6 +514,11 @@ func visit_spot(def: String) -> Array:
 	if def == TOKYO_CONVOY and is_instance_valid(map.tokyo):
 		# (Behind and beside the launcher, looking at it.)
 		return [map.tokyo.origin + Vector3(61.0, 0.05, 31.0), atan2(-5.0, 7.0)]
+	if def.begins_with(WALK_VISIT) and map.points.has("walk_" + def.trim_prefix(WALK_VISIT)):
+		var gate: Dictionary = HiveLayout.DOORS.get(def.trim_prefix(WALK_VISIT), {})
+		var out: Vector2 = HiveCore.OUT[int(gate.get("toward", HiveCore.WEST))]
+		var at: Vector3 = map.points["walk_" + def.trim_prefix(WALK_VISIT)] - Vector3(out.x, 0, out.y) * 4.0
+		return [at, atan2(-out.x, -out.y)]
 	if def.begins_with(OLD_VISIT) and not old_fork(def).is_empty():
 		return [old_fork(def)[3], float(old_fork(def)[4])]
 	if def == BOSS_VISIT and map.points.has("boss_vorraum"):
@@ -568,6 +590,9 @@ func _place_visit() -> void:
 		convoy.setup()
 		convoy.told = true
 		game.hud.announce("TESTRAUM  ·  RAKETENWERFER", "Tokio-Halle, Auftrag Raketenwerfer: [E] am Fahrzeug schickt ihn los. Begleite ihn zur Stahltür an der Westwand, halte die Feuerstellung – dann fliegt die Rakete.", 8)
+		return
+	if visit_id.begins_with(WALK_VISIT):
+		game.hud.announce("TESTRAUM  ·  " + str(WALK_LABELS.get(visit_id.trim_prefix(WALK_VISIT), "DURCHGANG")), "Durch dieses Tor und den kurzen Gang dahinter geht es in dieser Nacht direkt ins nächste Areal, ohne Aufzug.", 8)
 		return
 	if visit_id.begins_with(OLD_VISIT):
 		var fork := old_fork(visit_id)

@@ -136,7 +136,11 @@ func setup() -> void:
 			var lift_stage := "c%d_lift" % index
 			inserted.append(lift_stage)
 			var part := str(HiveDirector.STAGES[str(chain.from)][0])
-			stages[lift_stage] = [part, "Mit dem Lastenaufzug weiter (%s)" % str(HiveLayout.LIFTS[chain.out].title).replace("  ", " "), "lift_%s_mid" % chain.out, int(HiveDirector.STAGES[str(chain.from)][3])]
+			if HiveLayout.DOORS.has(str(chain.out)):
+				# (v0.94) No lift: through the gate and the short passage behind it.
+				stages[lift_stage] = [part, "Weiter durch den Durchgang (%s)" % str(HiveLayout.DOORS[chain.out].title).capitalize(), "%s_mid" % head.id, int(HiveDirector.STAGES[str(chain.from)][3])]
+			else:
+				stages[lift_stage] = [part, "Mit dem Lastenaufzug weiter (%s)" % str(HiveLayout.LIFTS[chain.out].title).replace("  ", " "), "lift_%s_mid" % chain.out, int(HiveDirector.STAGES[str(chain.from)][3])]
 			piece_of[lift_stage] = head
 			chain_of[lift_stage] = index
 		for k in range(areas.size()):
@@ -293,6 +297,20 @@ func enter(id: String) -> void:
 		"g_lock":
 			lock_left = -1.0
 		_:
+			if id.ends_with("_lift") and HiveLayout.DOORS.has(str(map.night.chains[int(chain_of[id])].out)):
+				# (v0.94) Walked into: the gate is open (the terminal's control), the passage's
+				# far end opens now; the stage is over once the squad is in the passage.
+				var gate_id := str(map.night.chains[int(chain_of[id])].out)
+				var door_id := "walk_%s" % gate_id
+				# (The old room's area is open again: the canteen is still shut after its
+				# lockdown when the way on is its store.)
+				var old_area := str(map.room_of.get(str(HiveLayout.DOORS[gate_id].room), {}).get("area", ""))
+				if old_area != "":
+					map.unlock(old_area)
+				map.set_door(door_id, true)
+				map.set_port("%s_out" % piece.id, true)
+				game.sounds.play_at("shutter_open", map.points.get(door_id, map.points.get("%s_mid" % piece.id, Vector3.ZERO)))
+				return
 			if id.ends_with("_lift"):
 				# Into the freight lift of the old route; its twin stands at the chain's head.
 				var chain: Dictionary = map.night.chains[int(chain_of[id])]
@@ -379,6 +397,12 @@ func update(delta: float) -> void:
 	if not ride.is_empty() and _run_ride(delta):
 		return
 	if stage.ends_with("_lift"):
+		# (v0.94) A chain walked into: on into its first area once the squad is in the passage
+		# or past it.
+		if piece_of.has(stage) and str(piece_of[stage].get("kind", "")) == "door":
+			var index := int(chain_of.get(stage, -1))
+			if int(inside.get("chain", -1)) == index and not inside.is_empty():
+				director._enter(_first_area(index))
 		return
 	match stage:
 		"g_arrive":

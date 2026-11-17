@@ -73,17 +73,28 @@ static func seam_spec(seam: String, pick: Dictionary = {}) -> Dictionary:
 		"s1":
 			if bool(pick.get("swap_v", false)):
 				spec["in"] = "admin_o"
+			if bool(pick.get("walk", false)):
+				spec["out"] = "terminal_w"
+			# (The west end of the corridor is the passage's that night, not lift V-1's.)
+			if bool(pick.get("walk2", false)):
+				spec["in"] = "admin_o"
 		"s2":
 			if bool(pick.get("swap_v", false)):
 				spec["out"] = "admin_w"
+			if bool(pick.get("walk2", false)):
+				spec["out"] = "ring_w"
 		"s3":
 			if bool(pick.get("k3", false)):
 				spec["out"] = "cafe_w"
+			if bool(pick.get("walk3", false)):
+				spec["out"] = "store_w"
 			if bool(pick.get("m1", false)):
 				spec["in"] = "med"
 		"s4":
 			if bool(pick.get("g1", false)):
 				spec["out"] = "generator"
+			if bool(pick.get("walk4", false)):
+				spec["out"] = "maint_e"
 	return spec
 
 ## A night's chain after the terminal leaves by T-1 (not on a night with the crash, whose
@@ -115,13 +126,52 @@ static func lift_swap(night: Dictionary) -> Dictionary:
 static func lift_dice(seed_value: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("hive-aufzug-%d" % seed_value)
-	return {"swap_v": rng.randf() < 0.5, "t1": rng.randf() < 0.5, "k3": rng.randf() < 0.45, "m1": rng.randf() < 0.45, "g1": rng.randf() < 0.45}
+	var out := {"swap_v": rng.randf() < 0.5, "t1": rng.randf() < 0.5, "k3": rng.randf() < 0.45, "m1": rng.randf() < 0.45, "g1": rng.randf() < 0.45}
+	# (v0.94) The chain after the terminal is walked into through its west gate on some
+	# nights - not on one with the simulation hall, whose way is the terminal's other side.
+	var hall := tokyo_of(seed_value)
+	out["walk"] = rng.randf() < 0.5 and not hall
+	# (And the other seams: out of the corridor's west end, the canteen's store, the end of
+	# the plant passage - the last not on a night with the hall, which lies east.)
+	out["walk2"] = rng.randf() < 0.35
+	out["walk3"] = rng.randf() < 0.35
+	out["walk4"] = rng.randf() < 0.35 and not hall
+	return out
+
+## (v0.94) Ways into a chain of areas without a lift: a gate in a wall of a room of the old
+## map and a short passage behind it (the piece WALK_DEF) that the chain goes on from. The
+## room, the wall's side, where the doorway's middle lies on the wall (`mouth`, x and z of
+## the plan), the way the passage runs from it (`toward`) and what the HUD calls it.
+const DOORS := {
+	"terminal_w": {"room": "terminal", "side": HiveCore.WEST, "mouth": Vector2(-40.0, -340.5), "toward": HiveCore.WEST, "title": "WESTTOR"},
+	"ring_w": {"room": "ring_s", "side": HiveCore.WEST, "mouth": Vector2(-44.0, -365.0), "toward": HiveCore.WEST, "title": "WESTFLÜGEL"},
+	"store_w": {"room": "cafe_store", "side": HiveCore.WEST, "mouth": Vector2(-38.0, -417.0), "toward": HiveCore.WEST, "title": "LAGERGANG"},
+	"maint_e": {"room": "maint", "side": HiveCore.EAST, "mouth": Vector2(60.0, -469.0), "toward": HiveCore.EAST, "title": "OSTSTOLLEN"}
+}
+const WALK_DEF := "durchgang"
+const WALK_LONG := 18.0
+const WALK_WIDE := 4.4
+## What a chain that lies beside the facility keeps clear of: the facility with its
+## freight lifts' cabins, and the station far south of it.
+const OLD_MAP := [Rect2(-48.6, -646.0, 113.0, 344.0), Rect2(-66.0, -76.0, 132.0, 52.0)]
+
+static func walks_in(night: Dictionary) -> bool:
+	return not walked_chains(night).is_empty()
+
+## The chains of a night that are walked into (their indices).
+static func walked_chains(night: Dictionary) -> Array:
+	var out: Array = []
+	var chains: Array = night.get("chains", [])
+	for index in range(chains.size()):
+		if DOORS.has(str((chains[index] as Dictionary).get("out", ""))):
+			out.append(index)
+	return out
 
 ## The mark a night's key gets for the lifts it uses other than the old ones (so that a map
 ## built with the old ones is built anew).
 static func lift_mark(pick: Dictionary) -> String:
 	var mark := ""
-	for key in ["swap_v", "k3", "m1", "g1"]:
+	for key in ["swap_v", "k3", "m1", "g1", "walk", "walk2", "walk3", "walk4"]:
 		if bool(pick.get(key, false)):
 			mark += "~" + str(key)
 	return mark
@@ -200,7 +250,8 @@ const SCRIPTS := {
 	"ankunft": "res://scripts/areale/ankunft.gd",
 	"absturz": "res://scripts/areale/absturz.gd",
 	"schleuse_ende": "res://scripts/areale/schleuse_ende.gd",
-	"aufzug": "res://scripts/areale/aufzug.gd"
+	"aufzug": "res://scripts/areale/aufzug.gd",
+	"durchgang": "res://scripts/areale/durchgang.gd"
 }
 
 static var infos: Dictionary = {}
@@ -326,6 +377,10 @@ static func old_route(night: Dictionary) -> Dictionary:
 	# (v0.94) The forks further on: the wedged gate on not quite half the nights, the rest a
 	# third each.
 	out.entry = "west" if rng.randf() < 0.42 else "gate"
+	# (Where the terminal's west gate leads into a chain of areas, its west wall is that
+	# gate's: the service passage is not there that night.)
+	if walks_in(night):
+		out.entry = "gate"
 	out.exit = OLD_EXITS[rng.randi_range(0, OLD_EXITS.size() - 1)]
 	out.power = OLD_POWERS[rng.randi_range(0, OLD_POWERS.size() - 1)]
 	out.labs = OLD_LABS[rng.randi_range(0, OLD_LABS.size() - 1)]
@@ -399,7 +454,7 @@ static func plan(seed_value: int, must: String = "", length: String = "") -> Dic
 		length = ""
 	var night: Dictionary
 	if must == ROOM_TOKYO:
-		night = with_tokyo(_plan(seed_value, "", length), true)
+		night = with_tokyo(_plan(seed_value, "", length, true), true)
 	else:
 		if not pool().has(must):
 			must = ""
@@ -432,7 +487,7 @@ static func with_jungle(night: Dictionary, on: bool) -> Dictionary:
 	return out
 
 ## On a night with a crash the first chain begins in the tunnel.
-static func _plan(seed_value: int, must: String = "", length: String = "") -> Dictionary:
+static func _plan(seed_value: int, must: String = "", length: String = "", hall: bool = false) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("hive-areale-%d" % seed_value)
 	var crash := rng.randf() < 0.5
@@ -441,21 +496,31 @@ static func _plan(seed_value: int, must: String = "", length: String = "") -> Di
 	var count := mini(_weighted(rng, LENGTHS[length].counts if LENGTHS.has(length) else AREA_COUNTS), order.size())
 	var per := seams_for(rng, crash, count)
 	var pick := lift_dice(seed_value)
-	var mark := lift_mark(pick)
-	for attempt in range(ATTEMPTS):
-		var night := _night(rng, seed_value, crash, per, order, false, must, pick)
-		if not night.is_empty():
-			night.tries = attempt + 1
-			night.key = str(night.key).replace("s%d" % seed_value, "s%d%s" % [seed_value, mark])
-			return night
-	# What can always be laid: corridors as straight as they can be.
-	for attempt in range(ATTEMPTS):
-		var night := _night(rng, seed_value, crash, per, order, true, must, pick)
-		if not night.is_empty():
-			night.key = str(night.key).replace("s%d" % seed_value, "s%d%s" % [seed_value, mark])
-		if not night.is_empty():
-			night.tries = ATTEMPTS + attempt + 1
-			return night
+	if hall:
+		pick.walk = false
+		pick.walk4 = false
+	# (A chain walked into that finds no room beside the facility is ridden into after all.)
+	var picks: Array = [pick]
+	if bool(pick.get("walk", false)) or bool(pick.get("walk2", false)) or bool(pick.get("walk3", false)) or bool(pick.get("walk4", false)):
+		var riding := pick.duplicate()
+		for key in ["walk", "walk2", "walk3", "walk4"]:
+			riding[key] = false
+		picks.append(riding)
+	for chosen: Dictionary in picks:
+		var mark := lift_mark(chosen)
+		for attempt in range(ATTEMPTS):
+			var night := _night(rng, seed_value, crash, per, order, false, must, chosen)
+			if not night.is_empty():
+				night.tries = attempt + 1
+				night.key = str(night.key).replace("s%d" % seed_value, "s%d%s" % [seed_value, mark])
+				return night
+		# What can always be laid: corridors as straight as they can be.
+		for attempt in range(ATTEMPTS):
+			var night := _night(rng, seed_value, crash, per, order, true, must, chosen)
+			if not night.is_empty():
+				night.key = str(night.key).replace("s%d" % seed_value, "s%d%s" % [seed_value, mark])
+				night.tries = ATTEMPTS + attempt + 1
+				return night
 	# (Never seen: the night without areas but the crash's.)
 	var least := {"s0": 1} if crash else {}
 	var bare := _night(rng, seed_value, crash, least, order, false)
@@ -528,6 +593,17 @@ static func _night(rng: RandomNumberGenerator, seed_value: int, crash: bool, per
 			want.must = must
 		if seam == "s0":
 			want.start_def = "absturz"
+		elif DOORS.has(str(spec.out)):
+			# (v0.94) A short passage straight out of the old room's wall (DOORS): the chain
+			# lies right beside the facility then, on its floor, and keeps clear of it.
+			var gate: Dictionary = DOORS[spec.out]
+			want.start_def = WALK_DEF
+			want.start_port = {"side": int(gate.toward), "at": WALK_WIDE * 0.5, "y": 0.0, "room": "gang", "role": "out"}
+			want.start_in = {"side": opposite(int(gate.toward)), "at": WALK_WIDE * 0.5, "y": 0.0, "room": "gang", "role": "in"}
+			var mouth: Vector2 = gate.mouth
+			want.start_at = Vector3(mouth.x + HiveCore.OUT[int(gate.toward)].x * WALK_LONG, BASE, mouth.y + HiveCore.OUT[int(gate.toward)].y * WALK_LONG)
+			want.west = -INF
+			want.keep_off = OLD_MAP
 		else:
 			want.start_def = LIFT_DEF
 			want.start_port = {"side": int(LIFTS[spec.out].door), "at": CABIN * 0.5, "y": 0.0, "room": "kabine", "role": "out"}
@@ -543,7 +619,9 @@ static func _night(rng: RandomNumberGenerator, seed_value: int, crash: bool, per
 		if made.is_empty():
 			return {}
 		# (Which lift each twin stands for: its lettering is that one's.)
-		if str(spec.out) != "":
+		if DOORS.has(str(spec.out)):
+			made.pieces[0].door = str(spec.out)
+		elif str(spec.out) != "":
 			made.pieces[0].lift = str(spec.out)
 		if str(spec.in) != "decon":
 			made.pieces[made.pieces.size() - 1].lift = str(spec.in)
@@ -619,6 +697,10 @@ static func _shuffle(rng: RandomNumberGenerator, list: Array) -> void:
 
 # ---------------------------------------------------------------- laying a chain out
 
+## (The west limit and the rectangles of the old map a chain being laid keeps to: see _chain.)
+static var _west := WEST
+static var _keep_off: Array = []
+
 ## One try at a chain: its head (the crash, an arrival or the twin of a lift) with its way
 ## out on `start_at`, `count` areas of `order`, each joined to the last by a transition,
 ## and its end (the lock or the twin of a lift whose door is on `end_side`). `placed`: the
@@ -635,8 +717,11 @@ static func _chain(rng: RandomNumberGenerator, want: Dictionary, placed: Array, 
 	var h_port: Dictionary = want.get("start_port", _ports(h_info, "out")[0])
 	var h_xz := _port_xz(h_info, h_port)
 	var h_origin := start - Vector3(h_xz.x, float(h_port.y), h_xz.y)
-	var head := _piece(all.size(), head_def, h_info, h_origin, {}, h_port)
+	var head := _piece(all.size(), head_def, h_info, h_origin, want.get("start_in", {}), h_port)
 	head.chain = int(want.chain)
+	# (v0.94) A chain beside the facility: no west limit, but the old map kept clear of.
+	_west = float(want.get("west", WEST))
+	_keep_off = want.get("keep_off", [])
 	pieces.append(head)
 	all.append(head)
 	var order: Array = (want.order as Array).duplicate()
@@ -776,7 +861,10 @@ static func _join(rng: RandomNumberGenerator, pieces: Array, cursor: Dictionary,
 		else:
 			return {}
 	var lengths: Array = t_info.get("lengths", [10.0, 24.0])
-	var l1 := rng.randf_range(float(lengths[0]), float(lengths[1]))
+	# (v0.94) Out of the passage beside the facility the first stretch may run further, so that
+	# an area of any size finds room clear of the facility.
+	var stretch := 2.6 if not _keep_off.is_empty() and str(cursor.kind) == "door" else 1.0
+	var l1 := rng.randf_range(float(lengths[0]), float(lengths[1]) * stretch)
 	var l2 := rng.randf_range(float(lengths[0]), float(lengths[1]))
 	if bend:
 		l1 = maxf(l1, float(t_info.width) + 8.0)
@@ -802,7 +890,10 @@ static func _join(rng: RandomNumberGenerator, pieces: Array, cursor: Dictionary,
 	piece.event = choose_event(rng, next_info)
 	# Does it fit: not on anything that is there, and nothing of it too far west.
 	for part: Rect2 in (transition.parts as Array) + (piece.parts as Array):
-		if part.position.x < WEST:
+		if part.position.x < _west:
+			return {}
+		# (v0.94) Clear of the old map, for a chain that lies beside it.
+		if _clashes(part, _keep_off, APART):
 			return {}
 	for part: Rect2 in transition.parts:
 		for other: Dictionary in pieces:
@@ -1056,9 +1147,13 @@ static func faults(night: Dictionary) -> Array[String]:
 			out.append("link to a piece that is not there: %s" % str(link.name))
 	for i in range(pieces.size()):
 		var first: Dictionary = pieces[i]
+		# (A chain walked into lies beside the facility: west of it, never on it.)
+		var beside := walked_chains(night).has(int(first.get("chain", 0)))
 		for part: Rect2 in first.parts:
-			if part.position.x < WEST:
+			if part.position.x < WEST and not beside:
 				out.append("%s lies too far west" % str(first.id))
+			if beside and str(first.kind) != "door" and _clashes(part, OLD_MAP, APART - 0.01):
+				out.append("%s lies on the old map" % str(first.id))
 		for h in first.heights:
 			if float(h) < LOWEST - 0.01 or float(h) > TOP + 0.01:
 				out.append("%s has a floor at %.1f" % [str(first.id), float(h)])
@@ -1080,7 +1175,7 @@ static func faults(night: Dictionary) -> Array[String]:
 			continue
 		var head: Dictionary = members[0]
 		var tail: Dictionary = members[members.size() - 1]
-		if not str(head.kind) in ["arrival", "lift"]:
+		if not str(head.kind) in ["arrival", "lift", "door"]:
 			out.append("chain %d does not begin with an arrival or a lift" % chain)
 		if str(tail.def) != END and str(tail.kind) != "lift":
 			out.append("chain %d does not end in the lock or a lift" % chain)
@@ -1088,7 +1183,10 @@ static func faults(night: Dictionary) -> Array[String]:
 		# an area at least.
 		if chain < chains.size():
 			var spec: Dictionary = chains[chain]
-			if str(spec.out) != "" and (str(head.def) != LIFT_DEF or int(head.out.side) != int(LIFTS[spec.out].door)):
+			if DOORS.has(str(spec.out)):
+				if str(head.def) != WALK_DEF or int(head.out.side) != int(DOORS[spec.out].toward):
+					out.append("chain %d does not begin in the passage behind %s" % [chain, str(spec.out)])
+			elif str(spec.out) != "" and (str(head.def) != LIFT_DEF or int(head.out.side) != int(LIFTS[spec.out].door)):
 				out.append("chain %d does not begin in the twin of lift %s" % [chain, str(spec.out)])
 			if str(spec.out) == "" and str(head.def) != "absturz":
 				out.append("chain %d of the crash does not begin in the tunnel" % chain)

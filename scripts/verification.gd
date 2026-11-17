@@ -6418,6 +6418,10 @@ func bot(game: Node3D) -> void:
 			wished = game.skills.wish_list(tree)[0]
 		game.skills.wishes[tree] = wished
 		print("BOT_TREE %s ranks=%d wish=%s shelf=%d from_round=%d" % [tree, game.skills.spent(tree), game.skills.wish(), game.shelf(wished) if game.skills.wish() != "" else 0, game.weapon_round(wished) if game.skills.wish() != "" else 0])
+	# (v0.94) --bot-from=terminal: the second mission taken up at that checkpoint.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--bot-from="):
+			game.hive.resume_at = arg.trim_prefix("--bot-from=")
 	game.start_run()
 	# On the map of the second mission the bot walks instead (--bot-mode=villa).
 	if game.hive.on:
@@ -11432,9 +11436,20 @@ func _areas(game: Node3D) -> void:
 					wedged_shut = false
 		if fork_map != null and str(fork_map.old_route.get(str(fork[0]), "")) == str(fork[1]) and player.global_position.distance_to(fork[3]) < 1.0 and wedged_shut:
 			forked.append(fork_id)
+	# (And the gates that lead straight into a chain of areas: a night that has each.)
+	for gate: String in Sandbox.WALK_LABELS:
+		var walk_id := Sandbox.WALK_VISIT + gate
+		game.sandbox.visit(walk_id)
+		await _idle_frames()
+		var walk_map := game.cabin as HiveMap
+		var spot: Array = game.sandbox.visit_spot(walk_id)
+		if walk_map != null and walk_map.uses_walk(gate) and not spot.is_empty() and player.global_position.distance_to(spot[0]) < 1.0 and walk_map.door_open("walk_" + gate):
+			forked.append(walk_id)
+		else:
+			print("WALK_VISIT %s: map %s uses %s spot %s at %s open %s" % [gate, str(walk_map != null), str(walk_map != null and walk_map.uses_walk(gate)), str(spot), str(player.global_position), str(walk_map != null and walk_map.door_open("walk_" + gate))])
 	game.sandbox.leave_visit()
 	await _idle_frames()
-	expect(forked.size() == Sandbox.OLD_FORKS.size() and game.cabin == game.farm and HiveLayout.old_route(HiveLayout.plan(7)) == HiveLayout.old_route(HiveLayout.plan(7)), "In the test room every fork of mission two's fixed route can be visited as a night has it, its wedged gates shut (%d of %d)" % [forked.size(), Sandbox.OLD_FORKS.size()])
+	expect(forked.size() == Sandbox.OLD_FORKS.size() + Sandbox.WALK_LABELS.size() and game.cabin == game.farm and HiveLayout.old_route(HiveLayout.plan(7)) == HiveLayout.old_route(HiveLayout.plan(7)), "In the test room every fork of mission two's fixed route can be visited as a night has it, its wedged gates shut, and every gate that leads straight into a chain of areas (%d of %d)" % [forked.size(), Sandbox.OLD_FORKS.size() + Sandbox.WALK_LABELS.size()])
 	game.return_to_menu()
 	await _idle_frames()
 	profile.mode = kept_mode
