@@ -10146,6 +10146,7 @@ func _hive_bot(game: Node3D, limit: float) -> void:
 	var next_grenade := 0.0
 	var side_goal := Vector3.INF
 	var side_wait := 0.0
+	var fight_time := 0.0
 	# (The heavy blows it took: what a defeat was lost by.)
 	var blows: Array[String] = []
 	var health_seen: float = player.health
@@ -10238,6 +10239,14 @@ func _hive_bot(game: Node3D, limit: float) -> void:
 			goal = side_goal
 		# Standing and shooting while somebody is close; otherwise on towards the goal.
 		var fighting := best != null and best_distance < 9.0
+		# (v0.94) Where they keep coming as fast as it shoots - the villa's side rooms on a night
+		# its hall door is barricaded - it stood and shot for ever: after a while of standing it
+		# walks on shooting, as a player would.
+		fight_time = fight_time + step if fighting else maxf(0.0, fight_time - step * 2.0)
+		if fight_time > 12.0:
+			fighting = false
+			if fight_time > 16.0:
+				fight_time = 0.0
 		if goal != Vector3.INF and not fighting and hive.intro_left <= 0.0:
 			repath -= step
 			if repath <= 0.0:

@@ -274,14 +274,18 @@ const OLD_VILLAS := ["hall", "west", "east"]
 ## is jammed and a lock beside it leads into laboratory A ("west") or C ("east"). Never on a
 ## night whose last chain of areas ends in the twin of the middle one: see old_route.)
 const OLD_LOCKS := ["middle", "west", "east"]
+## (Where the helicopter sets the squad down: on the drive, or on the lawn west or east of
+## the villa - HiveMap.LANDING_PADS.)
+const OLD_LANDINGS := ["south", "west", "east"]
 ## The forks of the old route in the order --hive-old= names them.
-const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs", "villa", "lock"]
+const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs", "villa", "lock", "landing"]
 const OLD_CHOICES := {
 	"desk": OLD_DESKS, "block": OLD_BLOCKS, "cafe": OLD_CAFE, "control": OLD_CONTROLS,
-	"entry": OLD_ENTRIES, "exit": OLD_EXITS, "power": OLD_POWERS, "labs": OLD_LABS, "villa": OLD_VILLAS, "lock": OLD_LOCKS
+	"entry": OLD_ENTRIES, "exit": OLD_EXITS, "power": OLD_POWERS, "labs": OLD_LABS, "villa": OLD_VILLAS, "lock": OLD_LOCKS,
+	"landing": OLD_LANDINGS
 }
 ## The route as it always was.
-const OLD_CLASSIC := {"desk": "security", "block": "", "cafe": "ring", "control": "deck", "entry": "gate", "exit": "north", "power": "generator", "labs": "corridor", "villa": "hall", "lock": "middle"}
+const OLD_CLASSIC := {"desk": "security", "block": "", "cafe": "ring", "control": "deck", "entry": "gate", "exit": "north", "power": "generator", "labs": "corridor", "villa": "hall", "lock": "middle", "landing": "south"}
 ## (For the test room: a classic night whose key begins so carries the forks it wants in its
 ## "old": see old_visit and Sandbox.OLD_VISIT.)
 const OLD_VISIT_KEY := "altweg"
@@ -331,6 +335,7 @@ static func old_route(night: Dictionary) -> Dictionary:
 	# The villa: the hall's door open on half the nights.
 	out.villa = "hall" if rng.randf() < 0.5 else ("west" if rng.randf() < 0.5 else "east")
 	out.lock = OLD_LOCKS[rng.randi_range(0, OLD_LOCKS.size() - 1)]
+	out.landing = "south" if rng.randf() < 0.4 else ("west" if rng.randf() < 0.5 else "east")
 	for chain: Dictionary in night.get("chains", []):
 		if str(chain.get("in", "")) == "decon":
 			out.lock = "middle"

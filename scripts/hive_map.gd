@@ -537,10 +537,25 @@ func _lay_grounds() -> void:
 		_tree(Vector3(spot.x, 0, spot.y), random.randf_range(13.0, 19.0), false)
 	_dress_grounds(basin)
 	# --- the supply drop beside the landing ground
-	_supply(Vector3(-13.5, 0, 70), Vector3(1, 0, 0), "ABWURFZONE")
-	for spot in [Vector3(7.5, 0, 75.5), Vector3(-7.5, 0, 75.5), Vector3(7.5, 0, 60.5), Vector3(-7.5, 0, 60.5)]:
-		_glow_ball(spot + Vector3(0, 0.08, 0), 0.09, Color("ff4a2a"), 5.0)
-		_light(spot + Vector3(0, 0.4, 0), Color("ff5030"), 0.7, 4.0, false, 0.3, 1.5, 80.0)
+	# (v0.94) The helicopter does not always come down on the drive: on some nights on the
+	# lawn west or east of the villa (old_route "landing"); the squad comes at the house from
+	# the side then, a shorter way, and the drop lies beside that pad.
+	var pad := LANDING_PADS[str(old_route.get("landing", "south"))] as Vector3
+	if pad.z < 60.0:
+		batch.cylinder(mats["gravel"], pad + Vector3(0, -0.082, 0), 8.0, 8.0, 0.1, Color(0.6, 0.58, 0.54), 24)
+		var toward := 1.0 if pad.x < 0.0 else -1.0
+		old_spots["landing"] = pad
+		old_spots["landing_out"] = pad + Vector3(toward * 6.5, 0, 0)
+		old_spots["supply_lz"] = pad + Vector3(-toward * 2.0, 0, 9.0)
+		old_facings["landing"] = -PI / 2 * toward
+		old_facings["landing_out"] = -PI / 2 * toward
+		_supply(pad + Vector3(-toward * 2.0, 0, 10.5), Vector3(0, 0, -1), "ABWURFZONE")
+	else:
+		_supply(Vector3(-13.5, 0, 70), Vector3(1, 0, 0), "ABWURFZONE")
+	for spot in [Vector3(7.5, 0, 7.5), Vector3(-7.5, 0, 7.5), Vector3(7.5, 0, -7.5), Vector3(-7.5, 0, -7.5)]:
+		var lamp: Vector3 = pad + (spot as Vector3) * (0.75 if pad.z < 60.0 else 1.0)
+		_glow_ball(lamp + Vector3(0, 0.08, 0), 0.09, Color("ff4a2a"), 5.0)
+		_light(lamp + Vector3(0, 0.4, 0), Color("ff5030"), 0.7, 4.0, false, 0.3, 1.5, 80.0)
 	_shared_dice()
 	_end_zone()
 
@@ -607,21 +622,11 @@ func _lay_villa() -> void:
 	_end_zone()
 
 ## (v0.94) The barricaded door to the dining room (old_route "villa"): furniture heaped
-## before it in the hall, and chalk on the floor that sends the squad round.
-func _villa_barricade(way: String) -> void:
+## before it in the hall. (No words on it: the heap says enough. Henry, Nov 2026.)
+func _villa_barricade(_way: String) -> void:
 	_chunk("Kit", false)
 	_barricade(Vector3(0, 0, 9.2), 0.0, 3.6)
 	_barricade(Vector3(0.2, 0, 10.4), 0.12, 2.6)
-	var chalk := Color(0.92, 0.9, 0.84)
-	# (Over the heap, not on the floor: the carpet of the hall would hide it.)
-	var sign := lettering("VERSPERRT", Vector3(0, 1.75, 9.6), 64, Color("ff5a3a"))
-	sign.outline_size = 0
-	if way == "west":
-		_floor_text("◄  ÜBER SALON UND BIBLIOTHEK", Vector3(-4.0, 0, 14.0), 36, chalk)
-		_floor_arrow(Vector3(-5.2, 0, 20.5), PI / 2, chalk)
-	else:
-		_floor_text("ÜBER GALERIE UND KÜCHE  ►", Vector3(4.0, 0, 14.0), 36, chalk)
-		_floor_arrow(Vector3(5.2, 0, 20.5), -PI / 2, chalk)
 
 ## A window of the upper storey, which nobody can enter: dark or lit glass in a frame on
 ## the outside of a wall.
@@ -1510,8 +1515,6 @@ func _cave_in(x: float, z0: float, z1: float, tall: float) -> void:
 	_placed(frame, "plate", Vector3(1.1, 0.35, -0.6), Vector3(1.2, 0.08, 0.3), Color("2a2e31"), Vector3(0, 30, 18))
 	for side in [-1.0, 1.0]:
 		_stripe(Vector3(x + side * 2.4, UNDER, z0 + 0.3), Vector3(x + side * 2.4, UNDER, z1 - 0.3), 0.22, Color("c9a227"))
-		var warn := _floor_text("EINSTURZ", Vector3(x + side * 3.2, UNDER, mid), 80, Color("c94a2a"), -PI / 2 if side < 0.0 else PI / 2)
-		warn.modulate.a = 0.9
 	_haze(Vector3(x, UNDER + 1.4, mid), Vector3(6.0, 2.8, wide), 0.05, Color(0.7, 0.68, 0.64))
 	_blot(Vector3(x - 2.0, UNDER, mid + 1.0), 1.6, 1.2, Color(0.3, 0.3, 0.28, 0.5))
 	_blot(Vector3(x + 2.1, UNDER, mid - 1.4), 1.4, 1.0, Color(0.3, 0.3, 0.28, 0.5))
@@ -1539,8 +1542,6 @@ func _cave_in_ns(z: float, x0: float, x1: float, tall: float) -> void:
 	_placed(frame, "plate", Vector3(1.1, 0.35, -0.6), Vector3(1.2, 0.08, 0.3), Color("2a2e31"), Vector3(0, 30, 18))
 	for side in [-1.0, 1.0]:
 		_stripe(frame * Vector3(side * 2.4, 0, -wide * 0.5 + 0.3), frame * Vector3(side * 2.4, 0, wide * 0.5 - 0.3), 0.22, Color("c9a227"))
-		var warn := _floor_text("EINSTURZ", frame * Vector3(side * 3.2, 0, 0), 80, Color("c94a2a"), 0.0 if side < 0.0 else PI)
-		warn.modulate.a = 0.9
 	_haze(Vector3(mid, UNDER + 1.4, z), Vector3(wide, 2.8, 6.0), 0.05, Color(0.7, 0.68, 0.64))
 	_blot(frame * Vector3(-2.0, 0, 1.0), 1.6, 1.2, Color(0.3, 0.3, 0.28, 0.5))
 	_blot(frame * Vector3(2.1, 0, -1.4), 1.4, 1.0, Color(0.3, 0.3, 0.28, 0.5))
@@ -2732,8 +2733,6 @@ func _lay_terminal() -> void:
 	if control_at in ["west", "east"]:
 		var desk_at := Vector3(-22.0, UNDER, -337.0) if control_at == "west" else Vector3(22.0, UNDER, -330.0)
 		old_spots["control"] = _pult(desk_at, Vector3(0, 0, 1), "control", "NOTSTEUERUNG  ·  TOR ANLAGE", Color("ffb347"))
-		var dead := lettering("STEUERUNG AUSGEFALLEN", Vector3(31.0, DECK + 1.9, -339.45), 30, Color("ff3a2a"))
-		dead.outline_size = 0
 	_desk(Vector3(36.5, DECK, -343.0), PI / 2, 2)
 	for row in [-326.0, -334.0]:
 		for x in [-30.0, -15.0, 15.0, 30.0]:
@@ -3011,8 +3010,8 @@ func _lay_admin() -> void:
 	elif block == "west":
 		_cave_in(-17.0, -369.0, -361.0, 4.6)
 	if cafe_way == "staff":
-		_floor_text("TOR BLOCKIERT", Vector3(0, UNDER, -367.4), 70, Color("c94a2a"))
-		_floor_text("◄  UMWEG ÜBER PERSONALRAUM", Vector3(0, UNDER, -366.2), 44, Color("c9a227"))
+		# (The jammed gate's lamp red; nothing written before it.)
+		_glow_box(Vector3(0, UNDER + 3.45, -368.75), Vector3(2.0, 0.08, 0.06), Color("ff3a2a"), 4.0)
 	# Somebody tried to hold the east wing.
 	_barricade(Vector3(30.5, UNDER, -366.3), PI / 2, 4.6)
 	_blot(Vector3(28.6, UNDER, -364.2), 1.0, 0.7)
@@ -3196,6 +3195,11 @@ const DECON_W := Rect2(-20, -501, 8, 12)
 const DECON_E := Rect2(17, -501, 6, 12)
 ## Where the laboratory corridor has caved in on a night that has it (labs "west"/"east").
 const LAB_BLOCK_Z := -538.5
+## Where the helicopter comes down (old_route "landing"): on the drive as ever, or on the
+## lawn west or east of the villa.
+const LANDING_PADS := {"south": Vector3(0, 0, 68), "west": Vector3(-40, 0, 21), "east": Vector3(40, 0, 18)}
+## Facings of the places old_spots moves (merged over `facings`).
+var old_facings: Dictionary = {}
 ## The rooms of the administration (the stage "admin" ends in one of them).
 const ADMIN_INNER := ["ring_s", "office", "meeting", "copy", "security", "server", "archive", "staff", "checkpoint"]
 
@@ -3290,11 +3294,6 @@ func _lay_service_west() -> void:
 	_part("steel", Vector3(0, UNDER + 1.4, -344.2), Vector3(7.4, 0.36, 0.36), Color("5a4a2a"), Vector3(0, 0, 9))
 	_part("steel", Vector3(-2.6, UNDER + 0.9, -343.9), Vector3(0.3, 1.8, 0.3), Color("3a3d40"), Vector3(0, 0, -14))
 	_glow_box(Vector3(0, UNDER + 3.95, -344.75), Vector3(2.0, 0.08, 0.06), Color("ff3a2a"), 4.0)
-	_floor_text("TOR VERKEILT", Vector3(0, UNDER, -341.6), 90, Color("c94a2a"))
-	_floor_text("◄  VERSORGUNGSGANG  WEST", Vector3(-7.0, UNDER, -340.2), 50, amber)
-	_stripe(Vector3(-4.0, UNDER, -339.0), Vector3(-39.6, UNDER, -339.0), 0.16, amber)
-	for x in [-12.0, -24.0, -36.0]:
-		_floor_arrow(Vector3(x, UNDER, -339.0), PI / 2, amber)
 	_sign_board("terminal", WEST, -339.0, 3.4, [["VERSORGUNGSGANG  W  ·  VERWALTUNG   ▲", amber]], 4.4, 28)
 	_face_glow(term, WEST, -340.4, -337.6, 2.95, 3.0, -0.08, -0.04, Color("ffb347"), 3.0)
 	# The passage: pipes along its wall, cable trays, crates of what was brought this way.
@@ -3317,15 +3316,8 @@ func _lay_service_west() -> void:
 ## Where the north gate of the canteen stays wedged (exit "west" or "east"): its lamp red,
 ## words on the floor, arrows to the way that opens instead.
 func _wedged_north(way: String) -> void:
-	var amber := Color("c9a227")
+	# (Only its lamp red: no words or arrows that tell the squad where to go.)
 	_glow_box(Vector3(0, UNDER + 3.45, -434.75), Vector3(2.0, 0.08, 0.06), Color("ff3a2a"), 4.0)
-	_floor_text("TOR KLEMMT", Vector3(0, UNDER, -433.2), 80, Color("c94a2a"))
-	if way == "west":
-		_floor_text("◄  WEITER ÜBER DAS LAGER", Vector3(-9.0, UNDER, -431.6), 46, amber)
-		_floor_arrow(Vector3(-20.5, UNDER, -418.0), PI / 2, amber)
-	else:
-		_floor_text("WEITER ÜBER DIE KÜCHE  ►", Vector3(9.0, UNDER, -431.6), 46, amber)
-		_floor_arrow(Vector3(20.5, UNDER, -410.0), -PI / 2, amber)
 
 ## The supply passage from the store to the sick bay (exit "west").
 func _lay_supply_west() -> void:
@@ -3401,11 +3393,6 @@ func _lay_side_lock(way: String) -> void:
 	_stencil("decon_side", WEST if way == "west" else EAST, -495.0, 2.6, "SCHLEUSE  " + ("W" if way == "west" else "O"), 120, Color(0.2, 0.5, 0.55))
 	# In the central hall: the middle lock's lamp red, the way to the other one.
 	_glow_box(Vector3(0, UNDER + 3.35, -488.75), Vector3(2.0, 0.08, 0.06), Color("ff3a2a"), 4.0)
-	_floor_text("SCHLEUSE GESPERRT", Vector3(0, UNDER, -484.6), 56, Color("c94a2a"))
-	var teal: Color = GUIDE.research
-	var arrow_x := mid.x * 0.55
-	_floor_arrow(Vector3(arrow_x, UNDER, -486.6), PI / 2 if way == "west" else -PI / 2, teal)
-	_floor_text(("◄  SCHLEUSE WEST" if way == "west" else "SCHLEUSE OST  ►"), Vector3(arrow_x, UNDER, -483.4), 44, teal)
 
 ## The laboratory corridor caved in (labs "west" or "east") and the way round, marked.
 func _lay_lab_detour(way: String) -> void:
@@ -3413,15 +3400,9 @@ func _lay_lab_detour(way: String) -> void:
 	var teal: Color = GUIDE.research
 	_cave_in_ns(LAB_BLOCK_Z, -4.0, 4.0, 5.0)
 	if way == "west":
-		_floor_text("◄  UMWEG ÜBER LABOR  B", Vector3(-0.6, UNDER, -534.2), 40, Color("c9a227"))
-		_floor_arrow(Vector3(-2.6, UNDER, -528.0), PI / 2, Color("c9a227"))
 		var lab_b: Dictionary = room_of["lab_b"]
 		_wall_sign("QUARANTÄNE  ▲", _face_point(lab_b, NORTH, -7.0, 2.75, -0.05), 20, Color("ff8a7a"))
-		_floor_arrow(Vector3(-7.0, UNDER, -535.4), 0.0, Color("ff8a7a"))
-		_floor_arrow(Vector3(-6.4, UNDER, -547.0), -PI / 2, teal)
 	else:
-		_floor_text("UMWEG ÜBER KRYOLAGER  ►", Vector3(0.6, UNDER, -534.2), 40, Color("c9a227"))
-		_floor_arrow(Vector3(2.6, UNDER, -530.0), -PI / 2, Color("c9a227"))
 		var cryo: Dictionary = room_of["cryo"]
 		_wall_sign("KÜHLGANG  ►", _face_point(cryo, EAST, -539.5, 2.75, -0.05), 20, Color("9fd8ff"), -PI / 2)
 		var gang: Dictionary = room_of["cold_gang"]
@@ -3438,9 +3419,10 @@ func _lay_lab_detour(way: String) -> void:
 
 ## A switchboard that is dead this night (its switch is elsewhere): red over it.
 func _dead_board(room_id: String, side: int, a: float) -> void:
-	var dead := lettering("AUSGEFALLEN", _face_point(room_of[room_id], side, a, 2.45, -0.56), 30, Color("ff3a2a"))
-	dead.rotation.y = _face_yaw(side) + PI
-	dead.outline_size = 0
+	# (Dark and scorched, no words on it: Henry wants nothing written at the ways.)
+	var room: Dictionary = room_of[room_id]
+	_face_box(room, side, "plain", a - 3.3, a + 3.3, 0.45, 2.15, -0.53, -0.515, Color("0a0a0a"))
+	_face_box(room, side, "plain", a - 1.2, a + 0.9, 1.4, 2.6, -0.06, -0.045, Color(0.05, 0.04, 0.035))
 
 ## (v0.89) What the squad is told to do where the lockdown is lifted, and where the gate
 ## of the facility is opened, this night (old_route).
@@ -6867,6 +6849,7 @@ func _after_build() -> void:
 	}
 	points.merge(old_spots, true)
 	facings = {"landing": 0.0, "landing_out": 0.0}
+	facings.merge(old_facings, true)
 	points.merge(areal_points, true)
 	if tokyo != null:
 		points.merge(tokyo.places, true)
