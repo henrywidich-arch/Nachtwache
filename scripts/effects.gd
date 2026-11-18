@@ -1400,17 +1400,43 @@ func drop_growths(center: Vector3, count: int, cosmetic: bool = false, spent: bo
 		ball.radius = 0.15
 		shape.shape = ball
 		orb.add_child(shape)
-		var skin := StandardMaterial3D.new()
-		skin.albedo_color = Color("3a2a26") if spent else Color("c98a86")
-		skin.roughness = 0.9 if spent else 0.35
+		# (Henry 2026-11-18) A fleshy bud like those of the plant infected (assets/models/
+		# growth_bud.glb, tools/blender_prepare_bud.py) in its own colours, its veins glowing;
+		# the plain sphere only when the model is missing.
+		var bud := _growth_bud()
+		var skin: BaseMaterial3D
+		if bud.is_empty():
+			skin = StandardMaterial3D.new()
+			skin.albedo_color = Color("c98a86")
+			skin.roughness = 0.35
+		else:
+			skin = (bud.material as BaseMaterial3D).duplicate() as BaseMaterial3D
+			# Wet flesh, not metal (the file says metallic 1: it shone like glass shards).
+			skin.metallic = 0.0
+			skin.metallic_texture = null
+			skin.roughness_texture = null
+			skin.roughness = 0.42
+			skin.cull_mode = BaseMaterial3D.CULL_BACK
+			skin.emission_texture = skin.albedo_texture
+			skin.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		skin.emission_enabled = true
 		skin.emission = Color(1.0, 0.35, 0.08) if spent else (Color(1.0, 0.28, 0.08) if heavy else Color(1.0, 0.72, 0.2))
-		if heavy and not spent:
-			skin.albedo_color = Color("b2453a")
+		if spent:
+			skin.albedo_color = Color("3a2a26")
+			skin.roughness = 0.9
+		elif heavy:
+			skin.albedo_color = Color("b2453a") if bud.is_empty() else Color(1.0, 0.55, 0.5)
 		skin.emission_energy_multiplier = 0.3
-		var body := MeshInstance3D.new()
-		body.mesh = growth_mesh
-		body.material_override = skin
+		# body: what pulses and swells (its scale is set every frame, see the growths'
+		# update); the bud in it is turned at random so that no two look alike.
+		var body := Node3D.new()
+		var look := MeshInstance3D.new()
+		look.mesh = growth_mesh if bud.is_empty() else bud.mesh
+		look.material_override = skin
+		if not bud.is_empty():
+			look.scale = Vector3.ONE * GROWTH_BUD_SIZE
+			look.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
+		body.add_child(look)
 		if heavy:
 			body.scale = Vector3.ONE * 1.45
 		orb.add_child(body)
@@ -1427,6 +1453,28 @@ func drop_growths(center: Vector3, count: int, cosmetic: bool = false, spent: bo
 			glow.light_color = Color(1.0, 0.4, 0.15)
 		growths.append({"body": orb, "material": skin, "light": glow, "fuse": randf_range(1.7, 2.4) + i * 0.22, "age": 0.0, "cosmetic": cosmetic, "spent": spent, "heavy": heavy})
 	game.sounds.play_at("squish", center)
+
+## How wide the bud of a growth is (m; the file is 1 m across, the sphere was 0.3).
+const GROWTH_BUD_SIZE := 0.34
+static var growth_bud: Dictionary = {}
+
+## The mesh and material of the growth's bud model, loaded once ({} when it is missing).
+static func _growth_bud() -> Dictionary:
+	if growth_bud.has("tried"):
+		return growth_bud.get("found", {})
+	growth_bud["tried"] = true
+	var path := "res://assets/models/growth_bud.glb"
+	if not ResourceLoader.exists(path):
+		return {}
+	var scene := (load(path) as PackedScene).instantiate()
+	var found := scene.find_children("*", "MeshInstance3D", true, false)
+	if not found.is_empty():
+		var mesh := (found[0] as MeshInstance3D).mesh
+		var material := mesh.surface_get_material(0)
+		if material is BaseMaterial3D:
+			growth_bud["found"] = {"mesh": mesh, "material": material}
+	scene.free()
+	return growth_bud.get("found", {})
 
 ## Removes the cosmetic growth closest to a blast the host reported.
 ## (`heavy`: a blast of the heavier Striker's growths, which looks like a Charger's.)
@@ -1683,7 +1731,7 @@ func _physics_process(delta: float) -> void:
 		var pulse := 0.5 + 0.5 * sin(float(growth.age) * (8.0 + urgency * 26.0))
 		if growth.spent:
 			# Burnt out: it glows down like an ember, shrinks and is gone with a hiss.
-			(growth.material as StandardMaterial3D).emission_energy_multiplier = 0.5 * (1.0 - urgency)
+			(growth.material as BaseMaterial3D).emission_energy_multiplier = 0.5 * (1.0 - urgency)
 			(growth.light as OmniLight3D).light_energy = 0.25 * (1.0 - urgency)
 			orb.get_child(1).scale = Vector3.ONE * (1.0 - urgency * 0.45)
 			if growth.fuse <= 0.0:
@@ -1693,7 +1741,7 @@ func _physics_process(delta: float) -> void:
 				dust(where, Vector3.UP)
 				game.sounds.play_at("hiss", where, -9.0, 1.5)
 			continue
-		(growth.material as StandardMaterial3D).emission_energy_multiplier = 0.15 + pulse * (0.45 + urgency * 1.5)
+		(growth.material as BaseMaterial3D).emission_energy_multiplier = 0.15 + pulse * (0.45 + urgency * 1.5)
 		(growth.light as OmniLight3D).light_energy = 0.3 + pulse * (0.6 + urgency * 1.6)
 		orb.get_child(1).scale = Vector3.ONE * (1.0 + urgency * 0.35 + pulse * 0.08) * (1.45 if growth.get("heavy", false) else 1.0)
 		if growth.cosmetic:
