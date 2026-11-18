@@ -1271,8 +1271,8 @@ static func furnish(map: HiveMap, specs: Array = SITES) -> void:
 	var kept_batch: MeshBatch = map.batch
 	var old := specs == SITES
 	for entry: Array in specs:
-		# (v0.95) The station's three stand elsewhere in the freight station (HiveStationNord).
-		var spec: Array = HiveStationNord.site(map, entry) if old else entry
+		# (v0.95) The station's three stand elsewhere in another station (HiveMap.station_site).
+		var spec: Array = map.station_site(entry) if old else entry
 		if not map.room_of.has(str(spec[1])) or not LOOKS.has(str(spec[4])):
 			continue
 		# (v0.94) Not in a room this night's old route leads through (HiveMap.fork_rooms).

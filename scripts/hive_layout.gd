@@ -331,9 +331,10 @@ const OLD_LANDINGS := ["south", "west", "east"]
 ## (v0.95, Henry: a second station where the squad comes down after the villa - the same
 ## story, but built otherwise.) "u1" the hall as it always was, "nord" the freight station
 ## (HiveStationNord): a narrow platform with a concourse behind it, the signal box at the
-## west end, Nadja's lock at the east end. Diced with dice of its own (STATION_CHANCE).
-const OLD_STATIONS := ["u1", "nord"]
-const STATION_CHANCE := 0.5
+## west end, Nadja's lock at the east end; "werk" the works station (HiveStationWerk): a
+## maintenance hall with goods wagons parked on a siding, the signal box and Nadja's lock in
+## its south wall, the depot at the west end. Diced with dice of their own, a third each.
+const OLD_STATIONS := ["u1", "nord", "werk"]
 ## The forks of the old route in the order --hive-old= names them.
 const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs", "villa", "lock", "landing", "bahnhof"]
 const OLD_CHOICES := {
@@ -396,7 +397,11 @@ static func old_route(night: Dictionary) -> Dictionary:
 	# The villa: the hall's door open on half the nights.
 	out.villa = "hall" if rng.randf() < 0.5 else ("west" if rng.randf() < 0.5 else "east")
 	out.lock = OLD_LOCKS[rng.randi_range(0, OLD_LOCKS.size() - 1)]
-	out.landing = "south" if rng.randf() < 0.4 else ("west" if rng.randf() < 0.5 else "east")
+	# (v0.95, Henry: the start at the villa is always the usual one) The helicopter always sets
+	# down on the drive. (The dice are still drawn, so that what is diced after stays a seed's.)
+	if rng.randf() >= 0.4:
+		rng.randf()
+	out.landing = "south"
 	for chain: Dictionary in night.get("chains", []):
 		if str(chain.get("in", "")) == "decon":
 			out.lock = "middle"
@@ -404,7 +409,7 @@ static func old_route(night: Dictionary) -> Dictionary:
 	# fork of a seed stays what it was.
 	var station_rng := RandomNumberGenerator.new()
 	station_rng.seed = hash("hive-bahnhof-%d" % seed_value)
-	out.bahnhof = "nord" if station_rng.randf() < STATION_CHANCE else "u1"
+	out.bahnhof = OLD_STATIONS[mini(int(station_rng.randf() * OLD_STATIONS.size()), OLD_STATIONS.size() - 1)]
 	return out
 
 static func classic() -> Dictionary:

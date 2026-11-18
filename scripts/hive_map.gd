@@ -2481,9 +2481,39 @@ func _lay_descent() -> void:
 func station_nord() -> bool:
 	return str(old_route.get("bahnhof", "u1")) == "nord"
 
+## (v0.95) The station the stairs come down to tonight: "u1" (the old hall), "nord" (the
+## freight station), "werk" (the works station, HiveStationWerk).
+func station_look() -> String:
+	return str(old_route.get("bahnhof", "u1"))
+
+## The script that builds and describes tonight's station when it is not the old hall
+## (lay, ways, points, FUSES, FUEL, TANK, site), else null.
+func station_kit() -> Script:
+	match station_look():
+		"nord":
+			return HiveStationNord
+		"werk":
+			return HiveStationWerk
+	return null
+
+## A constant of tonight's station's script (FUSES, FUEL, TANK), or `fallback` (the old hall's).
+func station_data(key: String, fallback: Array) -> Array:
+	var kit := station_kit()
+	if kit == null:
+		return fallback
+	return kit.get_script_constant_map().get(key, fallback)
+
+## (v0.95) A weapon cache of the old station (HiveCaches.SITES) as tonight's station has it:
+## the same name, in a room of its own (its script's SITES), or as it was.
+func station_site(spec: Array) -> Array:
+	var kit := station_kit()
+	if kit == null:
+		return spec
+	return kit.get_script_constant_map().get("SITES", {}).get(str(spec[0]), spec)
+
 func _lay_station() -> void:
-	if station_nord():
-		HiveStationNord.lay(self)
+	if station_kit() != null:
+		station_kit().call("lay", self)
 		return
 	_own_dice(71004)
 	_begin_zone("train_a", "sodium")
@@ -6464,11 +6494,11 @@ func _lay_entries() -> void:
 	# --- the station: up out of the track on either side of the car, out of the south wall
 	# of the platform, and into each of the rooms off it
 	# (v0.95: the freight station has ways of its own.)
-	if station_nord():
-		HiveStationNord.ways(self)
-	for x in ([] if station_nord() else [-30.0, -22.0, 10.5, 19.5, 27.5]):
+	if station_kit() != null:
+		station_kit().call("ways", self)
+	for x in ([] if station_kit() != null else [-30.0, -22.0, 10.5, 19.5, 27.5]):
 		_way_edge("platform", Vector3(float(x), UNDER, -55.0), Vector3(0, 0, 1))
-	if not station_nord():
+	if station_kit() == null:
 		_way_duct("platform", SOUTH, -26.4, {"sill": 2.6, "trunk": 4.5})
 		_way_hole("platform", SOUTH, 4.4)
 		_way_breach("platform", SOUTH, 14.2, -1.0)
@@ -6906,8 +6936,8 @@ func _after_build() -> void:
 	}
 	points.merge(old_spots, true)
 	# (v0.95) The freight station's own places (its signal box, Nadja's door, the depot ...).
-	if station_nord():
-		points.merge(HiveStationNord.points(), true)
+	if station_kit() != null:
+		points.merge(station_kit().call("points"), true)
 	facings = {"landing": 0.0, "landing_out": 0.0}
 	facings.merge(old_facings, true)
 	points.merge(areal_points, true)

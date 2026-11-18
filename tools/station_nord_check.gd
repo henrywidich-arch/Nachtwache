@@ -4,7 +4,8 @@ extends SceneTree
 ## door and her lock, the operators' way out of the depot, every fuse box, every canister and
 ## the tank, the car), checks that its caches, its console and its ways in are there, and how
 ## often the seeds give it. Headless:
-##   Godot --headless --path . -s res://tools/station_nord_check.gd
+##   Godot --headless --path . -s res://tools/station_nord_check.gd [-- --look=nord|werk]
+## (The works station, HiveStationWerk, with --look=werk.)
 
 func _initialize() -> void:
 	create_timer(600.0).timeout.connect(func() -> void:
@@ -14,30 +15,35 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var faults: Array[String] = []
+	var look := "nord"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--look="):
+			look = arg.trim_prefix("--look=")
 	var nord := 0
 	for s in range(1, 401):
-		if str(HiveLayout.old_route(HiveLayout.plan(s)).get("bahnhof", "")) == "nord":
+		if str(HiveLayout.old_route(HiveLayout.plan(s)).get("bahnhof", "")) == look:
 			nord += 1
-	print("STATION_NORD seeds with the freight station: %d / 400" % nord)
-	if nord < 120 or nord > 280:
+	print("STATION_NORD seeds with the %s station: %d / 400" % [look, nord])
+	if nord < 80 or nord > 200:
 		faults.append("share of nights with the freight station off: %d / 400" % nord)
 	if str(HiveLayout.old_route(HiveLayout.classic()).get("bahnhof", "")) != "u1":
 		faults.append("the classic night has not the old station")
 	var map := HiveMap.new()
-	map.night = HiveLayout.old_visit("bahnhof", "nord")
+	map.night = HiveLayout.old_visit("bahnhof", look)
 	root.add_child(map)
 	while not map.build_times.has("all"):
 		await process_frame
-	if not map.station_nord():
-		faults.append("map does not know it has the freight station")
+	if map.station_look() != look or map.station_kit() == null:
+		faults.append("map does not know its station")
+	var kit: Dictionary = map.station_kit().get_script_constant_map()
 	for id in map.areas:
 		map.unlock(str(id), true)
 	map.set_door("nadja", true, true)
 	map.set_door("car_a", true, true)
-	for id in ["platform", "concourse", "booth", "airlock", "workshop", "depot", "track_a", "car_a"]:
+	for id in ["platform", "concourse" if look == "nord" else "gang_c", "booth", "airlock", "workshop", "depot", "track_a", "car_a"]:
 		if not map.room_of.has(id):
 			faults.append("room missing: " + id)
-	var points := HiveStationNord.points()
+	var points: Dictionary = map.station_kit().call("points")
 	for key in points:
 		if (map.points.get(key, Vector3.INF) as Vector3).distance_to(points[key]) > 0.01:
 			faults.append("point %s not the freight station's" % key)
@@ -46,13 +52,13 @@ func _run() -> void:
 	var targets := {
 		"platform": map.points.platform, "booth": map.points.booth, "nadja_door": map.points.nadja_door, "radio": map.points.radio,
 		"supply_station": map.points.supply_station, "ops_stand": map.points.ops_stand, "car_a": map.points.car_a,
-		"tank": Vector3(float(HiveStationNord.TANK[0]), u, float(HiveStationNord.TANK[1]))
+		"tank": Vector3(float(kit.TANK[0]), u, float(kit.TANK[1]))
 	}
-	for index in range(HiveStationNord.FUSES.size()):
-		var spec: Array = HiveStationNord.FUSES[index]
+	for index in range(kit.FUSES.size()):
+		var spec: Array = kit.FUSES[index]
 		targets["fuse_%d" % index] = Vector3(float(spec[0]), u, float(spec[1]) + float(spec[2]) * 0.8)
-	for index in range(HiveStationNord.FUEL.size()):
-		var spec: Array = HiveStationNord.FUEL[index]
+	for index in range(kit.FUEL.size()):
+		var spec: Array = kit.FUEL[index]
 		targets["fuel_%d" % index] = Vector3(float(spec[0]), u, float(spec[1]))
 	for key in targets:
 		var to: Vector3 = targets[key]

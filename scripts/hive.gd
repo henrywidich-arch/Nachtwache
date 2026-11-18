@@ -158,6 +158,8 @@ const INK := {"nadja": Color("f2a9c4"), "phantom": Color("69c8ff"), "havoc": Col
 const STALE := 45.0
 ## From this far a line said in person is heard at its full level.
 const VOICE_REACH := 11.0
+## (v0.95) From this far a line said in person at a station comes over the radio instead.
+const FAR_RADIO := 13.0
 ## The rooms of the research wing that stand full of what Nadja has made.
 const LAB_ROOMS := ["lab_corridor", "lab_a", "lab_b", "lab_c", "quarantine", "cryo", "flooded"]
 ## The emergency power of the station: three fuse boxes on pillars of the platform (x, z of
@@ -874,14 +876,14 @@ func _enter(id: String) -> void:
 		"station":
 			map.unlock("station")
 			game.sounds.play_at("shutter_open", _point("lobby"))
-			# (v0.95) The freight station has words of its own (HiveStationNord).
-			# (Nadja first: she knows the place. What she has not said by the time she leaves for
-			# her lock is left out - see _nadja_leaves.)
-			var nord := map.station_nord()
-			if nord and Radio.LINES.has("m2_n_freight") and is_instance_valid(nadja):
-				face("m2_n_freight")
-			line("m2_platform_n" if nord and Radio.LINES.has("m2_platform_n") else "m2_platform")
-			talk("m2_station_n" if nord and Radio.BARKS.has("m2_station_n") else "m2_station")
+			# (v0.95) The other stations have words of their own (see _vc). Nadja first: she
+			# knows the place. (What she has not said by the time she leaves for her lock is left
+			# out - see _nadja_leaves.)
+			var arrive := "m2_n_arrive_" + map.station_look()
+			if Radio.LINES.has(arrive) and is_instance_valid(nadja):
+				face(arrive)
+			line(_vc("m2_platform"))
+			talk(_vc("m2_station"))
 			var middle := _point("platform")
 			_post(["mauler", "mauler", "striker", "mauler", "mauler", "ripper", "mauler", "charger"], [middle + Vector3(-14, 0, -5), middle + Vector3(12, 0, -6), middle + Vector3(-6, 0, -8), middle + Vector3(18, 0, -3), middle + Vector3(-24, 0, -2), middle + Vector3(27, 0, -7), middle + Vector3(3, 0, -3), middle + Vector3(-30, 0, -8)], true)
 		"nadja":
@@ -913,11 +915,11 @@ func _enter(id: String) -> void:
 			if done.has("power_said"):
 				_part(false)
 			game.sounds.play_sound("wave")
-			_command(str(POWER_LINES.get(station_kind(), "m2_power")))
+			_command(_vc(str(POWER_LINES.get(station_kind(), "m2_power"))))
 		"board":
 			map.set_door("car_a", true)
 			game.sounds.play_at("shutter_open", _point("car_a"))
-			_command("m2_board")
+			_command(_vc("m2_board"))
 			# (Whoever stays has gone to his post by the time the doors open.)
 			_part(false)
 			_goodbye()
@@ -1156,7 +1158,7 @@ func _update(delta: float) -> void:
 								if caller != "":
 									talk("m2_fuse_out", caller)
 			if progress > 0.45 and kind != "ready" and _once("hold_squad"):
-				_command("m2_depot")
+				_command(_vc("m2_depot"))
 				_post(["mauler", "striker", "ripper", "ripper", "charger"], [_point("depot") + Vector3(-2, 0, -2), _point("depot") + Vector3(2, 0, 0), _point("depot") + Vector3(-1, 0, 3), _point("depot") + Vector3(3, 0, 2), _point("depot") + Vector3(0, 0, -4)], false)
 			# (The train only leaves with fuel in it - or with its fuses on.)
 			if progress >= 1.0 and not short and not unfused:
@@ -1404,9 +1406,9 @@ func _watch_nadja(delta: float) -> void:
 ## At the station Nadja runs for a door that only opens for her.
 func _nadja_leaves() -> void:
 	# What the squad still had to say about the way here is not said any more.
-	lines = lines.filter(func(entry: Dictionary) -> bool: return str(entry.kind) != "squad" and str(entry.get("cue", "")) != "m2_n_freight")
+	lines = lines.filter(func(entry: Dictionary) -> bool: return str(entry.kind) != "squad" and not str(entry.get("cue", "")).begins_with("m2_n_arrive_"))
 	# (v0.94: said as she goes, before whatever else still waits.)
-	lines.push_front({"kind": "person", "cue": "m2_n_wait"})
+	lines.push_front({"kind": "person", "cue": _vc("m2_n_wait")})
 	map.set_door("nadja", true)
 	game.sounds.play_at("shutter_open", _point("nadja_door"))
 	nadja.order = "hold"
@@ -1431,12 +1433,12 @@ func _run_nadja_leaving() -> void:
 	if nadja.global_position.distance_to(inside) < 1.4 and _once("nadja_inside"):
 		map.set_door("nadja", false)
 		game.sounds.play_at("shutter_close", _point("nadja_door"))
-		face("m2_n_sorry")
+		face(_vc("m2_n_sorry"))
 		beat("nadja_walks")
 		# (One of the squad has the word for it, not all of them.)
 		var stung := _squad_look()
 		if stung != "":
-			talk("m2_betrayed", stung)
+			talk(_vc("m2_betrayed"), stung)
 		beat("deal")
 		# The shutter was loud: they come at once, and the squad has its goal at once.
 		game.sounds.play_sound("wave")
@@ -1471,6 +1473,10 @@ func _deal() -> void:
 		puppets.append({"node": body, "goal": stand + Vector3(0, 0, (index - 1) * 2.0), "look": looks[index], "leaving": false, "left": 0.0, "work": false})
 	# (v0.94: they come out fighting, and the talk is cut to what tells the story - one of the
 	# squad has a word for them, one for Coleman.)
+	# (v0.95, Henry: the other stations are told quickly, in words of their own.)
+	if _fast_station():
+		_deal_fast()
+		return
 	var wary := _squad_look()
 	if wary != "":
 		talk("m2_operators", wary)
@@ -1507,6 +1513,39 @@ func _deal() -> void:
 		if str(part[0]) == "line":
 			line(str(part[1]))
 	beat("part")
+
+## (v0.95) The deal at the freight station and the works station: no truce, no talk of who
+## stays - the operators have no time. Phantom: she is a traitor, they have to stop her;
+## what is the matter with the train; Havoc: they split up; Ghost clears the channel, and
+## Coleman is back for a moment: the channel was hacked. Who goes on is settled all the same
+## (_part).
+func _deal_fast() -> void:
+	until("ops_there", 3.0)
+	face(_vc("m2_traitor"))
+	var kind := station_kind()
+	if kind != "both":
+		face(_vc(str(TRAIN_NEWS[kind][0])))
+	face(_vc("m2_split"))
+	face(_vc("m2_radio"))
+	beat("ghost_radio")
+	until("ops_there", 2.0)
+	beat("radio_clear")
+	line(_vc("m2_hacked"))
+	beat("power")
+	beat("part")
+
+## (v0.95) A cue of the old station's story as tonight's station says it: with the station's
+## own ending ("m2_platform" -> "m2_platform_nord") where that is written, else as it was.
+func _vc(cue: String) -> String:
+	var look := map.station_look() if map != null else "u1"
+	if look == "u1":
+		return cue
+	var own := cue + "_" + look
+	return own if Radio.LINES.has(own) or Radio.BARKS.has(own) else cue
+
+## Whether tonight's station is told quickly (it has Coleman's word of the hacked channel).
+func _fast_station() -> bool:
+	return map != null and map.station_look() != "u1" and Radio.LINES.has("m2_hacked_" + map.station_look())
 
 ## The operators at the station walk to where they are wanted, stand there turned to the
 ## survivor, and are gone once they have left the way they came.
@@ -2001,13 +2040,13 @@ func _hold_text() -> String:
 ## (v0.95) The fuses, the canisters and the tank of tonight's station: the old hall's, or the
 ## freight station's (HiveStationNord) - as many of each, elsewhere.
 func fuse_specs() -> Array:
-	return HiveStationNord.FUSES if map != null and map.station_nord() else FUSES
+	return map.station_data("FUSES", FUSES) if map != null else FUSES
 
 func fuel_specs() -> Array:
-	return HiveStationNord.FUEL if map != null and map.station_nord() else FUEL
+	return map.station_data("FUEL", FUEL) if map != null else FUEL
 
 func tank_spec() -> Array:
-	return HiveStationNord.TANK if map != null and map.station_nord() else TANK
+	return map.station_data("TANK", TANK) if map != null else TANK
 
 func fuse_at(index: int) -> Vector3:
 	var spec: Array = fuse_specs()[index]
@@ -3013,6 +3052,14 @@ func _voice(said: Dictionary, body: Node3D, from: Vector3 = Vector3.INF) -> floa
 	var length := 0.0
 	var path := str(said.sound)
 	talker = body
+	# (v0.95, Henry) At the stations a speaker who stands far off is not heard fainter but over
+	# the radio (Sound.radio_at): the story is not lost because one stood at the other end.
+	var spot: Vector3 = body.global_position if is_instance_valid(body) else (from if from != Vector3.INF else game.player.global_position)
+	if path != "" and not game.sounds.hush and stage in STORY_STAGES and spot.distance_to(game.player.global_position) > FAR_RADIO:
+		if voice != null:
+			voice.stop()
+		length = game.sounds.radio_at(path)
+		path = ""
 	if path != "" and not game.sounds.hush:
 		if voice == null:
 			voice = AudioStreamPlayer3D.new()

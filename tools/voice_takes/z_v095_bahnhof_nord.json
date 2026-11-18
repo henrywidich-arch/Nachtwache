@@ -1,20 +1,39 @@
 {
   "line": {
-    "m2_platform_n": {"speaker": "coleman", "takes": [
+    "m2_platform_nord": {"speaker": "coleman", "takes": [
       "That is no passenger station. A freight yard. Clear the platform, and watch those arches.",
       "Fireteam, this is a freight station, and it is crawling. Clear the platform before more come through the arches.",
       "Freight platform, signal box at the far west end. Clear it out first, Fireteam."
     ]},
-    "m2_n_freight": {"speaker": "nadja", "takes": [
+    "m2_n_arrive_nord": {"speaker": "nadja", "takes": [
       "The old freight station. They brought everything down here at night. Nobody was meant to see it.",
       "This is where the cargo came in. The signal box is at the west end. I will need it soon."
-    ]}
+    ]},
+    "m2_n_wait_nord": {"speaker": "nadja", "takes": ["Stay by the arches. I will bring the train round from the east siding."]},
+    "m2_n_sorry_nord": {"speaker": "nadja", "takes": ["I am sorry. This is as far as you go. Thank you for bringing me."]},
+    "m2_traitor_nord": {"speaker": "phantom", "takes": ["Fireteam, listen. She is a traitor. No time for explanations. We have to stop her, now."]},
+    "m2_s_fuses_nord": {"speaker": "havoc", "takes": ["Your train is on emergency power! Three fuse boxes on this platform. Flip them, fast!"]},
+    "m2_s_fuel_nord": {"speaker": "ghost", "takes": ["The train is dry. Canisters in the workshop, the depot, and at both ends. Three will do."]},
+    "m2_s_ready_nord": {"speaker": "phantom", "takes": ["The train is ready. Start it in the signal box, west end. Go."]},
+    "m2_split_nord": {"speaker": "havoc", "takes": ["We split up! Some of us ride with you, the rest hold the tunnel. Move!"]},
+    "m2_radio_nord": {"speaker": "ghost", "takes": ["Your channel is dirty. Give me ten seconds."]},
+    "m2_hacked_nord": {"speaker": "coleman", "takes": ["Fireteam, this is Coleman, the real one. Your channel was hacked. Everything since the farm came from her. Stop her. Get on that train."]},
+    "m2_power_fuses_nord": {"speaker": "coleman", "takes": ["Emergency power is on. Keep those three fuses running, and hold the platform."]},
+    "m2_power_fuel_nord": {"speaker": "coleman", "takes": ["The train is coming up. Get three canisters into the tank, and hold the arches."]},
+    "m2_power_ready_nord": {"speaker": "coleman", "takes": ["The train is moving out of the siding. Hold on a few seconds more."]},
+    "m2_depot_nord": {"speaker": "coleman", "takes": ["More of them, out of the depot by the concourse!"]},
+    "m2_board_nord": {"speaker": "coleman", "takes": ["That is your train. Get aboard!"]}
   },
   "bark": {
-    "m2_station_n": {
+    "m2_station_nord": {
       "viper": ["Freight platform. Clear it, and check behind the container.", "Watch the arches. They will come through all three."],
       "scorpion": ["A crane, a container, and a whole lot of zombies. Cozy.", "Who builds a freight yard under a villa?"],
       "raven": ["Cargo comes in at night. Nobody asks.", "Too many arches. Too many ways in."]
+    },
+    "m2_betrayed_nord": {
+      "viper": ["She locked herself in. Weapons up, we are on our own."],
+      "scorpion": ["Of course. Of course she did!"],
+      "raven": ["Knew it. Never turn your back on her."]
     }
   }
 }

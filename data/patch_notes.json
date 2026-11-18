@@ -4,19 +4,33 @@
     "title": "Mission 2: Neue Wege durch die Anlage",
     "sections": [
       {
-        "title": "Neuer Bahnhof unter der Villa: der Güterbahnhof",
+        "title": "Zwei neue Bahnhöfe unter der Villa: Güterbahnhof und Werkbahnhof",
         "items": [
-          "Die Treppe unter der Villa führt jetzt in ungefähr jeder zweiten Nacht in einen zweiten, anders gebauten Bahnhof: den Güterbahnhof. Die Geschichte dort ist dieselbe (Bahnsteig säubern, Nadja, die Operator, das Stellwerk, Sicherungen oder Benzin, der Zug), aber alles steht woanders.",
-          "Man kommt in eine niedrige, grün geflieste Schalterhalle mit Abfahrtsschild, Bänken, Versorgungspunkt und dem Funkgerät des Bahnhofs. Drei Bögen führen auf einen schmalen Bahnsteig mit einer Säulenreihe; über dem Gleis steht ein gelber Portalkran, am Westende ein rostiger Kühlcontainer. Kaltes Röhrenlicht statt Natriumlampen.",
-          "Das Stellwerk liegt diesmal am Westende des Bahnsteigs hinter einer Glasfront, Nadjas Schleuse am Ostende. Werkstatt und Depot liegen links und rechts der Halle, jeweils mit einer Tür zur Halle und einer zum Bahnsteig; die Operator kommen aus dem Depot. Sicherungskästen, Benzinkanister, Tankstutzen, Waffenverstecke und die Wege, durch die die Infizierten hereinkommen, haben eigene Plätze.",
-          "Neue Sprachaufnahmen für den Güterbahnhof: Coleman (drei Fassungen), Nadja und je zwei Sprüche von Viper, Scorpion und Raven beim Ankommen.",
-          "Testraum (F1 > WELT): neuer Knopf „BAHNHOF · GÜTERBAHNHOF NORD“ in der Zeile „MISSION 2 · FESTE WEGE, VARIANTEN“."
+          "Die Treppe unter der Villa führt jetzt zufällig in einen von drei Bahnhöfen: den alten, den Güterbahnhof oder den Werkbahnhof (je etwa ein Drittel der Nächte).",
+          "Güterbahnhof: eine niedrige, grün geflieste Schalterhalle mit drei Bögen zum schmalen Bahnsteig, ein gelber Portalkran über dem Gleis, ein Kühlcontainer, kaltes Röhrenlicht. Das Stellwerk liegt am Westende hinter Glas, Nadjas Schleuse am Ostende, Werkstatt und Depot links und rechts der Halle.",
+          "Werkbahnhof: ein kurzer Gang von der Treppe in eine hohe Wartungshalle mit warmem Arbeitslicht und Dunst, auf einem Abstellgleis in der Mitte stehen zwei Güterwagen als Deckung. Stellwerk und Nadjas Schleuse liegen in der Südwand, das Depot am West- und die Werkstatt am Ostende.",
+          "In beiden neuen Bahnhöfen läuft die Geschichte viel schneller und mit eigenen Sätzen: Die Operator haben keine Zeit für einen Waffenstillstand, Nadja ist eine Verräterin, sie muss aufgehalten werden. Ghost säubert den Funk, und Coleman meldet sich kurz: euer Funk war gehackt. Auch Nadjas Abschied, die Reaktionen des Trupps, die Zug-Hinweise und Colemans Ansagen sind dort neu aufgenommen (39 neue Sätze plus 11 zur Ankunft).",
+          "Sicherungskästen, Benzinkanister, Tankstutzen, Waffenverstecke und die Wege, durch die die Infizierten hereinkommen, haben in jedem Bahnhof eigene Plätze.",
+          "Testraum (F1 > WELT > MISSION 2 · FESTE WEGE, VARIANTEN): „BAHNHOF · GÜTERBAHNHOF NORD“ und „BAHNHOF · WERKBAHNHOF“."
         ]
       },
       {
         "title": "Story an den Bahnhöfen wird nicht mehr unterbrochen",
         "items": [
-          "Solange an einem Bahnhof (alter Bahnhof, Güterbahnhof, Zugfahrt, Terminal oder Transit-Hub) noch ein Satz der Geschichte ansteht, auch in den kurzen Pausen dazwischen, kommen keine zufälligen Sprüche, Gespräche oder Funk-Einwürfe des Trupps mehr dazwischen. Nur echte Warnungen (Granate, jemand am Boden, Heilung) kommen weiterhin sofort. Smalltalk, der vor dem Bahnhof wartete, fällt weg."
+          "Solange an einem Bahnhof (alter Bahnhof, Güterbahnhof, Zugfahrt, Terminal oder Transit-Hub) noch ein Satz der Geschichte ansteht, auch in den kurzen Pausen dazwischen, kommen keine zufälligen Sprüche, Gespräche oder Funk-Einwürfe des Trupps mehr dazwischen. Nur echte Warnungen (Granate, jemand am Boden, Heilung) kommen weiterhin sofort. Smalltalk, der vor dem Bahnhof wartete, fällt weg.",
+          "Wer an einem Bahnhof weit weg steht, ist nicht mehr leiser zu hören, sondern über Funk: mit Funkklang und dem Klicken des Kanals."
+        ]
+      },
+      {
+        "title": "Funk klingt wieder nach Funk",
+        "items": [
+          "Coleman und alle anderen Funksprüche laufen jetzt durch einen Funkfilter (dünner, etwas rau). Vorher klang Coleman, als stünde er direkt neben einem."
+        ]
+      },
+      {
+        "title": "Start bei der Villa",
+        "items": [
+          "Der Hubschrauber landet wieder immer an der gewohnten Stelle auf der Auffahrt vor der Villa. Die Landeplätze westlich und östlich der Villa gibt es nicht mehr (auch nicht im Testraum)."
         ]
       },
       {

@@ -304,6 +304,12 @@ const LINES := {
 		"The train has power. Everyone aboard, Fireteam, now.",
 		"Train is up and ready to roll. Do not leave anybody on that platform. Everyone aboard, right now."
 	]],
+	"m2_board_nord": ["coleman", [
+		"That is your train. Get aboard!"
+	]],
+	"m2_board_werk": ["coleman", [
+		"The train is here. Everybody in!"
+	]],
 	"m2_boss_end": ["coleman", [
 		"Subject Zero is down and the doctor is in custody. The bird is on the roof. Bring her up, Fireteam. It is over."
 	]],
@@ -338,6 +344,12 @@ const LINES := {
 		"More coming out of the depot!",
 		"Fireteam, another group is coming out of the depot. All that noise is bringing them to you.",
 		"More are pouring out of the depot, drawn by the noise, and they are heading straight for you. Be ready, Fireteam."
+	]],
+	"m2_depot_nord": ["coleman", [
+		"More of them, out of the depot by the concourse!"
+	]],
+	"m2_depot_werk": ["coleman", [
+		"Movement in the depot, west end! They are coming through!"
 	]],
 	"m2_derail": ["coleman", [
 		"Fireteam, report! Are you alive? Get out of that wreck and find the emergency exit in the tunnel. Move.",
@@ -390,6 +402,12 @@ const LINES := {
 		"She played you, and she played us! I am furious. Just so you know!",
 		"All that sweet talk, and it was a trap! I hate being tricked by somebody smarter than me!",
 		"Hm. The doctor tricked all of us. I will remember that when I find her."
+	]],
+	"m2_hacked_nord": ["coleman", [
+		"Fireteam, this is Coleman, the real one. Your channel was hacked. Everything since the farm came from her. Stop her. Get on that train."
+	]],
+	"m2_hacked_werk": ["coleman", [
+		"Fireteam, Coleman here. Your radio was hacked. She used my voice. Stop her, and get on that train."
 	]],
 	"m2_hall": ["coleman", [
 		"This is the containment hall. Next stop is the freight lift, so send for it and stand your ground.",
@@ -452,6 +470,13 @@ const LINES := {
 		"Cold, clean, and quiet, the way pathology should be. Pardon the smell... the cellar has never been kind.",
 		"Many people were opened on these tables. Try not to join them."
 	]],
+	"m2_n_arrive_nord": ["nadja", [
+		"The old freight station. They brought everything down here at night. Nobody was meant to see it.",
+		"This is where the cargo came in. The signal box is at the west end. I will need it soon."
+	]],
+	"m2_n_arrive_werk": ["nadja", [
+		"The works station. They repaired the trains here. And other things."
+	]],
 	"m2_n_boss_dead": ["nadja", [
 		"What have you done? He was perfect. He was the only perfect thing I ever made."
 	]],
@@ -479,10 +504,6 @@ const LINES := {
 		"Do enjoy the cleaning. I opened this gate for you. Consider it a courtesy.",
 		"Decontamination, how thoughtful. Wash off the dirt, you will need a clear head.",
 		"Such a tidy ritual. I let you in, you know. Breathe slowly while the cycle runs."
-	]],
-	"m2_n_freight": ["nadja", [
-		"The old freight station. They brought everything down here at night. Nobody was meant to see it.",
-		"This is where the cargo came in. The signal box is at the west end. I will need it soon."
 	]],
 	"m2_n_home": ["nadja", [
 		"Go home. Please. I will not say it again.",
@@ -539,6 +560,12 @@ const LINES := {
 		"Forgive me. You were never more than the key I needed.",
 		"It was kind of you to bring me here. I am sorry it ends like this."
 	]],
+	"m2_n_sorry_nord": ["nadja", [
+		"I am sorry. This is as far as you go. Thank you for bringing me."
+	]],
+	"m2_n_sorry_werk": ["nadja", [
+		"Forgive me. I never needed you for more than the stairs."
+	]],
 	"m2_n_tanks": ["nadja", [
 		"Look at them. Each tank was one attempt, one failure. The last one frightened Helix. It does not frighten me.",
 		"These tanks hold every step I took. Helix stopped at the final one, out of fear. I will not stop.",
@@ -553,6 +580,12 @@ const LINES := {
 		"Stay here. I will go and fetch the train from the siding.",
 		"Wait for me. The train is somewhere down the siding, and I will bring it round.",
 		"Just a moment. I will get the train moving. Do not wander off."
+	]],
+	"m2_n_wait_nord": ["nadja", [
+		"Stay by the arches. I will bring the train round from the east siding."
+	]],
+	"m2_n_wait_werk": ["nadja", [
+		"Wait by the wagons. The siding switch is behind that door. I will be quick."
 	]],
 	"m2_n_work": ["nadja", [
 		"Everything beneath your feet is the work of my whole life. I will see it finished, with your help or without it.",
@@ -584,10 +617,13 @@ const LINES := {
 		"Fireteam, that platform is swarming with them. Clear it out before more come.",
 		"They are all over the platform. Clear every one of them, and quickly, because more will arrive if you wait."
 	]],
-	"m2_platform_n": ["coleman", [
+	"m2_platform_nord": ["coleman", [
 		"That is no passenger station. A freight yard. Clear the platform, and watch those arches.",
 		"Fireteam, this is a freight station, and it is crawling. Clear the platform before more come through the arches.",
 		"Freight platform, signal box at the far west end. Clear it out first, Fireteam."
+	]],
+	"m2_platform_werk": ["coleman", [
+		"A maintenance hall. Wagons on the siding, plenty of cover for them. Clear it, Fireteam."
 	]],
 	"m2_power": ["coleman", [
 		"The train will be loud. Hold the platform.",
@@ -597,8 +633,20 @@ const LINES := {
 	"m2_power_fuel": ["coleman", [
 		"The train is coming up, but it will not leave on an empty tank. Three canisters, Fireteam. Hold the platform while you fill it."
 	]],
+	"m2_power_fuel_nord": ["coleman", [
+		"The train is coming up. Get three canisters into the tank, and hold the arches."
+	]],
+	"m2_power_fuel_werk": ["coleman", [
+		"It is coming up, but the tank is empty. Three canisters, Fireteam."
+	]],
 	"m2_power_fuses": ["coleman", [
 		"The train is coming up on emergency power, Fireteam. Keep all three fuses on, and hold the platform until it is ready."
+	]],
+	"m2_power_fuses_nord": ["coleman", [
+		"Emergency power is on. Keep those three fuses running, and hold the platform."
+	]],
+	"m2_power_fuses_werk": ["coleman", [
+		"The train is waking up on emergency power. Keep the fuses on, and hold that hall."
 	]],
 	"m2_power_on": ["coleman", [
 		"Power restored. North lock, central hall.",
@@ -607,6 +655,12 @@ const LINES := {
 	]],
 	"m2_power_ready": ["coleman", [
 		"The train is pulling out of the siding. A few seconds, and then you are aboard. Do not get comfortable."
+	]],
+	"m2_power_ready_nord": ["coleman", [
+		"The train is moving out of the siding. Hold on a few seconds more."
+	]],
+	"m2_power_ready_werk": ["coleman", [
+		"The train is pulling out. Hold the hall a moment longer."
 	]],
 	"m2_r_ghost": ["ghost", [
 		"Ghost. The relay is clean, the platform is covered. Board the train."
@@ -626,6 +680,12 @@ const LINES := {
 	"m2_r_viper": ["viper", [
 		"Viper here. We have the platform. Board the train, we will take care of the rest. Do not look back."
 	]],
+	"m2_radio_nord": ["ghost", [
+		"Your channel is dirty. Give me ten seconds."
+	]],
+	"m2_radio_werk": ["ghost", [
+		"Somebody is sitting on your channel. Cutting her out."
+	]],
 	"m2_ride": ["coleman", [
 		"That facility is on no map. Nadja wants in. Find out why.",
 		"I have never seen the facility ahead of you on any map. Nadja wants to get in there, and I want to know why.",
@@ -634,11 +694,29 @@ const LINES := {
 	"m2_s_fuel": ["ghost", [
 		"That train is dry. Fuel canisters stand about the station. Workshop, depot, both ends of the platform. Three will do."
 	]],
+	"m2_s_fuel_nord": ["ghost", [
+		"The train is dry. Canisters in the workshop, the depot, and at both ends. Three will do."
+	]],
+	"m2_s_fuel_werk": ["ghost", [
+		"No fuel in the train. Depot west, workshop east, both ends of the hall. Three canisters."
+	]],
 	"m2_s_fuses": ["havoc", [
 		"Oh, and your train is dead, by the way! Somebody pulled the emergency fuses on the platform. Three boxes, red lights. Flip them all, and it wakes up!"
 	]],
+	"m2_s_fuses_nord": ["havoc", [
+		"Your train is on emergency power! Three fuse boxes on this platform. Flip them, fast!"
+	]],
+	"m2_s_fuses_werk": ["havoc", [
+		"Emergency power! Three fuse boxes in this hall. Red means off. Make them green!"
+	]],
 	"m2_s_ready": ["phantom", [
 		"And before you ask: the train is fuelled and powered. We had time while you were busy in the villa. You are welcome."
+	]],
+	"m2_s_ready_nord": ["phantom", [
+		"The train is ready. Start it in the signal box, west end. Go."
+	]],
+	"m2_s_ready_werk": ["phantom", [
+		"The train is fuelled and powered. The signal box is in the south wall. Start it."
 	]],
 	"m2_sector": ["coleman", [
 		"You are in sector C. There is no guard detail on the platform and nobody answering my calls. Something went badly wrong here. Move carefully.",
@@ -651,10 +729,22 @@ const LINES := {
 		"To open the gate in the north you must go through the security office, in the east wing.",
 		"That north gate is controlled from the security office, Fireteam. You will find it in the east wing, so head there and see what you can unlock."
 	]],
+	"m2_split_nord": ["havoc", [
+		"We split up! Some of us ride with you, the rest hold the tunnel. Move!"
+	]],
+	"m2_split_werk": ["havoc", [
+		"Some of us come with you, the rest keep the tunnel shut. No arguing!"
+	]],
 	"m2_terminal": ["coleman", [
 		"Nobody left on guard in there. Whatever happened is still happening.",
 		"There is not a single guard left in that facility. Something happened there, and it has not stopped.",
 		"Fireteam, no guard detail is left in there, none at all. Whatever went wrong in that facility, it did not end, and I would not trust a single quiet corner."
+	]],
+	"m2_traitor_nord": ["phantom", [
+		"Fireteam, listen. She is a traitor. No time for explanations. We have to stop her, now."
+	]],
+	"m2_traitor_werk": ["phantom", [
+		"She is a traitor, Fireteam. Forget the questions. We stop her, or nobody leaves."
 	]],
 	"m2_truth": ["coleman", [
 		"Not me. She sent you to that villa, in a voice made from your own radio traffic.",
@@ -4044,6 +4134,28 @@ const BARKS := {
 			"Steady. She has answers, and we need them. Together, now."
 		]
 	},
+	"m2_betrayed_nord": {
+		"raven": [
+			"Knew it. Never turn your back on her."
+		],
+		"scorpion": [
+			"Of course. Of course she did!"
+		],
+		"viper": [
+			"She locked herself in. Weapons up, we are on our own."
+		]
+	},
+	"m2_betrayed_werk": {
+		"raven": [
+			"Next time I see her, I do not miss."
+		],
+		"scorpion": [
+			"Every single time! Every time!"
+		],
+		"viper": [
+			"She is gone. Focus, we still need that train."
+		]
+	},
 	"m2_bought": {
 		"raven": [
 			"Hired guns. They die like the rest.",
@@ -4399,7 +4511,7 @@ const BARKS := {
 			"Slow and wide. Nothing gets by us."
 		]
 	},
-	"m2_station_n": {
+	"m2_station_nord": {
 		"raven": [
 			"Cargo comes in at night. Nobody asks.",
 			"Too many arches. Too many ways in."
@@ -4411,6 +4523,17 @@ const BARKS := {
 		"viper": [
 			"Freight platform. Clear it, and check behind the container.",
 			"Watch the arches. They will come through all three."
+		]
+	},
+	"m2_station_werk": {
+		"raven": [
+			"Lots of steel. Lots of shadows."
+		],
+		"scorpion": [
+			"Smells like oil and something dead."
+		],
+		"viper": [
+			"Watch the wagons. They hide behind them."
 		]
 	},
 	"m2_stay": {

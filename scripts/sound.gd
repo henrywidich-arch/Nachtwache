@@ -222,6 +222,7 @@ func _ready() -> void:
 	# the world shares a touch of reverb that tightens inside the house.
 	weather_filter = AudioServer.get_bus_effect(_bus("Weather", AudioEffectLowPassFilter.new()), 0) as AudioEffectLowPassFilter
 	weather_filter.cutoff_hz = 9000
+	_radio_bus()
 	room = AudioServer.get_bus_effect(_bus("Field", AudioEffectReverb.new()), 0) as AudioEffectReverb
 	room.dry = 1.0
 	room.wet = 0.08
@@ -250,6 +251,54 @@ func _ready() -> void:
 	add_child(menu_voice)
 	ambience = _loop("wind", -16.0)
 	rain = _loop("rain", -9.0)
+
+## (v0.95, Henry: "Coleman needs his filter - he talks to you as if he stood beside you")
+## What comes over the radio sounds like a radio: the recordings are clean, so the bus RADIO
+## (under "Voice", whose volume the settings set) cuts the deep and the high end away, drives
+## it a little and squeezes it. Every radio line goes through it (play_voice), and so does a
+## line said in person that is heard from far off (radio_at).
+const RADIO := "Radio"
+func _radio_bus() -> void:
+	if AudioServer.get_bus_index(RADIO) >= 0:
+		return
+	var bus := AudioServer.bus_count
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(bus, RADIO)
+	AudioServer.set_bus_send(bus, "Voice")
+	AudioServer.set_bus_volume_db(bus, 2.5)
+	var low := AudioEffectHighPassFilter.new()
+	low.cutoff_hz = 380.0
+	AudioServer.add_bus_effect(bus, low)
+	var high := AudioEffectLowPassFilter.new()
+	high.cutoff_hz = 3200.0
+	AudioServer.add_bus_effect(bus, high)
+	var grit := AudioEffectDistortion.new()
+	grit.mode = AudioEffectDistortion.MODE_CLIP
+	grit.pre_gain = 4.0
+	grit.drive = 0.22
+	grit.post_gain = -4.0
+	AudioServer.add_bus_effect(bus, grit)
+	var squeeze := AudioEffectCompressor.new()
+	squeeze.threshold = -18.0
+	squeeze.ratio = 5.0
+	squeeze.gain = 3.0
+	AudioServer.add_bus_effect(bus, squeeze)
+
+## A line said in person, heard over the radio because the one who says it stands far off
+## (HiveDirector._voice): through RADIO, with the click of the channel. Returns its length.
+var far_voice: AudioStreamPlayer
+func radio_at(path: String) -> float:
+	if hush:
+		return 0.0
+	if far_voice == null:
+		far_voice = AudioStreamPlayer.new()
+		far_voice.bus = RADIO
+		add_child(far_voice)
+	far_voice.stream = _speech(path)
+	far_voice.volume_db = 0.0
+	far_voice.play()
+	play_sound("radio", -6.0)
+	return far_voice.stream.get_length()
 
 func _bus(title: String, effect: AudioEffect) -> int:
 	var bus := AudioServer.get_bus_index(title)
@@ -686,7 +735,7 @@ func play_voice(path: String, fake: bool = false) -> float:
 	if radio_voice == null:
 		radio_voice = AudioStreamPlayer.new()
 		radio_voice.volume_db = 1.0
-		radio_voice.bus = "Voice"
+		radio_voice.bus = RADIO
 		add_child(radio_voice)
 	radio_voice.stream = _speech(path)
 	radio_voice.pitch_scale = FAKE_PITCH if fake else 1.0

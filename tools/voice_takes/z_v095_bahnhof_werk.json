@@ -1,0 +1,32 @@
+{
+  "line": {
+    "m2_platform_werk": {"speaker": "coleman", "takes": ["A maintenance hall. Wagons on the siding, plenty of cover for them. Clear it, Fireteam."]},
+    "m2_n_arrive_werk": {"speaker": "nadja", "takes": ["The works station. They repaired the trains here. And other things."]},
+    "m2_n_wait_werk": {"speaker": "nadja", "takes": ["Wait by the wagons. The siding switch is behind that door. I will be quick."]},
+    "m2_n_sorry_werk": {"speaker": "nadja", "takes": ["Forgive me. I never needed you for more than the stairs."]},
+    "m2_traitor_werk": {"speaker": "phantom", "takes": ["She is a traitor, Fireteam. Forget the questions. We stop her, or nobody leaves."]},
+    "m2_s_fuses_werk": {"speaker": "havoc", "takes": ["Emergency power! Three fuse boxes in this hall. Red means off. Make them green!"]},
+    "m2_s_fuel_werk": {"speaker": "ghost", "takes": ["No fuel in the train. Depot west, workshop east, both ends of the hall. Three canisters."]},
+    "m2_s_ready_werk": {"speaker": "phantom", "takes": ["The train is fuelled and powered. The signal box is in the south wall. Start it."]},
+    "m2_split_werk": {"speaker": "havoc", "takes": ["Some of us come with you, the rest keep the tunnel shut. No arguing!"]},
+    "m2_radio_werk": {"speaker": "ghost", "takes": ["Somebody is sitting on your channel. Cutting her out."]},
+    "m2_hacked_werk": {"speaker": "coleman", "takes": ["Fireteam, Coleman here. Your radio was hacked. She used my voice. Stop her, and get on that train."]},
+    "m2_power_fuses_werk": {"speaker": "coleman", "takes": ["The train is waking up on emergency power. Keep the fuses on, and hold that hall."]},
+    "m2_power_fuel_werk": {"speaker": "coleman", "takes": ["It is coming up, but the tank is empty. Three canisters, Fireteam."]},
+    "m2_power_ready_werk": {"speaker": "coleman", "takes": ["The train is pulling out. Hold the hall a moment longer."]},
+    "m2_depot_werk": {"speaker": "coleman", "takes": ["Movement in the depot, west end! They are coming through!"]},
+    "m2_board_werk": {"speaker": "coleman", "takes": ["The train is here. Everybody in!"]}
+  },
+  "bark": {
+    "m2_station_werk": {
+      "viper": ["Watch the wagons. They hide behind them."],
+      "scorpion": ["Smells like oil and something dead."],
+      "raven": ["Lots of steel. Lots of shadows."]
+    },
+    "m2_betrayed_werk": {
+      "viper": ["She is gone. Focus, we still need that train."],
+      "scorpion": ["Every single time! Every time!"],
+      "raven": ["Next time I see her, I do not miss."]
+    }
+  }
+}
