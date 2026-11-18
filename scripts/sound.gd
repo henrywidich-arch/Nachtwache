@@ -265,7 +265,10 @@ func _radio_bus() -> void:
 	AudioServer.add_bus()
 	AudioServer.set_bus_name(bus, RADIO)
 	AudioServer.set_bus_send(bus, "Voice")
-	AudioServer.set_bus_volume_db(bus, 2.5)
+	# (Henry: too quiet at first - the band takes energy away, the compressor squeezed the
+	# loud syllables down: the bus and the compressor's gain make it up, so that a radio line is
+	# as loud as one said beside the player.)
+	AudioServer.set_bus_volume_db(bus, 2.0)
 	var low := AudioEffectHighPassFilter.new()
 	low.cutoff_hz = 380.0
 	AudioServer.add_bus_effect(bus, low)
@@ -279,9 +282,9 @@ func _radio_bus() -> void:
 	grit.post_gain = -4.0
 	AudioServer.add_bus_effect(bus, grit)
 	var squeeze := AudioEffectCompressor.new()
-	squeeze.threshold = -18.0
-	squeeze.ratio = 5.0
-	squeeze.gain = 3.0
+	squeeze.threshold = -16.0
+	squeeze.ratio = 3.0
+	squeeze.gain = 7.0
 	AudioServer.add_bus_effect(bus, squeeze)
 
 ## A line said in person, heard over the radio because the one who says it stands far off
@@ -295,7 +298,7 @@ func radio_at(path: String) -> float:
 		far_voice.bus = RADIO
 		add_child(far_voice)
 	far_voice.stream = _speech(path)
-	far_voice.volume_db = 0.0
+	far_voice.volume_db = 3.0
 	far_voice.play()
 	play_sound("radio", -6.0)
 	return far_voice.stream.get_length()
