@@ -2328,6 +2328,10 @@ func bark(who: Node3D, speaker: String, cue: String, volume: float = 0.0, script
 	# While the mission's own dialogue is heard, the squad keeps its small talk to itself.
 	if who is Teammate and now < talk_until and not cue in URGENT_CALLS:
 		return false
+	# (v0.95, Henry) ... and at the stations, while the story still has words waiting - also in
+	# the breaths between them -, nothing of the squad's own breaks in (HiveDirector.story_telling).
+	if who is Teammate and not scripted and not cue in URGENT_CALLS and hive.story_telling():
+		return false
 	# The squad's small talk is rationed (SQUAD_QUIET, MATE_QUIET, CALL_REST); lines of the
 	# mission's own script are not.
 	var rationed: bool = who is Teammate and not scripted and not cue in URGENT_CALLS

@@ -257,7 +257,7 @@ func _quiet(going_on: bool = false) -> bool:
 		return false
 	if game.hive.on:
 		var hive: HiveDirector = game.hive
-		if hive.stage in BUSY_STAGES or (hive.boss != null and hive.order.find(hive.stage) > hive.order.find("exit")) or not hive._silent_for(4.0) or hive.intro_left > 0.0:
+		if hive.stage in BUSY_STAGES or hive.story_telling() or (hive.boss != null and hive.order.find(hive.stage) > hive.order.find("exit")) or not hive._silent_for(4.0) or hive.intro_left > 0.0:
 			return false
 	elif game.phase != "preparing" or game.story.enabled and game.story.stage in ["escort", "evac"]:
 		return false

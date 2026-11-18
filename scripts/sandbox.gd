@@ -436,6 +436,7 @@ const OLD_VISIT := "altweg:"
 const WALK_VISIT := "durchgang:"
 const WALK_LABELS := {"terminal_w": "TERMINAL  ·  WESTTOR", "ring_w": "VERWALTUNG  ·  WESTFLÜGEL", "store_w": "KANTINE  ·  LAGERGANG", "maint_e": "TECHNIK  ·  OSTSTOLLEN"}
 const OLD_FORKS := [
+	["bahnhof", "nord", "BAHNHOF  ·  GÜTERBAHNHOF NORD", Vector3(0.0, -9.6, -38.0), 0.0, "In dieser Nacht führt die Treppe unter der Villa in den Güterbahnhof: eine Schalterhalle mit drei Bögen zum schmalen Bahnsteig, das Stellwerk am Westende, Nadjas Schleuse am Ostende, Werkstatt und Depot links und rechts der Halle."],
 	["landing", "west", "PARK  ·  LANDUNG WESTRASEN", Vector3(-33.5, 0.0, 21.0), -PI / 2, "Der Hubschrauber setzt diesmal auf dem Rasen westlich der Villa ab. Der Weg zur Haustür ist kürzer, die Abwurfzone liegt neben dem Landeplatz."],
 	["landing", "east", "PARK  ·  LANDUNG OSTRASEN", Vector3(33.5, 0.0, 18.0), PI / 2, "Der Hubschrauber setzt diesmal auf dem Rasen östlich der Villa ab. Der Weg zur Haustür ist kürzer, die Abwurfzone liegt neben dem Landeplatz."],
 	["villa", "west", "VILLA  ·  UMWEG WESTFLÜGEL", Vector3(0.0, 0.0, 17.0), 0.0, "Die Tür von der Halle zum Speisesaal ist verbarrikadiert. Hinein geht es über Salon und Bibliothek."],

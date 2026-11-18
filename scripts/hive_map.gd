@@ -2476,7 +2476,15 @@ func _lay_descent() -> void:
 
 # ---------------------------------------------------------------- the station
 
+## (v0.95) Whether the stairs come down to the freight station tonight (HiveStationNord,
+## HiveLayout.OLD_STATIONS) instead of the old hall.
+func station_nord() -> bool:
+	return str(old_route.get("bahnhof", "u1")) == "nord"
+
 func _lay_station() -> void:
+	if station_nord():
+		HiveStationNord.lay(self)
+		return
 	_own_dice(71004)
 	_begin_zone("train_a", "sodium")
 	area = "station"
@@ -6455,18 +6463,22 @@ func _lay_entries() -> void:
 	_way_drop("stair_lobby", -1.4, -31.0, 1)
 	# --- the station: up out of the track on either side of the car, out of the south wall
 	# of the platform, and into each of the rooms off it
-	for x in [-30.0, -22.0, 10.5, 19.5, 27.5]:
+	# (v0.95: the freight station has ways of its own.)
+	if station_nord():
+		HiveStationNord.ways(self)
+	for x in ([] if station_nord() else [-30.0, -22.0, 10.5, 19.5, 27.5]):
 		_way_edge("platform", Vector3(float(x), UNDER, -55.0), Vector3(0, 0, 1))
-	_way_duct("platform", SOUTH, -26.4, {"sill": 2.6, "trunk": 4.5})
-	_way_hole("platform", SOUTH, 4.4)
-	_way_breach("platform", SOUTH, 14.2, -1.0)
-	_way_trench("platform", -12.0, -37.0, 2)
-	_way_duct("platform", SOUTH, 18.3, {"sill": 2.6, "trunk": 4.5})
-	_way_drop("booth", 26.5, -32.0, 1)
-	_way_drop("depot", 46.5, -48.0, 0)
-	_way_hole("depot", SOUTH, 49.8)
-	_way_drop("workshop", -46.5, -39.5, 0)
-	_way_hole("workshop", NORTH, -43.4, "pipes")
+	if not station_nord():
+		_way_duct("platform", SOUTH, -26.4, {"sill": 2.6, "trunk": 4.5})
+		_way_hole("platform", SOUTH, 4.4)
+		_way_breach("platform", SOUTH, 14.2, -1.0)
+		_way_trench("platform", -12.0, -37.0, 2)
+		_way_duct("platform", SOUTH, 18.3, {"sill": 2.6, "trunk": 4.5})
+		_way_drop("booth", 26.5, -32.0, 1)
+		_way_drop("depot", 46.5, -48.0, 0)
+		_way_hole("depot", SOUTH, 49.8)
+		_way_drop("workshop", -46.5, -39.5, 0)
+		_way_hole("workshop", NORTH, -43.4, "pipes")
 	# --- the terminal: the track again, ducts high in its end walls, holes under the
 	# gallery, and the control room up there
 	for x in [-24.0, 12.0, 26.0]:
@@ -6893,6 +6905,9 @@ func _after_build() -> void:
 		"labs": Vector3(0, UNDER, -535.0), "cross": Vector3(0, UNDER, -573.0), "hall_end": HALL_MIDDLE, "lift": HALL_LIFT
 	}
 	points.merge(old_spots, true)
+	# (v0.95) The freight station's own places (its signal box, Nadja's door, the depot ...).
+	if station_nord():
+		points.merge(HiveStationNord.points(), true)
 	facings = {"landing": 0.0, "landing_out": 0.0}
 	facings.merge(old_facings, true)
 	points.merge(areal_points, true)

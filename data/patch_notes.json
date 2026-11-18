@@ -4,6 +4,22 @@
     "title": "Mission 2: Neue Wege durch die Anlage",
     "sections": [
       {
+        "title": "Neuer Bahnhof unter der Villa: der Güterbahnhof",
+        "items": [
+          "Die Treppe unter der Villa führt jetzt in ungefähr jeder zweiten Nacht in einen zweiten, anders gebauten Bahnhof: den Güterbahnhof. Die Geschichte dort ist dieselbe (Bahnsteig säubern, Nadja, die Operator, das Stellwerk, Sicherungen oder Benzin, der Zug), aber alles steht woanders.",
+          "Man kommt in eine niedrige, grün geflieste Schalterhalle mit Abfahrtsschild, Bänken, Versorgungspunkt und dem Funkgerät des Bahnhofs. Drei Bögen führen auf einen schmalen Bahnsteig mit einer Säulenreihe; über dem Gleis steht ein gelber Portalkran, am Westende ein rostiger Kühlcontainer. Kaltes Röhrenlicht statt Natriumlampen.",
+          "Das Stellwerk liegt diesmal am Westende des Bahnsteigs hinter einer Glasfront, Nadjas Schleuse am Ostende. Werkstatt und Depot liegen links und rechts der Halle, jeweils mit einer Tür zur Halle und einer zum Bahnsteig; die Operator kommen aus dem Depot. Sicherungskästen, Benzinkanister, Tankstutzen, Waffenverstecke und die Wege, durch die die Infizierten hereinkommen, haben eigene Plätze.",
+          "Neue Sprachaufnahmen für den Güterbahnhof: Coleman (drei Fassungen), Nadja und je zwei Sprüche von Viper, Scorpion und Raven beim Ankommen.",
+          "Testraum (F1 > WELT): neuer Knopf „BAHNHOF · GÜTERBAHNHOF NORD“ in der Zeile „MISSION 2 · FESTE WEGE, VARIANTEN“."
+        ]
+      },
+      {
+        "title": "Story an den Bahnhöfen wird nicht mehr unterbrochen",
+        "items": [
+          "Solange an einem Bahnhof (alter Bahnhof, Güterbahnhof, Zugfahrt, Terminal oder Transit-Hub) noch ein Satz der Geschichte ansteht, auch in den kurzen Pausen dazwischen, kommen keine zufälligen Sprüche, Gespräche oder Funk-Einwürfe des Trupps mehr dazwischen. Nur echte Warnungen (Granate, jemand am Boden, Heilung) kommen weiterhin sofort. Smalltalk, der vor dem Bahnhof wartete, fällt weg."
+        ]
+      },
+      {
         "title": "Die festen Abschnitte nach dem Bahnhof sind nicht mehr jedes Mal gleich",
         "items": [
           "Terminal: Manchmal ist das große Tor zur Kontrolle verkeilt. Dann führt eine Luke an der Westwand des Terminals in einen langen Versorgungsgang, der nach Norden bis ins Großraumbüro der Verwaltung läuft.",

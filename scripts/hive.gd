@@ -830,6 +830,9 @@ func _enter(id: String) -> void:
 	# (On a night with areas in the seams of the old route, a chain of them may come first.)
 	id = run.redirect(id)
 	stage = id
+	# (v0.95) Small talk queued before a station's story is not said in the middle of it.
+	if id in STORY_STAGES:
+		lines = lines.filter(func(entry: Dictionary) -> bool: return not bool(entry.get("banter", false)))
 	stage_time = 0.0
 	progress = -1.0
 	use_at = Vector3.INF
@@ -871,8 +874,14 @@ func _enter(id: String) -> void:
 		"station":
 			map.unlock("station")
 			game.sounds.play_at("shutter_open", _point("lobby"))
-			line("m2_platform")
-			talk("m2_station")
+			# (v0.95) The freight station has words of its own (HiveStationNord).
+			# (Nadja first: she knows the place. What she has not said by the time she leaves for
+			# her lock is left out - see _nadja_leaves.)
+			var nord := map.station_nord()
+			if nord and Radio.LINES.has("m2_n_freight") and is_instance_valid(nadja):
+				face("m2_n_freight")
+			line("m2_platform_n" if nord and Radio.LINES.has("m2_platform_n") else "m2_platform")
+			talk("m2_station_n" if nord and Radio.BARKS.has("m2_station_n") else "m2_station")
 			var middle := _point("platform")
 			_post(["mauler", "mauler", "striker", "mauler", "mauler", "ripper", "mauler", "charger"], [middle + Vector3(-14, 0, -5), middle + Vector3(12, 0, -6), middle + Vector3(-6, 0, -8), middle + Vector3(18, 0, -3), middle + Vector3(-24, 0, -2), middle + Vector3(27, 0, -7), middle + Vector3(3, 0, -3), middle + Vector3(-30, 0, -8)], true)
 		"nadja":
@@ -1395,7 +1404,7 @@ func _watch_nadja(delta: float) -> void:
 ## At the station Nadja runs for a door that only opens for her.
 func _nadja_leaves() -> void:
 	# What the squad still had to say about the way here is not said any more.
-	lines = lines.filter(func(entry: Dictionary) -> bool: return str(entry.kind) != "squad")
+	lines = lines.filter(func(entry: Dictionary) -> bool: return str(entry.kind) != "squad" and str(entry.get("cue", "")) != "m2_n_freight")
 	# (v0.94: said as she goes, before whatever else still waits.)
 	lines.push_front({"kind": "person", "cue": "m2_n_wait"})
 	map.set_door("nadja", true)
@@ -1989,12 +1998,23 @@ func _hold_text() -> String:
 	return text
 
 ## Where the box of a fuse hangs (on the floor below it), and where one stands to use it.
+## (v0.95) The fuses, the canisters and the tank of tonight's station: the old hall's, or the
+## freight station's (HiveStationNord) - as many of each, elsewhere.
+func fuse_specs() -> Array:
+	return HiveStationNord.FUSES if map != null and map.station_nord() else FUSES
+
+func fuel_specs() -> Array:
+	return HiveStationNord.FUEL if map != null and map.station_nord() else FUEL
+
+func tank_spec() -> Array:
+	return HiveStationNord.TANK if map != null and map.station_nord() else TANK
+
 func fuse_at(index: int) -> Vector3:
-	var spec: Array = FUSES[index]
+	var spec: Array = fuse_specs()[index]
 	return Vector3(float(spec[0]), _point("platform").y, float(spec[1]))
 
 func fuse_stand(index: int) -> Vector3:
-	return fuse_at(index) + Vector3(0, 0, float(FUSES[index][2]) * 0.8)
+	return fuse_at(index) + Vector3(0, 0, float(fuse_specs()[index][2]) * 0.8)
 
 ## The fuse that is off and can be switched from `here`, or -1.
 func _fuse_near(here: Vector3) -> int:
@@ -2085,7 +2105,7 @@ func _show_fuses() -> void:
 
 func _build_fuses() -> void:
 	for index in range(FUSES.size()):
-		var spec: Array = FUSES[index]
+		var spec: Array = fuse_specs()[index]
 		var facing := float(spec[2])
 		var root := Node3D.new()
 		root.name = "Fuse%d" % index
@@ -2158,7 +2178,7 @@ func _clear_fuses() -> void:
 func fuel_at(index: int) -> Vector3:
 	if fuel_spots.size() != FUEL.size():
 		fuel_spots.clear()
-		for spec: Array in FUEL:
+		for spec: Array in fuel_specs():
 			var spot := Vector3(float(spec[0]), _point("platform").y, float(spec[1]))
 			var level := map.level_of(spot + Vector3(0, 0.3, 0))
 			var cell := map._free_near(level, Vector2(spot.x, spot.z), 4)
@@ -2169,7 +2189,7 @@ func fuel_at(index: int) -> Vector3:
 
 ## Where one stands to fill the train.
 func tank_at() -> Vector3:
-	return Vector3(float(TANK[0]), _point("platform").y, float(TANK[1]))
+	return Vector3(float(tank_spec()[0]), _point("platform").y, float(tank_spec()[1]))
 
 ## Who of the two humans "host"/"guest" is as seen here: this machine's own player is "host"
 ## on the host (and alone), "guest" on a guest.
@@ -2870,8 +2890,28 @@ func until(id: String, seconds: float) -> void:
 ## A radio line of the game's own - somebody is down, a new kind of enemy is seen - takes
 ## its turn here too (Game._say). While the mission has more to say it is left out.
 func heard(cue: String, seconds: float, speaker: String = "") -> void:
-	if lines.size() < 2:
+	if lines.size() < 2 and not story_telling():
 		lines.append({"kind": "game", "cue": cue, "seconds": seconds, "who": speaker})
+
+## (v0.95, Henry: "the story lines down at the stations must not be cut into by random
+## remarks, or the pacing is off") The stages at the stations - the old hall or the freight
+## station, the ride, the terminal or the transit hub where the train comes in - tell their
+## story in one go: while one of its words still waits to be said (or the talk waits for
+## something to come about), the squad's small talk, its calls that are no warning, the talks
+## of SquadBanter and the game's own radio words stay out (Game.bark, SquadBanter._quiet,
+## heard, the "call" entries in _speak). What cannot wait - a grenade, somebody down - still
+## comes (Game.URGENT_CALLS).
+const STORY_STAGES := ["station", "nadja", "deal", "power", "hold", "board", "ride", "terminal", "g_arrive"]
+
+func story_telling() -> bool:
+	if not on or not stage in STORY_STAGES:
+		return false
+	if hold_id != "":
+		return true
+	for entry: Dictionary in lines:
+		if not bool(entry.get("banter", false)) and not str(entry.get("kind", "")) in ["call", "game"]:
+			return true
+	return false
 
 ## Until the channel is cleared at the station the voice of command is not Coleman's: his
 ## lines sound as in the last hours of the first mission (Radio.hijacked).
@@ -2921,6 +2961,9 @@ func _speak(entry: Dictionary) -> float:
 			hold_id = str(entry.id)
 			hold_left = float(entry.seconds)
 		"call":
+			# (v0.95) Not in the middle of the story at a station (see story_telling).
+			if story_telling():
+				return 0.0
 			var caller: Teammate = game.squad_voice()
 			game.talk_until = 0
 			# (v0.86) A call is small talk like the squad's own: it is rationed (Game.bark).

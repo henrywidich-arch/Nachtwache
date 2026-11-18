@@ -328,15 +328,21 @@ const OLD_LOCKS := ["middle", "west", "east"]
 ## (Where the helicopter sets the squad down: on the drive, or on the lawn west or east of
 ## the villa - HiveMap.LANDING_PADS.)
 const OLD_LANDINGS := ["south", "west", "east"]
+## (v0.95, Henry: a second station where the squad comes down after the villa - the same
+## story, but built otherwise.) "u1" the hall as it always was, "nord" the freight station
+## (HiveStationNord): a narrow platform with a concourse behind it, the signal box at the
+## west end, Nadja's lock at the east end. Diced with dice of its own (STATION_CHANCE).
+const OLD_STATIONS := ["u1", "nord"]
+const STATION_CHANCE := 0.5
 ## The forks of the old route in the order --hive-old= names them.
-const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs", "villa", "lock", "landing"]
+const OLD_KEYS := ["desk", "block", "cafe", "control", "entry", "exit", "power", "labs", "villa", "lock", "landing", "bahnhof"]
 const OLD_CHOICES := {
 	"desk": OLD_DESKS, "block": OLD_BLOCKS, "cafe": OLD_CAFE, "control": OLD_CONTROLS,
 	"entry": OLD_ENTRIES, "exit": OLD_EXITS, "power": OLD_POWERS, "labs": OLD_LABS, "villa": OLD_VILLAS, "lock": OLD_LOCKS,
-	"landing": OLD_LANDINGS
+	"landing": OLD_LANDINGS, "bahnhof": OLD_STATIONS
 }
 ## The route as it always was.
-const OLD_CLASSIC := {"desk": "security", "block": "", "cafe": "ring", "control": "deck", "entry": "gate", "exit": "north", "power": "generator", "labs": "corridor", "villa": "hall", "lock": "middle", "landing": "south"}
+const OLD_CLASSIC := {"desk": "security", "block": "", "cafe": "ring", "control": "deck", "entry": "gate", "exit": "north", "power": "generator", "labs": "corridor", "villa": "hall", "lock": "middle", "landing": "south", "bahnhof": "u1"}
 ## (For the test room: a classic night whose key begins so carries the forks it wants in its
 ## "old": see old_visit and Sandbox.OLD_VISIT.)
 const OLD_VISIT_KEY := "altweg"
@@ -394,6 +400,11 @@ static func old_route(night: Dictionary) -> Dictionary:
 	for chain: Dictionary in night.get("chains", []):
 		if str(chain.get("in", "")) == "decon":
 			out.lock = "middle"
+	# (v0.95) Which station the stairs come down to: dice of its own, so that every other
+	# fork of a seed stays what it was.
+	var station_rng := RandomNumberGenerator.new()
+	station_rng.seed = hash("hive-bahnhof-%d" % seed_value)
+	out.bahnhof = "nord" if station_rng.randf() < STATION_CHANCE else "u1"
 	return out
 
 static func classic() -> Dictionary:

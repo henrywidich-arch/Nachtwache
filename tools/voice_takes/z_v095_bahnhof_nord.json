@@ -1,0 +1,20 @@
+{
+  "line": {
+    "m2_platform_n": {"speaker": "coleman", "takes": [
+      "That is no passenger station. A freight yard. Clear the platform, and watch those arches.",
+      "Fireteam, this is a freight station, and it is crawling. Clear the platform before more come through the arches.",
+      "Freight platform, signal box at the far west end. Clear it out first, Fireteam."
+    ]},
+    "m2_n_freight": {"speaker": "nadja", "takes": [
+      "The old freight station. They brought everything down here at night. Nobody was meant to see it.",
+      "This is where the cargo came in. The signal box is at the west end. I will need it soon."
+    ]}
+  },
+  "bark": {
+    "m2_station_n": {
+      "viper": ["Freight platform. Clear it, and check behind the container.", "Watch the arches. They will come through all three."],
+      "scorpion": ["A crane, a container, and a whole lot of zombies. Cozy.", "Who builds a freight yard under a villa?"],
+      "raven": ["Cargo comes in at night. Nobody asks.", "Too many arches. Too many ways in."]
+    }
+  }
+}

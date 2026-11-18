@@ -1269,11 +1269,14 @@ func _post_hints() -> void:
 static func furnish(map: HiveMap, specs: Array = SITES) -> void:
 	var kept_state := map.random.state
 	var kept_batch: MeshBatch = map.batch
-	for spec: Array in specs:
+	var old := specs == SITES
+	for entry: Array in specs:
+		# (v0.95) The station's three stand elsewhere in the freight station (HiveStationNord).
+		var spec: Array = HiveStationNord.site(map, entry) if old else entry
 		if not map.room_of.has(str(spec[1])) or not LOOKS.has(str(spec[4])):
 			continue
 		# (v0.94) Not in a room this night's old route leads through (HiveMap.fork_rooms).
-		if specs == SITES and map.fork_rooms().has(str(spec[1])):
+		if old and map.fork_rooms().has(str(spec[1])):
 			continue
 		var room: Dictionary = map.room_of[str(spec[1])]
 		var side: int = spec[2]

@@ -480,6 +480,10 @@ const LINES := {
 		"Decontamination, how thoughtful. Wash off the dirt, you will need a clear head.",
 		"Such a tidy ritual. I let you in, you know. Breathe slowly while the cycle runs."
 	]],
+	"m2_n_freight": ["nadja", [
+		"The old freight station. They brought everything down here at night. Nobody was meant to see it.",
+		"This is where the cargo came in. The signal box is at the west end. I will need it soon."
+	]],
 	"m2_n_home": ["nadja", [
 		"Go home. Please. I will not say it again.",
 		"There is still a way back for you. Take it... before I close it.",
@@ -579,6 +583,11 @@ const LINES := {
 		"Platform is crawling. Clear it!",
 		"Fireteam, that platform is swarming with them. Clear it out before more come.",
 		"They are all over the platform. Clear every one of them, and quickly, because more will arrive if you wait."
+	]],
+	"m2_platform_n": ["coleman", [
+		"That is no passenger station. A freight yard. Clear the platform, and watch those arches.",
+		"Fireteam, this is a freight station, and it is crawling. Clear the platform before more come through the arches.",
+		"Freight platform, signal box at the far west end. Clear it out first, Fireteam."
 	]],
 	"m2_power": ["coleman", [
 		"The train will be loud. Hold the platform.",
@@ -4388,6 +4397,20 @@ const BARKS := {
 			"Platform first. Check behind the pillars.",
 			"Spread out along the edge. Look behind every column.",
 			"Slow and wide. Nothing gets by us."
+		]
+	},
+	"m2_station_n": {
+		"raven": [
+			"Cargo comes in at night. Nobody asks.",
+			"Too many arches. Too many ways in."
+		],
+		"scorpion": [
+			"A crane, a container, and a whole lot of zombies. Cozy.",
+			"Who builds a freight yard under a villa?"
+		],
+		"viper": [
+			"Freight platform. Clear it, and check behind the container.",
+			"Watch the arches. They will come through all three."
 		]
 	},
 	"m2_stay": {
