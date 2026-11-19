@@ -190,7 +190,7 @@ func dissolve() -> void:
 func sever(_part: String) -> Node3D:
 	return null
 
-func topple(_fling: Vector3, _headshot: bool = false) -> bool:
+func topple(_fling: Vector3, _headshot: bool = false, _after_fall: bool = false) -> bool:
 	return false
 
 func set_buffed(_on: bool) -> void:

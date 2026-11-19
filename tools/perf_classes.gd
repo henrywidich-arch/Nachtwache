@@ -39,6 +39,22 @@ func _run() -> void:
 	if map_id == "farm":
 		game.profile.mission = 1
 		game.start_run()
+	elif map_id.begins_with("stage:"):
+		# (v0.95) A stage of mission two as a night has it: --map=stage:security[:seed]
+		var parts := map_id.split(":")
+		game.profile.mission = 2
+		if parts.size() > 2:
+			game.hive.seed_wanted = int(parts[2])
+			game.hive.night = {}
+			game.hive.night_fresh = false
+		game.start_run()
+		await _frames(60)
+		var hive := game.cabin as HiveMap
+		for id in hive.areas:
+			hive.unlock(str(id), true)
+		game.hive._enter(parts[1])
+		await _frames(5)
+		game.player.global_position = game.hive.marker + Vector3(0, 0.08, 0)
 	elif map_id in ["tokyo", "jungle", "boss"]:
 		game.profile.mission = 2
 		game.start_run(true)

@@ -1,8 +1,82 @@
 [
   {
+    "version": "0.95",
+    "title": "Rätsel in den Räumen, der neue Hai, Tokio lebt",
+    "sections": [
+      {
+        "title": "Jeder dieser Räume hat jetzt sein eigenes Rätsel",
+        "items": [
+          "Gartenlabor: Der Ausgang ist zugewuchert. Irgendwo im Biotop liegt ein Flammenwerfer mit wenig Brennstoff (am Tisch daneben lässt er sich nachfüllen). Erst die zugewachsene Torsteuerung an der Wand freibrennen und einschalten, dann das Tor selbst freibrennen. Danach wird der Flammenwerfer wieder abgelegt.",
+          "Reaktorschacht: Zwei Brennstäbe am Fuß des Kerns sind überhitzt. Man zieht sie heraus und trägt sie mit beiden Händen – solange ohne Waffe – zum Kühlbecken auf der Galerie im Norden, wartet, bis sie abgekühlt sind, und setzt sie wieder ein.",
+          "Sezierlabor: Ein Forscher versteckt sich in der Leichenhalle und kennt als Einziger den Code. Er geht mit, holt zuerst seine Codekarte aus dem Präparatelager und tippt dann am Tastenfeld den Code ein. Er trägt keine Waffe – man muss ihn beschützen und ihm aufhelfen, wenn er fällt. (Sein Modell ist noch ein Platzhalter.)",
+          "Lagerhalle: Ein Container versperrt den Ausgang. Im Büro auf der Galerie wird der Kran eingeschaltet; er rollt langsam über die Halle, lässt den Haken herab, hebt den Container an und trägt ihn zur Seite – solange muss man durchhalten.",
+          "Forschungskaskade: Eine fremde Einheit plündert die Kaskade. Ihre Männer halten mehr aus und tragen einen kleinen Lebensbalken über dem Kopf, ihre Toten bleiben liegen. Irgendwo auf den Terrassen liegt ein Gesichtsscanner: damit einen der Toten erfassen, damit Coleman herausfinden kann, wer sie sind. (Soldaten-Skins als Platzhalter.)",
+          "Haibecken: Der Schlüssel des Schotts liegt am Grund des Beckens. Im Wasser schwimmt man jetzt richtig – [Leertaste] hoch, [C] runter, ohne Waffe – und unter Wasser wird das Bild grün-blau, mit Blasen und Platschen beim Eintauchen. Oben am Leser einsetzen, dann geht das Schott auf.",
+          "Keine „VERRIEGELT“-Schilder mehr über den Ausgängen: eine rote Lampe zeigt, dass zu ist, eine grüne, dass offen ist.",
+          "Testraum (F1 > WELT): neue Zeile „RÄTSEL DER RÄUME“ – jedes Rätsel lässt sich dort direkt durchspielen."
+        ]
+      },
+      {
+        "title": "Der neue Hai",
+        "items": [
+          "Henrys neuer Hai ersetzt die beiden alten: mit Textur, eigenem Skelett und Schwimmbewegungen, für das Spiel stark vereinfacht. Dazu in Blender neu gemacht: der Biss (Kopf hoch, Kiefer weit auf, zuschnappen), der Sprung aus dem Wasser und der Tod (er dreht sich auf den Rücken)."
+        ]
+      },
+      {
+        "title": "Ziele und Markierungen",
+        "items": [
+          "Der Zielmarker zeigt nicht mehr auf Schalter, die schon umgelegt sind.",
+          "Was man finden oder einschalten muss, ist von Anfang an markiert – und auf der Karte in der Ecke stehen alle Fundstücke, auch wenn es mehrere sind, auch am Rand, wenn sie weiter weg liegen."
+        ]
+      },
+      {
+        "title": "Funk vor dem Bahnhof",
+        "items": [
+          "Schon in der Villa und auf der Treppe nach unten brechen die Operatoren kurz in den Funk: ein Friedensangebot, das immer wieder im Rauschen abreißt. Der Trupp wundert sich, und Nadja tut es als Störung ab."
+        ]
+      },
+      {
+        "title": "Tokio",
+        "items": [
+          "Die Kirschbäume sind detaillierter (geneigter Stamm, Wurzeln, Äste mit Zweigen, dichtere Krone) und wiegen sich im Wind.",
+          "Fassaden mit feinen Fliesen, Ziegeln oder Wellblech flimmern in der Ferne nicht mehr (keine Ringmuster mehr beim Laufen); die Leuchtreklamen der Hängeschilder flackern nicht mehr gegeneinander.",
+          "Mehr Lampen geben echtes Licht, und manche Straßenlaternen haben einen Wackelkontakt: sie flackern oder gehen kurz aus und wieder an.",
+          "An den Wänden der Halle ist die Stadt in die Ferne weitergemalt: Häuserreihen hintereinander, die hinteren blasser im Dunst, mit erleuchteten Fenstern, roten Dachlichtern und Leuchtreklamen."
+        ]
+      },
+      {
+        "title": "Sonstiges",
+        "items": [
+          "Der Stachler fällt nach seiner Todesanimation in sich zusammen (Ragdoll), statt steif liegen zu bleiben."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.94",
     "title": "Mission 2: Neue Wege durch die Anlage",
     "sections": [
+      {
+        "title": "Drei neue Räume nach Henrys Konzeptbildern",
+        "items": [
+          "Forschungskaskade (neues Zufalls-Areal, riesig): Ein Schacht von 92 × 88 Metern, in den fünf Terrassen wie Stufen hinabführen. Oben die Galerie mit dem gläsernen Leitstand (Weltkarte, Pulte, Lagetisch) und Fenstern mit Berglandschaft, darunter Gewächshäuser zum Durchgehen, dann die Experimente mit leuchtend grünen Probentanks (in jedem schwebt ein Infizierter) und Glaslaboren, darunter die Aqua-Ebene mit Aquarien in der Wand, und ganz unten der rote Reaktorkern im Käfig, mit Dampf und pulsierendem Licht.",
+          "Wege in der Kaskade: Zwischen zwei Ebenen gibt es immer zwei Treppen an gegenüberliegenden Seiten, jede Ebene ist ein geschlossener Rundweg, und zwei Stege führen zum Ring um den Kern. Man kommt oben herein und muss bis zum Kern hinunter; hinaus geht es durch Versorgungstunnel unter den Terrassen oder durch die Hintertür des Leitstands. Geländer an allen Kanten.",
+          "Empfangshalle (neue Lobby): Marmorboden mit Sechseck, langer Empfangstresen mit Lichtband vor der Wand mit dem UMBRA-Logo, Warteecken vor großen Scheinfenstern mit Alpensee, Ringleuchte, Drehkreuze vor der gläsernen Dekontaminationsschleuse, Sicherheitsposten mit Kamerabildern.",
+          "Transit-Hub (zweiter Bahnhof): Der Zug fährt an einem eigenen Bahnsteig ein, dahinter zwei Stockwerke hohe Aquarien und zwei runde Säulen-Aquarien, die Rezeption TRANSIT CHECK-IN, ein Bildschirm mit Dschungelfluss, rote Bodenlichter am Bahnsteig. Am Sicherheitsposten neben den Drehkreuzen geht das Tor zum Sektor auf.",
+          "Viel feinere Einrichtung als bisher: Kuppelkameras mit Wandarm und blinkender LED, Monitore mit Fuß und Rahmen, Ordnerreihen mit beschrifteten Rücken, Bilderrahmen, Telefone, Wegweiser-Tafeln, Biogefahr-Schilder, Banner und harte Transportkisten mit dem Firmenzeichen.",
+          "Eigene Modelle für die neuen Räume: Getränkeautomaten mit Waren hinter Glas, Info-Terminals, Drehkreuze, ein Durchgangsscanner, Gepäckwagen, Laborkühlschränke mit Probenröhrchen, Laborbänke mit Spüle und Regal, Wasserspender, Serverschränke, große Zimmerpflanzen und der silberne Kopfwagen des Forschungszugs. Dazu freie Modelle (Poly Haven, CC0): Loungesessel, Couchtische, Feuerlöscher, Brandmelder, Wanduhren, Überwachungskameras, Kaffeewagen, Mikroskop, Laborgeräte, Gasflaschen, Regale, Werkzeugwagen, Verteilerkästen und Pflanzen.",
+          "Hinter jedem Scheinfenster liegt ein eigenes Landschaftsbild (13 verschiedene: Bergseen, Fjord, Almwiese, Gletscher, Herbstsee, Canyon, Lagune, Regenwald und mehr), nirgends zweimal dasselbe nebeneinander. Am Transit-Hub hängt eine Abfahrtstafel über dem Bahnsteig, die Geländer der Kaskade sind gelb wie in einer Anlage.",
+          "Kameras, Monitore, Ordnerreihen, DNA-Poster und Schreibtische sind jetzt richtige Modelle statt einfacher Kästen. Im Leitstand der Kaskade hängt eine Videowand mit sechs Kamerabildern, an der oberen Galerie stehen Pflanztröge am Geländer, die Lobby hat einen hellen Marmorboden, und über dem Hub hängt das Hallenschild FORSCHUNGSKOMPLEX · TRANSIT-HUB."
+        ]
+      },
+      {
+        "title": "Die Wege nach der Zugfahrt wechseln",
+        "items": [
+          "Der Zug kommt nicht mehr immer im Terminal an: In manchen Nächten fährt er in den Transit-Hub, den zweiten Bahnhof.",
+          "Nach dem Absturz oder dem Transit-Hub endet der erste Abschnitt manchmal in der Empfangshalle, und ein Lastenaufzug fährt direkt in die Verwaltung. Das Terminal, die Hauptlobby, wird dann übersprungen.",
+          "Testraum (F1 > WELT): Die drei neuen Räume stehen bei den Arealen, dazu eine neue Zeile „MISSION 2 · WEGE NACH DER ZUGFAHRT“ mit den neuen Abläufen."
+        ]
+      },
       {
         "title": "Zwei neue Bahnhöfe unter der Villa: Güterbahnhof und Werkbahnhof",
         "items": [
@@ -35,6 +109,39 @@
         ]
       },
       {
+        "title": "Prowler",
+        "items": [
+          "Der Prowler braucht nach jedem Besuch eine Pause, bevor er wiederkommt: mindestens 45 Sekunden, wenn ihr ihn vertrieben habt mindestens 80. Ein neuer Abschnitt verkürzt das nicht mehr, und auch der letzte Kampf in der Halle wartet diese Pause ab. Vorher kam er manchmal schon nach etwa 10 Sekunden zurück."
+        ]
+      },
+      {
+        "title": "Neue Waffe: KOBALT K-9",
+        "items": [
+          "Der Dienstkarabiner der blauen C.R.U.-Soldaten: kobaltblau eloxiert, weiße Einheitsmarkierungen, eine feine blaue Lichtlinie in den Rillen des Handschutzes und ein eingelassener Schusszähler hinten am Gehäuse. Das Licht glimmt bei jedem Schuss kurz auf, das Mündungsfeuer ist blau.",
+          "Abgestimmt zwischen G36 und FALKE: schnell (etwa 770 Schuss pro Minute), sehr ruhig und mit wenig Rückstoß, 32 Schuss, das schnellste Nachladen der Gewehre ab Runde 3, dafür weniger Schaden pro Treffer als die FALKE. Ab Runde 3 im Laden, 560 $, mit Rotpunkt, Zielfernrohr, Schalldämpfer und Lasermodul.",
+          "Die blauen Lichtlinien der K-9 hingen beim Rennen (und am Bildrand) ein Stück neben der Waffe in der Luft. Sie werden jetzt wie der Rest der Waffe gezeichnet und sitzen fest in den Rillen und im Gehäuse."
+        ]
+      },
+      {
+        "title": "Die Sprengkugeln der Striker sind jetzt Fleischknospen",
+        "items": [
+          "Was ein Striker beim Treffen und Sterben fallen lässt, sind keine glatten Kugeln mehr, sondern fleischige Knospen mit dunklen Adern, wie sie an den Pflanzen-Infizierten wachsen. Jede liegt anders gedreht. Kurz vor dem Platzen glühen sie von innen auf und schwellen an, die des schweren Strikers größer und röter."
+        ]
+      },
+      {
+        "title": "Fehler aus Henrys Screenshots behoben",
+        "items": [
+          "Pflanzen wuchsen lose aus dem Boden (in der Lounge, am Bahnsteig des Transit-Hubs und in den Pflanzkübeln der Kaskade): Die Modelle bestanden aus mehreren verstreuten Pflanzen ohne Topf. Jetzt stehen dort eigene Topfpflanzen (Anthurie mit roten Blüten im dunklen Keramiktopf) und die Kübel sind dicht bepflanzt mit Bogenhanf und großen Blättern, die über den Rand hängen.",
+          "Die grünen Pflanzenwände unter der oberen Galerie der Kaskade waren nur flache grüne Kästen mit ein paar Plättchen. Jetzt hängen dort modellierte Wandgärten mit Hunderten Blättern, Farnwedeln und herabhängenden Ranken, jedes zweite Feld gespiegelt.",
+          "Die Pflanzkübel aus Beton (Kaskade, Transit-Hub) hatten grüne Kugeln statt Pflanzen und eine flackernde Erdschicht. Jetzt sitzen echte Pflanzbeete darin, die Erde liegt sauber über dem Rand.",
+          "Texturen übereinander: Die Wände unter den Terrassen der Kaskade reichten bis genau in die Höhe des Bodens darüber, und ihre Oberkante flackerte als grauer Streifen durch den Boden. Sie enden jetzt knapp darunter.",
+          "Im Empfang standen Ordner halb in der Luft auf einem grauen Kasten. Dort steht jetzt ein Aktenschrank mit Schubladen, Griffen und Beschriftungsfeldern, und die Ordner stehen mittig darauf.",
+          "Die Beistelltische in den Warteecken waren schwarze Blöcke. Jetzt sind es Tischchen mit Holzplatte, dünnem Gestell und Ablage mit einem Buch.",
+          "Heu auf dem Zug: Die Holzkisten auf dem Flachwagen und überall unter der Erde sahen im Dunkeln wie Heuballen aus. Unten in der Anlage sind es jetzt lackierte Stahl-Transportkisten mit Rippen, Stahlecken, Verschlüssen und Schild.",
+          "Die Monstera im Topf hat dichtere, breitere Blätter und Erde im Topf bekommen."
+        ]
+      },
+      {
         "title": "Die festen Abschnitte nach dem Bahnhof sind nicht mehr jedes Mal gleich",
         "items": [
           "Terminal: Manchmal ist das große Tor zur Kontrolle verkeilt. Dann führt eine Luke an der Westwand des Terminals in einen langen Versorgungsgang, der nach Norden bis ins Großraumbüro der Verwaltung läuft.",
@@ -49,6 +156,34 @@
           "Zusammen mit den Varianten aus 0.89 (Sperr-Pult, eingestürzter Ring-Gang, Kantinentor, Leitstand) gibt es weit über tausend verschiedene Abläufe. Alles ergibt sich aus dem Seed der Nacht, im Koop sehen alle denselben Weg.",
           "In der Welt steht nichts geschrieben, was den Weg verrät: verklemmte Tore haben nur ein rotes Licht, Barrikaden und Einstürze sprechen für sich. Zielanzeige und Marker sagen, welcher Weg heute offen ist. Waffenverstecke stehen nie in einem Raum, durch den der Weg der Nacht führt.",
           "Testraum (F1 > WELT): Unter „MISSION 2 · FESTE WEGE, VARIANTEN“ lässt sich jede neue Variante direkt besuchen."
+        ]
+      },
+      {
+        "title": "Fehlerbehebungen in Park und Villa",
+        "items": [
+          "Unsichtbare Hindernisse in der Villa entfernt: Im Salon, in der Gemäldegalerie und hinter dem Haus standen unsichtbare Säulen im Weg. Es waren die Kollisionen der Labortanks aus der Reaktorhalle, die an die falsche Stelle gerieten. Sie stehen jetzt dort, wo die Tanks sind.",
+          "Landeplatz östlich der Villa liegt jetzt nördlich der Pergola. Vorher lag er halb auf deren Pflaster (flackernde, überlappende Bodentexturen), und zwei Säulenreihen standen auf dem Platz. Die Abwurfzone liegt dort jetzt nördlich des Landeplatzes.",
+          "Der Kies der seitlichen Landeplätze liegt nicht mehr auf gleicher Höhe wie anderes Pflaster und flackert nicht mehr."
+        ]
+      },
+      {
+        "title": "Tokio-Simulation",
+        "items": [
+          "Der Weg hinter der gesprengten Stahltür ist jetzt wirklich begehbar. Am Ende des Flurs stand eine schwarze Wand: Ein Einstiegsloch der Infizierten aus dem Verwaltungsgang ragte quer hinein, und die Tür zum Wachraum lag hinter dessen Waffenschrank. Der Flur führt jetzt durch eine eigene Tür direkt in den Verwaltungsgang, oder, wenn nach dem Terminal Areale kommen, zum Lastenaufzug am Flurende (auch wenn es T-1 statt T-2 ist).",
+          "In der Halle regnet es nicht mehr. Die Straßen bleiben nass, mit Pfützen und Spiegelungen, aber ohne Tropfen und Ringe.",
+          "Die Wände der Halle sind jetzt schwarz statt mit blauem Projektionsgitter. An der Decke leuchtet ein Nachthimmel mit funkelnden Sternen und einem schwachen Milchstraßenband. Die Träger und Scheinwerfer unter der Decke, die blauen Leuchtröhren an den Projektormasten und die blaue Leuchtnaht am Rand der Stadt sind weg.",
+          "Der Sternenhimmel reicht jetzt auch die Wände hinunter und verblasst dort langsam zur Straße hin, als ginge die Kuppel weiter.",
+          "Weniger Ruckler in großen Kämpfen (überall, am stärksten in Tokio): Braucht ein Bild länger und die Physik muss mehrere Schritte nachholen, werden Infizierte und Leichen nur noch einmal pro Bild animiert statt bei jedem Schritt. Das hatte sich vorher aufgeschaukelt. Die Physik holt pro Bild höchstens 4 Schritte nach.",
+          "Umfallende Leichen (Ragdolls) sind günstiger: Ihre Knochen werden ohne ständiges Neuberechnen des ganzen Skeletts gesetzt, und die teure Durchschlags-Prüfung gegen den Boden läuft nur noch, während der Körper fliegt."
+        ]
+      },
+      {
+        "title": "Neuer Gegner: der Stachler",
+        "items": [
+          "Ein großer Infizierter mit Knochenstacheln auf dem Rücken mischt sich ab der zweiten Runde ab und zu unter die normalen Horden, auf der Farm wie in der Anlage (höchstens zwei gleichzeitig). Er hält mehr aus als ein normaler Zombie und schlägt härter zu.",
+          "Er bewegt sich mit eigenen Animationen: schwerfälliger Zombie-Gang mit hängenden Armen, vornübergebeugter Lauf, zwei Klauenhiebe mit Schritt nach vorn, ein Stoß mit beiden Klauen und zwei eigene Tode, bei denen er auf die Stacheln fällt statt auf den Rücken.",
+          "Kommt er nah an dich heran, greift er manchmal nicht sofort an: Er macht einen Schritt nach vorn, stößt die Klauen nach dir, reißt sie zurück und schreit dich an, oder er duckt sich und beobachtet dich mit schiefem Kopf. Ein Treffer oder zu wenig Abstand beendet das sofort.",
+          "Testraum (F1 > GEGNER): neuer Knopf STACHLER. Dort zeigt er seine Drohpose jedes Mal, wenn er nah genug ist."
         ]
       }
     ]

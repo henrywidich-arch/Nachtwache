@@ -67,10 +67,13 @@ const MOODS := {
 	"sim": {"ambient": Color(0.3, 0.27, 0.42), "energy": 0.5, "fog": 0.005, "haze": 0.017, "glow": 0.9, "sky": 0.0, "moon": 0.0, "tint": Color(0.18, 0.07, 0.26)},
 	# The secret jungle (JungleLevel): late afternoon, warm and humid, the moon becomes a low
 	# sun there (JungleLevel._sun).
+	# (v0.95) The research cascade and the lobbies of UMBRA (scripts/areale/kaskade.gd,
+	# empfang.gd, transithub.gd): built to be seen - brighter than the rest of the facility.
+	"umbra": {"ambient": Color(0.6, 0.64, 0.72), "energy": 0.92, "fog": 0.0025, "haze": 0.009, "glow": 0.0, "sky": 0.0, "moon": 0.0, "tint": Color(0.12, 0.14, 0.18)},
 	"jungle": {"ambient": Color(0.64, 0.68, 0.52), "energy": 0.62, "fog": 0.0018, "haze": 0.009, "glow": 0.2, "sky": 1.0, "moon": 2.4, "tint": Color(0.62, 0.52, 0.32)}
 }
 ## The moods of places under the ground (no moon, no shadows of it).
-const BELOW := ["under", "sodium", "cold", "alarm", "core", "plant", "sick", "deep", "water", "bio", "cryo", "reactor", "store", "ward", "sim"]
+const BELOW := ["under", "sodium", "cold", "alarm", "core", "plant", "sick", "deep", "water", "bio", "cryo", "reactor", "store", "ward", "sim", "umbra"]
 ## Water that stands in a room: dark, smooth, with a slow swell that bends what is
 ## mirrored in it. It is drawn where it stands deeper than a few millimetres over the
 ## floor `floor_y`, so that a sheet of it may rise out of the floor like a shore.
@@ -2037,6 +2040,15 @@ func _solid(center: Vector3, size: Vector3, blocks_path: bool = true, yaw: float
 		return
 	_register(center, size, yaw)
 
+## (Its shape goes where the zone's frame puts it, as _add_shape does: CabinMap's own
+## places it in the map's coordinates. The tanks of the reactor hall, built in the hall's
+## frame, stood as six invisible pillars in and around the villa.)
+func _round_solid(base: Vector3, radius: float, height: float) -> void:
+	var before := body.get_child_count()
+	super(base, radius, height)
+	if nav_shift != Vector3.ZERO and body.get_child_count() > before:
+		(body.get_child(body.get_child_count() - 1) as Node3D).position += nav_shift
+
 # ---------------------------------------------------------------- paths
 
 func nearest_cell(pos: Vector3, level: int = -1) -> Vector2i:
@@ -2169,8 +2181,12 @@ func _routes(from_level: int, to_level: int) -> Array:
 		route_cache[key] = found
 	return route_cache[key]
 
+## (v0.95: up to six flights in a row - the research cascade alone has four between its top
+## and its floor, and a stairwell may lead to it.)
+const ROUTE_FLIGHTS := 6
+
 func _chains(at: int, goal: int, chain: Array, seen: Array, found: Array) -> void:
-	if chain.size() >= 4:
+	if chain.size() >= ROUTE_FLIGHTS:
 		return
 	for i in range(stairs.size()):
 		var stair: Dictionary = stairs[i]

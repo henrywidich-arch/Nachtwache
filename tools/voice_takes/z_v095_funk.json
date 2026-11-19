@@ -1,0 +1,20 @@
+{
+  "line": {
+    "m2_op_break_villa": {"speaker": "phantom", "takes": [
+      "Fireteam... do you copy? ... This is... not Helix. ... We are not your enemy. ... We have to work... together... down at the..."
+    ]},
+    "m2_op_break_stairs": {"speaker": "phantom", "takes": [
+      "Fireteam, come in! ... The station... we are waiting for you there. ... Do not shoot. ... The woman with you... she is not... ... Trust us..."
+    ]},
+    "m2_n_static": {"speaker": "nadja", "takes": [
+      "Interference. This deep, the rock eats every signal. Keep moving."
+    ]}
+  },
+  "bark": {
+    "m2_op_static": {
+      "viper": ["Who was that? That was not Coleman's channel."],
+      "scorpion": ["Great. Now the radio wants to be friends."],
+      "raven": ["Not your enemy, they say. Everybody says that."]
+    }
+  }
+}

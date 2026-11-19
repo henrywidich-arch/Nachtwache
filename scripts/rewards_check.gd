@@ -67,6 +67,39 @@ static func run(v: Node, game: Node3D) -> void:
 	v.expect(extended and worn_at_once and not rewards.holds("toxin/rifle") and not rewards.owned.has("toxin/rifle") and rewards.skin_for("rifle") == "vektor" and rewards.holds("vektor/rifle") and rewards.left_words("vektor/rifle").begins_with("2 T") and not Rewards.known("drache/ak"),
 		"The same prize again adds its days, a skin goes on its weapon when it is put on, what has run out is gone, and skins that were taken out of the game are not known any more")
 	rewards.clock_shift = 0
+	# --- (v0.95) seldom a skin for good
+	var forever_hard := 0
+	var forever_night := 0
+	var forever_plain := 0
+	var forever_gear := 0
+	for i in range(6000):
+		var a := Rewards.draw(rng, "hard")
+		var b := Rewards.draw(rng, "nightmare")
+		forever_hard += int(int(a.days) == Rewards.PERMANENT)
+		forever_night += int(int(b.days) == Rewards.PERMANENT)
+		forever_gear += int(int(a.days) == Rewards.PERMANENT and not "/" in str(a.id)) + int(int(b.days) == Rewards.PERMANENT and not "/" in str(b.id))
+		forever_plain += int(int(Rewards.draw(rng, "plain").days) == Rewards.PERMANENT)
+	rewards.owned.clear()
+	rewards.waiting.clear()
+	rewards.worn.clear()
+	rewards.taken.clear()
+	rewards.forever.clear()
+	rewards.add("toxin/rifle", 3)
+	rewards.add("toxin/rifle", Rewards.PERMANENT)
+	rewards.add("toxin/rifle", 7)
+	var forever_now := rewards.permanent("toxin/rifle") and rewards.holds("toxin/rifle") and not rewards.dormant("toxin/rifle") and not rewards.waiting.has("toxin/rifle") and rewards.items().has("toxin/rifle")
+	rewards.wear("toxin/rifle")
+	rewards.clock_shift = 3000 * Rewards.DAY
+	rewards.prune()
+	var forever_kept := rewards.holds("toxin/rifle") and rewards.skin_for("rifle") == "toxin" and rewards.left_words("toxin/rifle") == "DAUERHAFT"
+	rewards.clock_shift = 0
+	var reread := Rewards.new()
+	reread.stored = false
+	reread.read(JSON.parse_string(JSON.stringify({"forever": ["toxin/rifle", "medpack", "nix/rifle"], "worn": {"rifle": "toxin"}})))
+	var forever_saved: bool = reread.forever == ["toxin/rifle"] and reread.skin_for("rifle") == "toxin"
+	v.expect(forever_plain == 0 and forever_gear == 0 and forever_hard > 20 and forever_hard < 110 and forever_night > forever_hard and forever_now and forever_kept and forever_saved and Rewards.days_words(Rewards.PERMANENT) == "DAUERHAFT",
+		"(v0.95) Seldom a crate gives a skin for good (never the plain crate, never gear; SCHWER %d, ALBTRAUM %d of 6000): it is held at once, never runs out, more days change nothing, and it is kept in the file" % [forever_hard, forever_night])
+	rewards.forever.clear()
 	# --- the loadout: skins (no weapons: v0.88), backpack, mask, medpacks
 	rewards.owned.clear()
 	rewards.waiting.clear()

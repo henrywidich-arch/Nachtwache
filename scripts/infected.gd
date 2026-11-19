@@ -62,6 +62,17 @@ const TYPES := {
 		"radius": 0.34, "height": 0.95, "head": 0.7, "head_size": 0.2, "head_factor": 0.8, "reward": 30, "score": 150,
 		"stagger": "flinch", "pounce_damage": 16.0
 	},
+	# (2026-11-17) The Spiker ("Stachler"): bony spines out of its back, tall and quick. It turns up now and then
+	# among the plain ones (Game.horde_kind) and, close to its prey, sometimes stops to threaten or to watch it
+	# before it strikes (see _menace).
+	"spiker": {
+		"label": "STACHLER", "visuals": ["spiker"],
+		"voice": "growl", "idle": "moan", "strike": "attack", "pain": "pain", "death": "death",
+		"health": 170.0, "health_per_round": 9.0, "speed": 3.2, "speed_per_round": 0.05,
+		"damage": 14.0, "reach": 1.45, "attack_time": 0.8, "attack_gap": 1.35, "strike_at": 0.42,
+		"radius": 0.32, "height": 1.85, "head": 1.55, "head_size": 0.17, "head_factor": 1.0, "reward": 45, "score": 225,
+		"stagger": "flinch"
+	},
 	"leech": {
 		"label": "LEECH", "visuals": ["leech"],
 		"voice": "screech", "idle": "striker_idle", "strike": "striker_attack", "pain": "striker_attack", "death": "striker_death",
@@ -98,7 +109,8 @@ const TYPES := {
 	},
 	# An infected shark of the flooded laboratory. `shark`: it lives in water (see Shark).
 	"shark": {
-		"label": "HAI", "visuals": ["shark1", "shark2"], "shark": true,
+		# (v0.95, Henry) Henry's new shark (shark3) in place of the two before it.
+		"label": "HAI", "visuals": ["shark3"], "shark": true,
 		"voice": "prowler_growl", "idle": "gurgle", "strike": "dog_bite", "pain": "prowler_pain", "death": "prowler_death",
 		"health": 1100.0, "health_per_round": 0.0, "speed": 3.4, "speed_per_round": 0.0,
 		"damage": 42.0, "reach": 1.35, "attack_time": 0.6, "attack_gap": 1.0, "strike_at": 0.26,
@@ -535,6 +547,21 @@ var entering: HiveEntries = null
 ## Fresh out of such a way in: the seconds left in which it is quicker, takes less and
 ## deals less (HiveEntries.FRESH_*; HiveEntries counts them down and shows them).
 var fresh := 0.0
+## The Spiker's pose before its prey (_menace): "" none, "spk_threat" or "spk_watch"; how long it is held; the
+## seconds before it may try again; the health it had when it began (a hit breaks it off). `menace_always`: the
+## test room's Spiker poses every time it gets the chance.
+const MENACE_RANGE := Vector2(3.2, 8.0)
+const MENACE_CHANCE := 0.45
+const MENACE_WATCH := 0.4
+const MENACE_HOLD := Vector2(1.8, 3.4)
+const MENACE_THREAT := 3.3
+const MENACE_WAIT := Vector2(10.0, 18.0)
+const MENACE_BREAK := 2.0
+var menace := ""
+var menace_left := 0.0
+var menace_wait := 0.0
+var menace_health := 0.0
+var menace_always := false
 func harm() -> float:
 	return float(game.rules.harm) * (HiveEntries.FRESH_HARM if fresh > 0.0 else 1.0)
 
@@ -919,6 +946,16 @@ func show_cue(action: String, args: Array) -> void:
 			model.hit(float(args[0]), float(args[1]))
 		"idle_act":
 			model.idle_act(str(args[0]), float(args[1]))
+		"menace":
+			model.menace(str(args[0]), float(args[1]))
+			if str(args[0]) == "spk_threat":
+				# a growl as it steps in, the scream when it tears its claws back
+				game.sounds.play_at(str(voices.voice), mouth(), 0.0, 0.9)
+				get_tree().create_timer(1.5).timeout.connect(func() -> void:
+					if is_instance_valid(self) and not dead and model.state == "scream":
+						game.sounds.play_at("prowler_growl", mouth(), 4.0, 1.25))
+			else:
+				game.sounds.play_at(str(voices.idle), mouth(), -3.0, 0.75)
 		"wake":
 			model.wake()
 		"dodge":
@@ -1032,7 +1069,15 @@ func _physics_process(delta: float) -> void:
 		_smoulder(delta)
 		if slide != Vector3.ZERO:
 			_slide_on(delta)
-		model.animate(delta, 0.0)
+		# (v0.94) A dead body is posed once per drawn frame too (see _pose): a ragdoll's ten
+		# parts drive its bones, and each extra catch-up step did it again for nothing.
+		pose_due += delta
+		var frame := Engine.get_process_frames()
+		if frame == posed_frame and DisplayServer.get_name() != "headless":
+			return
+		posed_frame = frame
+		model.animate(pose_due, 0.0)
+		pose_due = 0.0
 		return
 	if cloud != null:
 		_drift(delta)
@@ -1089,6 +1134,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if kind == "ripper" and _pounce(delta, target, distance, same_floor):
 		_ambient(delta, Vector3(offset.x, 0, offset.y).normalized(), leap == "crouch")
+		return
+	if kind == "spiker" and _menace(delta, target, distance, same_floor):
+		_ambient(delta, Vector3(offset.x, 0, offset.y).normalized(), true)
 		return
 	if repath_left <= 0:
 		path = game.cabin.path_between(global_position, target)
@@ -1219,15 +1267,22 @@ func _physics_process(delta: float) -> void:
 ## sees the difference, the hits land as before.
 var pose_due := 0.0
 var pose_skipped := 0
+## (v0.94) The drawn frame the body was last posed for: when a slow frame makes the physics
+## catch up with two or three steps before the next picture, only the first poses it (the
+## time of the others is saved up) - each extra pose only made the next frame slower still
+## (Henry: lag in the Tokyo hall).
+var posed_frame := -1
 
 func _pose(delta: float, speed: float) -> void:
 	var every := _pose_every()
 	pose_due += delta
-	if pose_skipped + 1 < every:
+	var frame := Engine.get_process_frames()
+	if pose_skipped + 1 < every or (frame == posed_frame and DisplayServer.get_name() != "headless"):
 		pose_skipped += 1
 		model.travel = 0.0
 		return
 	model.animate(pose_due, speed)
+	posed_frame = frame
 	pose_due = 0.0
 	pose_skipped = 0
 
@@ -1631,6 +1686,35 @@ func _pounce(delta: float, target: Vector3, distance: float, same_floor: bool) -
 				repath_left = 0.0
 	return true
 
+## The Spiker close to its prey: now and then it does not strike at once but stops, turned to it, and either
+## threatens (rises, spreads its claws, rattles its spines) or crouches and watches. A hit, prey that comes too
+## close or the time running out ends it, and it goes for the prey. Returns true while it poses.
+func _menace(delta: float, target: Vector3, distance: float, same_floor: bool) -> bool:
+	menace_wait -= delta
+	if menace == "":
+		if not alert or held_left > 0.0 or attack_clock >= 0.0 or menace_wait > 0.0 or not same_floor:
+			return false
+		if distance < MENACE_RANGE.x or distance > MENACE_RANGE.y or not is_on_floor() or not _clear_line(target, true):
+			return false
+		menace_wait = randf_range(MENACE_WAIT.x, MENACE_WAIT.y) if not menace_always else 4.0
+		if not menace_always and randf() >= MENACE_CHANCE:
+			return false
+		menace = "spk_watch" if randf() < MENACE_WATCH else "spk_threat"
+		# (The display runs its course: step, claws shoved out and torn back, the scream.)
+		menace_left = MENACE_THREAT if menace == "spk_threat" else randf_range(MENACE_HOLD.x, MENACE_HOLD.y)
+		menace_health = health
+		cue("menace", [menace, menace_left])
+	menace_left -= delta
+	velocity = Vector3.ZERO if is_on_floor() else Vector3(0, velocity.y - delta * GRAVITY, 0)
+	move_and_slide()
+	if menace_left <= 0.0 or health < menace_health - 0.5 or distance < MENACE_BREAK or not same_floor or not is_instance_valid(prey):
+		menace = ""
+		cue("wake")
+		cooldown = minf(cooldown, 0.15)
+		repath_left = 0.0
+		return false
+	return true
+
 ## The shambling ends: the infected has seen a survivor or been shot.
 func _notice(distance: float) -> void:
 	growl_left = randf_range(1.5, 5.0)
@@ -1933,6 +2017,9 @@ func _slide_on(delta: float) -> void:
 ## Called on host and puppet alike once the body is down for good.
 func _remove_after(seconds: float) -> void:
 	_retire()
+	# (v0.95) A body a riddle needs stays where it fell (PuzzleCascade: the face scanner).
+	if has_meta("keep_body"):
+		return
 	var tween := create_tween()
 	tween.tween_interval(maxf(0.1, seconds - 1.2))
 	# (From wherever it lies by then: a body shot on its way out of a ceiling falls first.)

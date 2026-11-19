@@ -11,7 +11,10 @@ extends InfectedVisual
 ## height of the trunk (belly below the axis).
 const LOOKS := {
 	"shark1": {"scene": "res://assets/models/shark1.glb", "fin": 0.89, "nose": 1.60, "tail": 2.2, "head": Vector3(1.22, 0.06, 0.36), "belly": 0.4},
-	"shark2": {"scene": "res://assets/models/shark2.glb", "fin": 0.72, "nose": 1.60, "tail": 2.2, "head": Vector3(1.22, 0.04, 0.34), "belly": 0.36}
+	"shark2": {"scene": "res://assets/models/shark2.glb", "fin": 0.72, "nose": 1.60, "tail": 2.2, "head": Vector3(1.22, 0.04, 0.34), "belly": 0.36},
+	# (v0.95) Henry's Meshy shark with its own skeleton and swimming clips; the bites and the
+	# death made for it in Blender (tools/blender_prepare_shark3.py).
+	"shark3": {"scene": "res://assets/models/shark3.glb", "fin": 1.0, "nose": 1.9, "tail": 1.85, "head": Vector3(1.45, 0.06, 0.42), "belly": 0.5}
 }
 ## Ground speed (m/s) of the slow and the fast tail beat at normal playback.
 const SWIM_SPEED := 1.8

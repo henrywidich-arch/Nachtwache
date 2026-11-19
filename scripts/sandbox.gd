@@ -8,7 +8,7 @@ extends Node
 ## that asks whether there is a story or a last round answers as it does there.
 
 ## What can be put on the field, in the order of the menu: [kind, name on the button].
-const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"], ["monkey", "AFFE"], ["monkey_thrower", "BRÜLLAFFE"], ["ape", "SILBERRÜCKEN"]]
+const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["spiker", "STACHLER"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"], ["monkey", "AFFE"], ["monkey_thrower", "BRÜLLAFFE"], ["ape", "SILBERRÜCKEN"]]
 ## The sharks, which only live in water: a click takes the survivor to the test pool
 ## (SharkPool) and puts them into it. [look, name on the button]
 const SHARKS := [["shark1", "HAI (VERSEUCHT)"], ["shark2", "HAI (BLAU)"]]
@@ -128,6 +128,18 @@ func _process(delta: float) -> void:
 		else:
 			convoy.update(delta)
 			convoy.display(delta)
+	if puzzle != null:
+		if not is_instance_valid(puzzle):
+			puzzle = null
+		elif not puzzle.solved:
+			puzzle.update(delta)
+			if puzzle.solved:
+				puzzle.finish()
+				var map := game.cabin as HiveMap
+				if map != null and map.points.has("%s_out" % puzzle.piece.id):
+					map.set_port("%s_out" % puzzle.piece.id, true)
+				game.sounds.play_sound("clear")
+				game.hud.announce("RÄTSEL GELÖST", "So geht in einer Nacht die Tür auf. F1: Menü – auf der Seite WELT zu den anderen Räumen.", 5)
 	# One line after the other.
 	voice_left -= delta
 	if voice_left <= 0.0:
@@ -258,6 +270,9 @@ func _one(kind: String, at: Vector3) -> Infected:
 	else:
 		enemy = game.spawn_enemy(kind)
 		enemy.position = at + Vector3(0, 0.08, 0)
+	# (The Spiker here shows its poses every time it gets close: to look at them.)
+	if kind == "spiker":
+		enemy.menace_always = true
 	# He looks at whoever called him.
 	var to := player.global_position - at
 	enemy.model.rotation.y = atan2(-to.x, -to.z)
@@ -399,7 +414,10 @@ func visit(def: String) -> void:
 		game.start_run(true)
 		return
 	drop_convoy()
-	if def == JUNGLE_VISIT or def == JUNGLE_PORTAL:
+	if def.begins_with(PUZZLE_VISIT):
+		# (v0.95) A room of the showcase with its riddle running (see _place_visit).
+		game.visit_night = {}
+	elif def == JUNGLE_VISIT or def == JUNGLE_PORTAL:
 		# The secret jungle: the classic night with it and its portal.
 		game.visit_night = HiveLayout.with_jungle(HiveLayout.classic(), true)
 	elif def == TOKYO_VISIT or def == TOKYO_IZAKAYA or def.begins_with(TOKYO_HOUSE) or def == TOKYO_CONVOY:
@@ -419,11 +437,23 @@ func visit(def: String) -> void:
 					found = true
 			if found:
 				break
+	elif def.begins_with(ROUTE_VISIT):
+		# (v0.95) A night whose way after the ride is that one (the first seed that has it).
+		var want := def.trim_prefix(ROUTE_VISIT)
+		for seed_value in range(1, 400):
+			var night := HiveLayout.plan(seed_value)
+			var hub := bool(night.get("hub", false))
+			var skip := HiveLayout.skips(night)
+			var crash := bool(night.get("crash", false))
+			if (want == "hub" and hub and not skip) or (want == "skip" and crash and skip) or (want == "hubskip" and hub and skip):
+				game.visit_night = night
+				break
 	elif def.begins_with(OLD_VISIT):
 		# (v0.94) A fork of the old route: the classic night with it (HiveLayout.old_visit).
 		var pick := def.trim_prefix(OLD_VISIT).split("=")
 		game.visit_night = HiveLayout.old_visit(pick[0], pick[1] if pick.size() > 1 else "")
-	elif str(game.visit_night.get("key", "")).ends_with("+tokio") or str(game.visit_night.get("key", "")).begins_with(HiveLayout.JUNGLE_KEY) or str(game.visit_night.get("key", "")).begins_with(HiveLayout.OLD_VISIT_KEY):
+	else:
+		# (A piece of the showcase: whatever night an earlier visit asked for is not this one.)
 		game.visit_night = {}
 	game.start_run(true)
 
@@ -431,6 +461,21 @@ func visit(def: String) -> void:
 ## "altweg:<fork>=<value>": the label of its button, where one stands and which way one
 ## looks, and what the test room says there.
 const OLD_VISIT := "altweg:"
+## (v0.95) The ways after the train ride (HiveLayout.route_dice), as visits "weg:<which>":
+## the label of the button, the piece one stands in, and what the test room says there.
+const ROUTE_VISIT := "weg:"
+const ROUTES := [
+	["hub", "ZUG KOMMT IM TRANSIT-HUB AN", "transithub", "In dieser Nacht fährt der Zug nicht ins Terminal, sondern in den Transit-Hub, den zweiten Bahnhof. Am Sicherheitsposten neben den Drehkreuzen geht das Tor zum Sektor auf."],
+	["skip", "ABSTURZ · EMPFANGSHALLE · VERWALTUNG", "empfang", "Nach dem Absturz endet der erste Abschnitt in der Empfangshalle, und ein Lastenaufzug fährt direkt in die Verwaltung: das Terminal wird übersprungen."],
+	["hubskip", "TRANSIT-HUB · EMPFANGSHALLE · VERWALTUNG", "empfang", "Der Zug kommt im Transit-Hub an, und der erste Abschnitt endet in der Empfangshalle: von dort geht es mit dem Aufzug direkt in die Verwaltung, ohne Terminal."]
+]
+
+static func route(def: String) -> Array:
+	for entry: Array in ROUTES:
+		if def == ROUTE_VISIT + str(entry[0]):
+			return entry
+	return []
+
 ## (v0.94) The gates of the old map that lead straight into a chain of areas, as visits
 ## "durchgang:<id>" (HiveLayout.DOORS): their buttons' labels.
 const WALK_VISIT := "durchgang:"
@@ -481,21 +526,41 @@ func drop_convoy() -> void:
 	if convoy != null:
 		convoy.clear()
 	convoy = null
+	if puzzle != null and is_instance_valid(puzzle):
+		puzzle.clear()
+	puzzle = null
+
+## (v0.95) A room with its riddle (AreaPuzzle), as visit "raetsel:<area>".
+const PUZZLE_VISIT := "raetsel:"
+const PUZZLE_LABELS := {"gartenlabor": "GARTENLABOR  ·  FLAMMENWERFER", "reaktorschacht": "REAKTORSCHACHT  ·  BRENNSTÄBE", "sezierlabor": "SEZIERLABOR  ·  FORSCHER", "lagerhalle": "LAGERHALLE  ·  KRAN", "kaskade": "KASKADE  ·  FREMDE EINHEIT", "haifischlabor": "HAIBECKEN  ·  SCHLÜSSEL"}
+## The riddle that runs in the test room.
+var puzzle: AreaPuzzle
 
 ## [E] for the launcher of the test room's visit. True if it was for it.
 func use_convoy() -> bool:
+	if _riddle_on() and puzzle.use_near(game.player):
+		return true
 	if convoy == null:
 		return false
 	var near := convoy.near_use(game.player.global_position)
 	return not near.is_empty() and convoy.use(game.player, str(near.key))
 
+func _riddle_on() -> bool:
+	return puzzle != null and is_instance_valid(puzzle) and not puzzle.solved
+
 func convoy_prompt() -> String:
+	if _riddle_on() and puzzle.prompt() != "":
+		return puzzle.prompt()
 	return "" if convoy == null else str(convoy.near_use(game.player.global_position).get("text", ""))
 
 func convoy_lines() -> Array[String]:
+	if _riddle_on():
+		return puzzle.lines()
 	return [] as Array[String] if convoy == null else convoy.summary()
 
 func convoy_marks() -> Array:
+	if _riddle_on():
+		return puzzle.markers()
 	return [] if convoy == null else convoy.markers()
 
 ## Back to the test room on the farm.
@@ -521,6 +586,10 @@ func visit_spot(def: String) -> Array:
 		return [at, atan2(-out.x, -out.y)]
 	if def.begins_with(OLD_VISIT) and not old_fork(def).is_empty():
 		return [old_fork(def)[3], float(old_fork(def)[4])]
+	if def.begins_with(ROUTE_VISIT) and not route(def).is_empty():
+		return visit_spot(str(route(def)[2]))
+	if def.begins_with(PUZZLE_VISIT):
+		return visit_spot(def.trim_prefix(PUZZLE_VISIT))
 	if def == BOSS_VISIT and map.points.has("boss_vorraum"):
 		return [map.points.boss_vorraum, 0.0]
 	if def == JUNGLE_VISIT and map.points.has("jungle_arrive"):
@@ -593,6 +662,24 @@ func _place_visit() -> void:
 		return
 	if visit_id.begins_with(WALK_VISIT):
 		game.hud.announce("TESTRAUM  ·  " + str(WALK_LABELS.get(visit_id.trim_prefix(WALK_VISIT), "DURCHGANG")), "Durch dieses Tor und den kurzen Gang dahinter geht es in dieser Nacht direkt ins nächste Areal, ohne Aufzug.", 8)
+		return
+	if visit_id.begins_with(PUZZLE_VISIT):
+		# (v0.95) The room's riddle runs as in a night; its way out is shut until it is solved.
+		var area := visit_id.trim_prefix(PUZZLE_VISIT)
+		for piece: Dictionary in map.night.get("pieces", []):
+			if str(piece.def) == area and int(piece.get("chain", 0)) == 0:
+				if map.points.has("%s_out" % piece.id):
+					map.set_port("%s_out" % piece.id, false, true)
+				puzzle = AreaPuzzle.make(game, map, piece)
+				if puzzle != null:
+					puzzle.testing = true
+					game.hud.announce("TESTRAUM  ·  " + str(PUZZLE_LABELS.get(area, area.to_upper())), puzzle.detail(), 8)
+				break
+		return
+	if visit_id.begins_with(ROUTE_VISIT):
+		var way := route(visit_id)
+		if not way.is_empty():
+			game.hud.announce("TESTRAUM  ·  " + str(way[1]), str(way[3]) + " F1: Menü – auf der Seite WELT zu den anderen Wegen.", 9)
 		return
 	if visit_id.begins_with(OLD_VISIT):
 		var fork := old_fork(visit_id)

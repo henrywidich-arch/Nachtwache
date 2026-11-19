@@ -283,6 +283,9 @@ var story_in_checks := false
 var intro_skipped := false
 ## Ring on the floor where the squad was told to hold.
 var hold_marker: MeshInstance3D
+## (v0.95) Somebody a riddle of a room has the squad bring through it (PuzzleDissection):
+## helped up like the squad when down.
+var escorted: Teammate
 ## The test room (see Sandbox): a match without rounds for trying things out.
 var sandbox: Sandbox
 ## The second mission (see HiveDirector), and the two maps: the farm, and the villa with
@@ -1160,9 +1163,15 @@ func show_way() -> void:
 
 ## The places the HUD and the map in the corner point at.
 func markers() -> Array:
+	return nearest_of_each(all_markers(), player.global_position if is_instance_valid(player) else Vector3.INF)
+
+## (v0.95) Every mark, also all of several things with the same word: the map in the corner
+## shows them all (Henry: of several things to find only one was on the map); the marks on
+## the screen keep only the nearest of each word.
+func all_markers() -> Array:
 	# (In the second mission also the side goals: the weapon caches the survivor knows of.)
-	var all: Array = hive.markers() + hive.caches.markers() if hive.on else mission.markers() + sandbox.convoy_marks()
-	return nearest_of_each(all, player.global_position if is_instance_valid(player) else Vector3.INF)
+	var test: Array = sandbox.convoy_marks() if sandbox.on else []
+	return hive.markers() + hive.caches.markers() + test if hive.on else mission.markers() + test
 
 ## Of several markers with the same word (canisters, fuses, switches, things to pick up)
 ## only the nearest one is shown (v0.86): the one to go to next, not all of them at once.
@@ -1435,11 +1444,26 @@ func show_blind(center: Vector3) -> void:
 		hud.blind(strength)
 		sounds.play_sound("ring", lerpf(-14.0, 0.0, strength))
 
+## (2026-11-17) Now and then a plain infected of a horde comes as a Spiker (Infected.TYPES.spiker): from the
+## second round on, one in SPIKER_SHARE, never more than SPIKER_MOST at once. Not in the checks, which count kinds.
+const SPIKER_SHARE := 0.06
+const SPIKER_MOST := 2
+const SPIKER_FROM := 2
+
+func horde_kind(kind: String) -> String:
+	if kind != "mauler" or check_mode or wave < SPIKER_FROM or randf() >= SPIKER_SHARE:
+		return kind
+	var standing := 0
+	for node in get_tree().get_nodes_in_group("infected"):
+		if (node as Infected).kind == "spiker" and not (node as Infected).dead:
+			standing += 1
+	return "spiker" if standing < SPIKER_MOST else kind
+
 ## Spawns the next queued infected, or a specific kind for tests and previews.
 func spawn_enemy(forced_kind: String = "", visual: String = "") -> Infected:
 	var kind := forced_kind
 	if kind == "":
-		kind = "mauler" if spawn_queue.is_empty() else str(spawn_queue.pop_front())
+		kind = horde_kind("mauler" if spawn_queue.is_empty() else str(spawn_queue.pop_front()))
 	if kind == "cru_shield" and forced_kind == "":
 		# A wall of shields is no fight any more: while one stands, the next comes without.
 		var standing := 0
@@ -2015,6 +2039,9 @@ func fallen_mate() -> Teammate:
 	var squad: Array = team.duplicate()
 	if is_instance_valid(story.nadja):
 		squad.append(story.nadja)
+	# (v0.95) Somebody a riddle of a room has the squad bring through it (PuzzleDissection).
+	if is_instance_valid(escorted):
+		squad.append(escorted)
 	for mate in squad:
 		if mate.down and mate.visual.head_position().distance_to(player.global_position + Vector3(0, 0.5, 0)) < 2.6:
 			return mate
@@ -3022,7 +3049,7 @@ func _run_figures_check() -> void:
 			await tick.call(0.2)
 	if "sharks" in parts:
 		var pool := sandbox.shark_pool()
-		for look in ["shark1", "shark2"]:
+		for look in ["shark3"]:
 			var shark := Shark.spawn_in(self, pool.water, Vector3.INF, look)
 			shark.set_physics_process(false)
 			# Lifted over the deck, to be seen whole.
@@ -3057,8 +3084,8 @@ func _run_figures_check() -> void:
 		var water := pool.water
 		sandbox.frozen = false
 		sandbox.to_pool()
-		var first := Shark.spawn_in(self, water, water.inside(Vector3(SharkPool.AT.x - 3.0, 0, SharkPool.AT.z), 1.0), "shark1")
-		var second := Shark.spawn_in(self, water, water.inside(Vector3(SharkPool.AT.x + 5.0, 0, SharkPool.AT.z + 2.0), 1.0), "shark2")
+		var first := Shark.spawn_in(self, water, water.inside(Vector3(SharkPool.AT.x - 3.0, 0, SharkPool.AT.z), 1.0), "shark3")
+		var second := Shark.spawn_in(self, water, water.inside(Vector3(SharkPool.AT.x + 5.0, 0, SharkPool.AT.z + 2.0), 1.0), "shark3")
 		await tick.call(3.0)
 		await _capture_from(folder, "pool_01_overview.png", SharkPool.AT + Vector3(-11.0, 6.5, -13.0), SharkPool.AT + Vector3(0, -0.5, 0), 60.0)
 		await _capture(folder, "pool_02_deck.png")
@@ -3489,6 +3516,16 @@ func _run_areas_check() -> void:
 		var views: Array = []
 		for view: Array in info.get("views", []):
 			views.append([str(view[0]), origin + (view[1] as Vector3), origin + (view[2] as Vector3)])
+		# --areas-look=name@x,y,z@x,y,z (piece coordinates, several allowed): only these views.
+		var looks: Array = []
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--areas-look="):
+				var bits := arg.trim_prefix("--areas-look=").split("@")
+				var eye := bits[1].split_floats(",")
+				var aim := bits[2].split_floats(",")
+				looks.append([bits[0], origin + Vector3(eye[0], eye[1], eye[2]), origin + Vector3(aim[0], aim[1], aim[2])])
+		if not looks.is_empty():
+			views = looks
 		# (A piece may name one more view of its own: "kapsel" in the cryo archive.)
 		if (piece.get("points", {}) as Dictionary).has("kapsel_auge"):
 			views.append(["kapsel", piece.points.kapsel_auge, piece.points.kapsel_ziel])

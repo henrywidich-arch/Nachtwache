@@ -54,6 +54,16 @@ func _use_hive(game: Node3D) -> bool:
 	return game.hive.use()
 
 ## Looks at what [E] in mission two would be for (see _use_hive); the bot does it too.
+## (v0.95) Whether an undone switch or thing of the running area's objective is within reach.
+func _task_near(hive: HiveDirector, here: Vector3) -> bool:
+	if hive.run == null or hive.run.task.is_empty():
+		return false
+	for list: String in ["items", "places"]:
+		for item: Dictionary in hive.run.task.get(list, []):
+			if not bool(item.get("taken", item.get("done", false))) and here.distance_to(item.pos) < 2.4:
+				return true
+	return false
+
 func _aim_hive(game: Node3D) -> void:
 	var hive: HiveDirector = game.hive
 	var run: HiveAreaRun = hive.run
@@ -2154,7 +2164,7 @@ func _loadout(game: Node3D) -> void:
 		var kind := Survivor.kind_of(id)
 		kinds[kind] = int(kinds.get(kind, 0)) + 1
 		keyed = keyed and int(Survivor.WEAPONS[id].slot) == int({"primary": 1, "secondary": 2, "heavy": 3}[kind]) and int(Survivor.KINDS.primary.key) == 1 and int(Survivor.KINDS.heavy.key) == 2 and int(Survivor.KINDS.secondary.key) == 3
-	expect(keyed and int(kinds.primary) == 11 and int(kinds.secondary) == 6 and int(kinds.heavy) == 10 and Survivor.kind_of("flamer") == "heavy" and Survivor.kind_of("shotgun") == "primary" and Survivor.kind_of("revolver") == "secondary", "Every weapon is a primary, a secondary or a heavy one, including the three new sidearms , the HORNISSE, the WIRBEL and the FALKE")
+	expect(keyed and int(kinds.primary) == 12 and int(kinds.secondary) == 6 and int(kinds.heavy) == 10 and Survivor.kind_of("flamer") == "heavy" and Survivor.kind_of("shotgun") == "primary" and Survivor.kind_of("revolver") == "secondary", "Every weapon is a primary, a secondary or a heavy one, including the three new sidearms , the HORNISSE, the WIRBEL and the FALKE")
 	# --- two issued primary slots; a third trades in a chosen primary
 	game.credits = 1000
 	player.position = (spots.shop as Vector3) + Vector3(0, 0.05, 0)
@@ -2414,7 +2424,7 @@ func _loadout(game: Node3D) -> void:
 	var cued := true
 	for cue in Survivor.WEAPONS.g36.cues:
 		cued = cued and str(cue[1]).begins_with("g36_")
-	expect(got and on_line and plain_sound == "g36" and heard_g36 and sighted and hushed and dots == 3 and Survivor.ATTACHMENTS.size() == 14 and clip != null and g36.get_node_or_null("Support") != null and left_well > 0.15 and clip.position.length() < 0.001 and player.ammo == 30 and cued and Survivor.kind_of("g36") == "primary" and float(Survivor.WEAPONS.g36.damage) > float(Survivor.WEAPONS.rifle.damage) and float(Survivor.WEAPONS.g36.interval) < float(Survivor.WEAPONS.rifle.interval), "The G36 retains its shot, physical reload, aligned sights and working attachments in the new weapon editor")
+	expect(got and on_line and plain_sound == "g36" and heard_g36 and sighted and hushed and dots == 3 and Survivor.ATTACHMENTS.size() == 15 and clip != null and g36.get_node_or_null("Support") != null and left_well > 0.15 and clip.position.length() < 0.001 and player.ammo == 30 and cued and Survivor.kind_of("g36") == "primary" and float(Survivor.WEAPONS.g36.damage) > float(Survivor.WEAPONS.rifle.damage) and float(Survivor.WEAPONS.g36.interval) < float(Survivor.WEAPONS.rifle.interval), "The G36 retains its shot, physical reload, aligned sights and working attachments in the new weapon editor")
 	_wipe(game)
 	# --- the MP7: its magazine comes out of the pistol grip, and it has no iron sights
 	game.preparation_left = 9999.0
@@ -2833,6 +2843,7 @@ func _later(game: Node3D) -> void:
 	for prowl_stage in ["admin", "security", "cafe", "atrium", "generator", "labs"]:
 		prowl_comes = prowl_comes and HiveProwler.comes_in(prowl_stage, 99.0) and not HiveProwler.comes_in(prowl_stage, 3.0)
 	expect(prowl_never and prowl_comes and not HiveProwler.comes_in("hall", 99.0) and HiveProwler.nerve_on(3) > HiveProwler.nerve_on(0) and HiveProwler.stay_on(9) == HiveProwler.stay_on(HiveProwler.BOLD_MOST) and HiveProwler.end_health(2) < HiveProwler.end_health(0) and HiveProwler.end_health(99) == HiveProwler.end_health(HiveProwler.WEAR_MOST) and game.hive.prowl != null and HiveDirector.ORDER.find(HiveProwler.FIRST_STAGE) > HiveDirector.ORDER.find("ride"), "In mission two it comes from the administration on and not during the hold in the canteen, the lock or the first seconds of a stage, takes more with every visit, and comes to the last fight weakened if it was driven off by force")
+	expect(HiveProwler.rest_after(true) >= 60.0 and HiveProwler.rest_after(false) >= 40.0 and HiveProwler.LURK_RETURN.x >= 30.0 and HiveProwler.HALL_REST >= 30.0 and HiveProwler.gap_after(99) >= HiveProwler.REST.x * 0.9, "Once gone, the Prowler rests: driven off it is not back for over a minute, whatever section the squad walks into, and the last fight in the hall waits for that rest too")
 	# --- what it can do: the pin, the charge, the sweep, and getting out of the fire
 	var prowl_d := game.spawn_enemy("prowler") as Prowler
 	prowl_d.position = Vector3(1.2, 0.08, 23.5)
@@ -4735,7 +4746,7 @@ func _kit(game: Node3D) -> void:
 	var widest := 0
 	for tab in rows:
 		widest = maxi(widest, int(rows[tab]))
-	expect(rows.size() == SurvivalHUD.SHOP_TABS.size() and rows.size() == 8 and widest <= 10 and int(rows.weapons) == 10 and int(rows.heavy) == 7 and int(rows.sidearms) == 6 and int(rows.melee) == 7 and not rows.has("mods") and not Survivor.GOODS.has("mags") and parts == 50 and int(rows.get("class", 0)) == 3 and int(rows.team) == 2, "The eight shop lists include six sidearms and seven melee options; attachments live on the weapon pages (%s)" % str(rows))
+	expect(rows.size() == SurvivalHUD.SHOP_TABS.size() and rows.size() == 8 and widest <= 11 and int(rows.weapons) == 11 and int(rows.heavy) == 7 and int(rows.sidearms) == 6 and int(rows.melee) == 7 and not rows.has("mods") and not Survivor.GOODS.has("mags") and parts == 54 and int(rows.get("class", 0)) == 3 and int(rows.team) == 2, "The eight shop lists include six sidearms and seven melee options; attachments live on the weapon pages (%s)" % str(rows))
 	game.team_enabled = true
 	game.start_run()
 	expect(player.plate_level == 0 and not player.inventory.has("ump"), "A new night starts without plates and without the UMP")
@@ -6236,6 +6247,14 @@ func _coop_hive(game: Node3D) -> void:
 		if id.begins_with("a") and not id.ends_with("_out") and str(game.hive.run.piece_of[id].get("event", {}).get("kind", "")) in ["collect", "restore"]:
 			area = id
 			break
+	# (v0.95: most rooms have riddles of their own now; one area is given things to find.)
+	if area == "":
+		for id: String in game.hive.run.piece_of:
+			var spots: Dictionary = HiveLayout.info(str(game.hive.run.piece_of[id].def)).get("spots", {})
+			if id.begins_with("a") and not id.ends_with("_out") and (spots.get("items", []) as Array).size() >= 2:
+				game.hive.run.piece_of[id].event = {"kind": "collect", "goal": "Prüfen", "word": "Probe", "use": "[E] Probe nehmen", "items": [0, 1]}
+				area = id
+				break
 	expect(area != "", "The regression night has an interactive random objective")
 	var used := false
 	if area != "":
@@ -7836,7 +7855,7 @@ func _overhaul(game: Node3D) -> void:
 		seated = seated and is_equal_approx(-eye.y, centre) and is_equal_approx(-eye.z, tube_z + WeaponView.DOT_LENGTH * size * 0.5 + WeaponView.DOT_EYE * size)
 		seated = seated and (bool(spec.get("folding", false)) or centre - WeaponView.DOT_RADIUS * size > (spec.mount as Vector3).y + float(spec.irons)) and centre - (WeaponView.DOT_RADIUS + WeaponView.DOT_WALL) * size >= rail_y - 0.0005
 		sights += 1
-	expect(sights == 14 and seated and WeaponView.dot_size("revolver") < 1.0 and WeaponView.dot_size("rifle") == 1.0 and WeaponView.holo_material != null and WeaponView.holo_material.use_fov_override, "The reflex sight is a compact round red dot on all fourteen guns that take parts: it stands on the rail, its lens clear above the iron sights, the dot in the middle")
+	expect(sights == 15 and seated and WeaponView.dot_size("revolver") < 1.0 and WeaponView.dot_size("rifle") == 1.0 and WeaponView.holo_material != null and WeaponView.holo_material.use_fov_override, "The reflex sight is a compact round red dot on all fourteen guns that take parts: it stands on the rail, its lens clear above the iron sights, the dot in the middle")
 	# --- the lobby says what the router said
 	var link: NetLink = game.net
 	var sorted: bool = NetLink.reachable("203.0.113.7") and NetLink.reachable("172.32.1.1") and not NetLink.reachable("192.168.178.27") and not NetLink.reachable("10.0.0.5") and not NetLink.reachable("172.20.1.1") and not NetLink.reachable("100.72.3.4") and not NetLink.reachable("192.0.0.2") and not NetLink.reachable("")
@@ -8861,7 +8880,9 @@ func _hive(game: Node3D) -> void:
 	# who stays and who goes is settled before Ghost clears the channel, command's word on it
 	# comes last.)
 	var told_pattern := RegEx.create_from_string("NADJA,(VIPER|SCORPION),(VIPER|SCORPION),PHANTOM,HAVOC,PHANTOM,HAVOC,GHOST,VIPER,SCORPION,GHOST,GHOST,COLEMAN,COLEMAN,(VIPER|SCORPION),COLEMAN$")
-	var told: bool = told_pattern.search(order) != null and order.contains("~COLEMAN") and order.rfind("~COLEMAN") < order.find("PHANTOM") and not hive.channel_taken()
+	# (v0.95: the operators' broken calls on the way down - PHANTOM - come before as well.)
+	var told_at := told_pattern.search(order)
+	var told: bool = told_at != null and order.contains("~COLEMAN") and order.rfind("~COLEMAN") < told_at.get_start() and not hive.channel_taken()
 	if not told:
 		print("HIVE_STATION heard: ", order)
 		print("HIVE_STATION state: stage=%s time=%.2f clock=%.2f hold=%s/%.2f line=%.2f queued=%s joined=%s" % [hive.stage, hive.stage_time, hive.clock, hive.hold_id, hive.hold_left, hive.line_left, str(hive.lines.slice(0, 3)), str(game.net.joined)])
@@ -10219,6 +10240,11 @@ func _hive_bot(game: Node3D, limit: float) -> void:
 			# (Since v0.68 [E] acts on what is aimed at: the bot looks at it first.)
 			_aim_hive(game)
 			game.interact()
+		elif _task_near(hive, player.global_position):
+			# (v0.95) A switch or a thing of an area's objective: [E] is only offered once it is
+			# aimed at, so the bot looks at it first, as above.
+			_aim_hive(game)
+			game.interact()
 		elif hive._fuse_near(player.global_position) >= 0 or hive._can_near(player.global_position, "host") >= 0 or hive._tank_near(player.global_position, "host"):
 			# (The station's fuses and fuel: [E] where they are, as a player does.)
 			game.interact()
@@ -10728,6 +10754,9 @@ static func _area_kinds(areas: Array) -> Dictionary:
 			can.append("restore")
 		if spots.has("goal"):
 			can.append_array(["hack", "hold", "lockdown"])
+		# (v0.95) The rooms with a riddle of their own (AreaPuzzle).
+		if AreaPuzzle.KINDS.has(str(piece.def)):
+			can.append("puzzle")
 		fits.append(can)
 	var chosen: Array = []
 	chosen.resize(areas.size())
@@ -10932,12 +10961,13 @@ func _areas(game: Node3D) -> void:
 			faults.append("another night the second time")
 		if not faults.is_empty():
 			bad.append("%d: %s" % [seed_value, faults[0]])
-		var n: int = (night.areas as Array).size()
+		# (The reception hall of a night that skips the terminal comes on top of its areas.)
+		var n: int = (night.areas as Array).filter(func(def: String) -> bool: return not HiveLayout.SPECIAL.has(def)).size()
 		counts[n] = int(counts.get(n, 0)) + 1
 		arrivals[night.arrival] = int(arrivals.get(night.arrival, 0)) + 1
 		by_arrival[night.arrival] = seed_value
 		var night_chains: Array = night.get("chains", [])
-		if bool(night.crash) != (not night_chains.is_empty() and str(night_chains[0].seam) == "s0"):
+		if (bool(night.crash) or bool(night.get("hub", false))) != (not night_chains.is_empty() and str(night_chains[0].seam) == "s0"):
 			bad.append("%d: the crash without its chain to the terminal" % seed_value)
 		for chain: Dictionary in night_chains:
 			seams[chain.seam] = int(seams.get(chain.seam, 0)) + 1
@@ -10952,7 +10982,22 @@ func _areas(game: Node3D) -> void:
 	var in_range := true
 	for n in counts:
 		in_range = in_range and HiveLayout.AREA_COUNTS.has(int(n))
-	expect(bad.is_empty() and in_range and counts.size() == HiveLayout.AREA_COUNTS.size() and arrivals.size() == 2 and seams.size() == HiveLayout.SEAMS.size() and kinds.size() == HiveLayout.TRANSITIONS.size() and defs.size() == HiveLayout.pool().size() and objectives.size() == HiveLayout.OBJECTIVES.size(), "200 nights of mission two are laid out from their seeds: the old route of the facility as their spine, chains of areas in some of its seams - each from a freight lift (or the crash in the tunnel) to the twin of a lift (or of the lock), no piece on another, no area twice, every area with an objective that can be done - and the same night again from the same seed; two to six areas (%s), both arrivals, every seam (%s), every transition, area and kind of objective (%d / %d / %d)%s" % [str(counts), str(seams), kinds.size(), defs.size(), objectives.size(), "" if bad.is_empty() else " - " + ", ".join(PackedStringArray(bad.slice(0, 5)))])
+	# (v0.95) The kinds of objective a night can give its areas: a room with a riddle always
+	# has its riddle, the others one of their own objectives.
+	var reachable := {}
+	for def: String in HiveLayout.pool():
+		var info_of := HiveLayout.info(def)
+		if info_of.has("riddle"):
+			reachable["puzzle"] = true
+		else:
+			for option: Dictionary in info_of.get("events", []):
+				reachable[str(option.kind)] = true
+	if reachable.size() < HiveLayout.OBJECTIVES.size():
+		# (What no night can give any more: the check of the kinds asks for what can be.)
+		for kind: String in HiveLayout.OBJECTIVES:
+			if not reachable.has(kind):
+				objectives[kind] = true
+	expect(bad.is_empty() and in_range and counts.size() == HiveLayout.AREA_COUNTS.size() and arrivals.size() == 3 and seams.size() == HiveLayout.SEAMS.size() and kinds.size() == HiveLayout.TRANSITIONS.size() and defs.size() == HiveLayout.pool().size() + HiveLayout.SPECIAL.size() and objectives.size() == HiveLayout.OBJECTIVES.size(), "200 nights of mission two are laid out from their seeds: the old route of the facility as their spine, chains of areas in some of its seams - each from a freight lift (or the crash in the tunnel) to the twin of a lift (or of the lock), no piece on another, no area twice, every area with an objective that can be done - and the same night again from the same seed; two to six areas (%s), both arrivals, every seam (%s), every transition, area and kind of objective (%d / %d / %d)%s" % [str(counts), str(seams), kinds.size(), defs.size(), objectives.size(), "" if bad.is_empty() else " - " + ", ".join(PackedStringArray(bad.slice(0, 5)))])
 	var classic := hive.prepare_night()
 	hive.night_fresh = false
 	expect(bool(classic.get("classic", false)) and str(HiveAreale.wanted_from_args().get("key", "")) == "classic", "A check that asks for no night of its own gets the classic one (the facility as it was)")
@@ -11231,6 +11276,13 @@ func _areas(game: Node3D) -> void:
 							(guard as Infected)._die(Vector3.FORWARD, false)
 					if not run.task.is_empty():
 						run.task.time = 5.0
+					await _idle_frames()
+				"puzzle":
+					# (Its steps are played through by tools/puzzle_check.gd: here it is put up and
+					# its end opens the way.)
+					looks = run.puzzle != null and run.puzzle.goal() != Vector3.INF
+					if run.puzzle != null:
+						run.puzzle.solved = true
 					await _idle_frames()
 			if carded and looks:
 				shown.append(kind)

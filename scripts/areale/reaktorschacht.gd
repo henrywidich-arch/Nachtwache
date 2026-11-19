@@ -20,6 +20,9 @@ func info() -> Dictionary:
 			{"side": NORTH, "at": 28.0, "y": 8.4, "room": "umlauf_o", "role": "out"},
 			{"side": EAST, "at": 28.0, "y": 0.0, "room": "schacht", "role": "out"}
 		],
+		# (v0.95, Henry) Its own riddle in every night: the overheated rods (PuzzleReactor). The
+		# plain objectives below stay for the checks.
+		"riddle": "Die überhitzten Brennstäbe kühlen und wieder einsetzen",
 		"events": [
 			{"kind": "restore", "goal": "Die drei Kühlkreisläufe des Reaktors einschalten", "use": "[E] Kühlkreislauf einschalten", "count": 3, "after": 20.0, "progress": "KÜHLUNG FÄHRT HOCH"},
 			{"kind": "hack", "goal": "Die Notabschaltung am Leitpult einleiten", "use": "[E] Notabschaltung einleiten", "seconds": 45.0, "progress": "REAKTOR WIRD ABGESCHALTET", "radius": 13.0},

@@ -566,6 +566,9 @@ const LINES := {
 	"m2_n_sorry_werk": ["nadja", [
 		"Forgive me. I never needed you for more than the stairs."
 	]],
+	"m2_n_static": ["nadja", [
+		"Interference. This deep, the rock eats every signal. Keep moving."
+	]],
 	"m2_n_tanks": ["nadja", [
 		"Look at them. Each tank was one attempt, one failure. The last one frightened Helix. It does not frighten me.",
 		"These tanks hold every step I took. Helix stopped at the final one, out of fear. I will not stop.",
@@ -591,6 +594,12 @@ const LINES := {
 		"Everything beneath your feet is the work of my whole life. I will see it finished, with your help or without it.",
 		"This is what I have built for years. Stand aside, or I will finish it over you.",
 		"My life work lies under you. I will complete it... one way or the other."
+	]],
+	"m2_op_break_stairs": ["phantom", [
+		"Fireteam, come in! ... The station... we are waiting for you there. ... Do not shoot. ... The woman with you... she is not... ... Trust us..."
+	]],
+	"m2_op_break_villa": ["phantom", [
+		"Fireteam... do you copy? ... This is... not Helix. ... We are not your enemy. ... We have to work... together... down at the..."
 	]],
 	"m2_p_alive": ["phantom", [
 		"So you survived. I confess I had placed a small wager against it.",
@@ -4391,6 +4400,17 @@ const BARKS := {
 			"Doors. Check each one before you pass.",
 			"Move along the wall. Clear every room.",
 			"Quiet steps. Something may still be at its desk."
+		]
+	},
+	"m2_op_static": {
+		"raven": [
+			"Not your enemy, they say. Everybody says that."
+		],
+		"scorpion": [
+			"Great. Now the radio wants to be friends."
+		],
+		"viper": [
+			"Who was that? That was not Coleman's channel."
 		]
 	},
 	"m2_operators": {

@@ -12,6 +12,9 @@ var fight_seconds := 12.0
 var dump_points := false
 var prefetch := true
 var rows: Array = []
+## (v0.95) Pieces of the random part of mission two (or any test-room visit), visited as
+## the test room does: --pieces=kaskade,empfang,weg:hub
+var pieces: Array = []
 
 func _initialize() -> void:
 	create_timer(1500.0).timeout.connect(func() -> void:
@@ -31,6 +34,10 @@ func _run() -> void:
 			fight_seconds = float(arg.trim_prefix("--fight="))
 		elif arg == "--points":
 			dump_points = true
+		elif arg.begins_with("--pieces="):
+			pieces = Array(arg.trim_prefix("--pieces=").split(","))
+			if only.is_empty():
+				only = ["-"]
 		elif arg == "--no-prefetch":
 			prefetch = false
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -53,6 +60,8 @@ func _run() -> void:
 		await _visit("jungle", Sandbox.JUNGLE_VISIT)
 	if _wanted("boss"):
 		await _visit("boss", Sandbox.BOSS_VISIT)
+	for piece: String in pieces:
+		await _visit(piece, piece)
 	print("")
 	print("PERF_TABLE place | fps | mean ms | p99 ms | worst ms | hitches | cpu ms | gpu ms | script ms | physics ms | draws | objects | prims k | nodes | lights (shadow) | enemies")
 	for row: String in rows:

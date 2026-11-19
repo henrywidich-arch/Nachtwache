@@ -857,6 +857,11 @@ func _enter(id: String) -> void:
 		"villa":
 			line("m2_villa")
 			talk("m2_villa")
+			# (v0.95, Henry) The operators break into the channel for a moment, long before the
+			# station: an offer of peace the static keeps cutting off (why the squad trusts them
+			# there).
+			if Radio.LINES.has("m2_op_break_villa"):
+				line("m2_op_break_villa")
 			_post(["mauler", "mauler", "striker"], [Vector3(-14, 0, 12), Vector3(-19, 0, 19), Vector3(-10, 0, 17)], false)
 			_post(["ripper"], [Vector3(16, 0, 15)], false)
 			_post(["mauler", "leech"], [Vector3(-13, 0, 5), Vector3(-20, 0, -1)], false)
@@ -870,6 +875,12 @@ func _enter(id: String) -> void:
 		"descent":
 			face("m2_n_open")
 			talk("m2_stairs")
+			# (v0.95) Once more on the stairs, cut off again - and Nadja talks it away.
+			if Radio.LINES.has("m2_op_break_stairs"):
+				line("m2_op_break_stairs")
+				talk("m2_op_static")
+				if Radio.LINES.has("m2_n_static") and is_instance_valid(nadja):
+					face("m2_n_static")
 			if is_instance_valid(nadja):
 				nadja.order = "follow"
 			_post(["mauler", "ripper"], [_point("lobby") + Vector3(-1.2, 0, -2.0), _point("lobby") + Vector3(1.2, 0, -2.4)], false)
@@ -1347,6 +1358,9 @@ func use(who: Node3D = null, requested: String = "", at: Vector3 = Vector3.INF) 
 		var device: Node3D = map.interaction_devices.get(key)
 		if device != null and not game.aims_at_object(device):
 			return _side_use()
+	if key == "g_puzzle" and requested != "":
+		# (v0.95) A step of the riddle of a room (AreaPuzzle).
+		return run.use(key, who, at)
 	if key in ["g_item", "g_switch"] and requested != "":
 		if who.global_position.distance_to(at) >= 2.9:
 			return false
@@ -1942,7 +1956,7 @@ func _run_ride(_delta: float) -> void:
 				mate.global_position = player.global_position - shift + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-0.6, 0.6))
 			mate.global_position += shift
 			mate.velocity = Vector3.ZERO
-		if run.crashes():
+		if run.crashes() or run.at_hub():
 			map.ride_areal(run.crash_id(), true)
 		else:
 			map.ride(true)
@@ -1957,6 +1971,11 @@ func _run_ride(_delta: float) -> void:
 		_enter("g_crash")
 		return
 	if stage_time > RIDE_SECONDS:
+		# (v0.95) Into the transit hub, or the terminal as ever.
+		if run.at_hub():
+			map.ride_areal(run.crash_id(), false)
+			_enter("g_arrive")
+			return
 		map.ride(false)
 		_enter("terminal")
 
@@ -2684,7 +2703,11 @@ func look_for(kind: String) -> String:
 	return str(((staff[0] as Array) + (STAFF_PLACES.get(stage, []) as Array) + run.staff(stage)).pick_random())
 
 func _spawn(kind: String, at: Vector3) -> Infected:
-	var enemy: Infected = game.spawn_enemy(kind, look_for(kind))
+	var look := look_for(kind)
+	# (Now and then a plain one is a Spiker, as on the farm: Game.horde_kind.)
+	if look == "":
+		kind = game.horde_kind(kind)
+	var enemy: Infected = game.spawn_enemy(kind, look)
 	if not is_instance_valid(enemy):
 		return null
 	enemy.position = at + Vector3(0, 0.08, 0)
@@ -3197,7 +3220,10 @@ func markers() -> Array:
 		# station's marks are made here again, for this survivor's own hands.)
 		var mine: Array = coop.markers.filter(func(mark: Dictionary) -> bool: return not str(mark.get("text", "")) in STATION_WORDS)
 		return mine + _station_marks() if not mine.is_empty() else mine
-	var at := use_at if use_at != Vector3.INF else marker
+	# (v0.95) The [E] spot of a thing of an area (a thing to pick up, a switch) is only where
+	# the prompt comes from, never the goal: it stayed on a switch already thrown and led
+	# the squad back to it (Henry). The goal is the marker, which moves on by itself.
+	var at := use_at if use_at != Vector3.INF and not use_key in ["g_item", "g_switch"] else marker
 	var hall_marks: Array = tokyo_tasks.markers() if tokyo_tasks != null and intro_left <= 0.0 else []
 	if at == Vector3.INF or intro_left > 0.0:
 		return hall_marks

@@ -73,17 +73,41 @@ Alle Texturen und Modelle in diesem Ordner stammen von **Poly Haven** (https://p
 - `modern_arm_chair_01` – https://polyhaven.com/a/modern_arm_chair_01 – Sessel im Wartebereich
 - `desk_lamp_arm_01` – https://polyhaven.com/a/desk_lamp_arm_01 – Schreibtischlampe
 - `modern_ceiling_lamp_01` – https://polyhaven.com/a/modern_ceiling_lamp_01 – Deckenlampe
+- `security_camera_01` – https://polyhaven.com/a/security_camera_01 – Überwachungskamera (Umbra-Räume, v0.95)
+- `security_camera_02` – https://polyhaven.com/a/security_camera_02 – Überwachungskamera, zweite Bauart
+- `mid_century_lounge_chair` – https://polyhaven.com/a/mid_century_lounge_chair – Loungesessel der Empfangshalle
+- `modern_coffee_table_01` – https://polyhaven.com/a/modern_coffee_table_01 – Couchtisch der Lounges
+- `modern_coffee_table_02` – https://polyhaven.com/a/modern_coffee_table_02 – Couchtisch, zweite Form
+- `side_table_tall_01` – https://polyhaven.com/a/side_table_tall_01 – Beistelltisch
+- `WetFloorSign_01` – https://polyhaven.com/a/WetFloorSign_01 – Warnschild Rutschgefahr
+- `CoffeeCart_01` – https://polyhaven.com/a/CoffeeCart_01 – Kaffeewagen
+- `korean_fire_extinguisher_01` – https://polyhaven.com/a/korean_fire_extinguisher_01 – Feuerlöscher
+- `fire_alarm` – https://polyhaven.com/a/fire_alarm – Brandmelder an den Wänden
+- `wall_clock` – https://polyhaven.com/a/wall_clock – Wanduhr
+- `industrial_microscope` – https://polyhaven.com/a/industrial_microscope – Mikroskop in den Laboren
+- `chemistry_set` – https://polyhaven.com/a/chemistry_set – Laborgeräte
+- `bunsen_burner` – https://polyhaven.com/a/bunsen_burner – Bunsenbrenner
+- `plastic_crate_01` – https://polyhaven.com/a/plastic_crate_01 – Kunststoffkiste
+- `plastic_crate_03` – https://polyhaven.com/a/plastic_crate_03 – Kunststoffkiste, groß
+- `industrial_pastic_container` – https://polyhaven.com/a/industrial_pastic_container – Laborbehälter
+- `steel_frame_shelves_02` – https://polyhaven.com/a/steel_frame_shelves_02 – Stahlregal
+- `worn_metal_rack` – https://polyhaven.com/a/worn_metal_rack – Metallregal
+- `tool_cart` – https://polyhaven.com/a/tool_cart – Werkzeugwagen
+- `utility_box_01` – https://polyhaven.com/a/utility_box_01 – Verteilerkasten
+- `power_box_01` – https://polyhaven.com/a/power_box_01 – Schaltkasten
+- `anthurium_botany_01` – https://polyhaven.com/a/anthurium_botany_01 – Topfpflanze (Anthurie)
+- `calathea_orbifolia_01` – https://polyhaven.com/a/calathea_orbifolia_01 – Topfpflanze (Calathea)
+- `fern_02` – https://polyhaven.com/a/fern_02 – Farn in den Gewächshäusern
+- `planter_box_01` – https://polyhaven.com/a/planter_box_01 – Pflanzkasten
+- `clipboard` – https://polyhaven.com/a/clipboard – Klemmbrett
+- `stationery_supplies` – https://polyhaven.com/a/stationery_supplies – Schreibtischkram
+- `office_notepads` – https://polyhaven.com/a/office_notepads – Notizblöcke
+- `binder_notebook` – https://polyhaven.com/a/binder_notebook – Ordner
+- `classic_laptop` – https://polyhaven.com/a/classic_laptop – Laptop
+- `propane_tank` – https://polyhaven.com/a/propane_tank – Gasflasche im Labor
+- `drawer_cabinet` – https://polyhaven.com/a/drawer_cabinet – Schubladenschrank
+- `television_02` – https://polyhaven.com/a/television_02 – Fernseher im Wartebereich
 
 ## Eigene Modelle
 
 Im Ordner `user/` liegen fünf eigene Modelle des Projekts (mit Meshy erzeugt, für das Spiel vereinfacht und neu texturiert): `lab_table_a`, `lab_table_b`, `microscope_a`, `microscope_b` und `door`. Sie stammen nicht von Poly Haven.
-
-Dazu kommen acht weitere eigene Modelle (erzeugt, mit `tools/blender_prop.py` auf 3000 bis 5000 Dreiecke vereinfacht; ihr Bild, das im Original nur leuchtete, ist jetzt eine gewöhnliche Farbtextur): `steel_door` (Stahlschiebetür mit Warnstreifen und Tastenfeld), `pipe_valve` (Rohrbogen mit rotem Handrad), `microscope_c` (Labormikroskop), `crt_computer` (alter Röhrenrechner mit Tastatur), `vending_machine` (Snackautomat), `mop_trolley` (gelber Putzwagen), `gas_cylinder` (grüne Gasflasche auf einem Karren) und `generator` (Benzingenerator). Auch sie stammen nicht von Poly Haven.
-
-Dazu kommen vier Türme für die Eindämmungshalle (erzeugt, mit `tools/blender_tower.py` vorbereitet: eine geschlossene Hülle aus wenigen tausend Dreiecken, auf die Farbe, Relief, Leuchten und Rauheit des Originals mit seinen bis zu zwei Millionen Dreiecken übertragen sind): `tower_shaft` (hoher Schaftturm mit Schlauchkranz, 11,5 m, 12 000 Dreiecke), `tower_cage` (Käfigturm, 6,4 m, 7000), `tower_tank` (Kesselturm im Rahmen, 5,6 m, 7000) und `tower_unit` (Pumpenaggregat, 1,5 m, 4000). `tower_tank_burst` ist derselbe Kesselturm, von innen aufgerissen; er hat keine eigenen Texturen und trägt im Spiel die des heilen. Auch sie stammen nicht von Poly Haven.
-
-Dazu kommen vier Stationen für die zweite Mission (erzeugt aus Hunderten kleiner Teile mit schlichten Materialien und ohne Bild; mit `tools/blender_station.py` vorbereitet: jedes Teil nach seiner Größe vereinfacht, die Schrift lesbar gelassen, alles zu einem Netz mit einem Material verbunden, dessen drei winzige Palettenbilder – Farbe, Rauheit/Metall, Leuchten – die schlichten Materialien tragen; Lampen, Anzeigen und Schilder leuchten): `upgrade_bay` (gepanzerte Werkbank „WAFFEN-UPGRADE“ mit zwei Greifarmen und einem Gewehr, 2,16 × 1,13 × 2,27 m, 21 000 Dreiecke; aus `waffenupgrade.glb`), `upgrade_bench` (Werkbank mit Lochwand, Rechner und Fächern für Anbauteile, 2,83 × 0,91 × 2,11 m, 24 000; aus `waffenuograde2.glb`), `gear_cabinet` (Ausgabeschrank „AUSRÜSTUNG“ mit neun Fächern und Bestellterminal, 1,94 × 0,93 × 2,38 m, 29 000; aus `ausrüstung.glb`) und `gear_rack` (Wandschrank „AUFSÄTZE & UPGRADES“ mit Tastenfeld, 1,59 × 0,55 × 2,20 m, 23 000; aus `ausrüstung2.glb`). Die beiden ersten sind die Werkbänke, die beiden anderen die Ausrüstungsstationen (`scripts/hive_stations.gd`). Auch sie stammen nicht von Poly Haven.
-
-## Eigene Filme
-
-Im Ordner `video/` liegen zwei eigene Bildschirmschleifen des Projekts, je vier Sekunden, für das Spiel nach Ogg Theora (640 × 360, ohne Ton) gewandelt, dazu je ein Standbild: `terminal_specimen` (Probenüberwachung, „Strain Lazarus“) und `terminal_crucible` (Lageplan der Anlage, „The Crucible“). Sie laufen auf den Wandterminals der Anlage und auf dem großen Schirm der Turmhalle (`scripts/hive_terminal.gd`).

@@ -362,8 +362,33 @@ const KINDS := {
 		"eye_color": Color(1.0, 0.13, 0.05), "eye_height": 1.669, "eye_gap": 0.045, "eye_center": -0.0055, "eye_size": 0.008,
 		"metallic": 0.0,
 		"moves": {"run": ["run"], "walk": ["shamble"], "attacks": ["punch"], "pace": [0.6, 1.5]}
+	},
+	# [spiker 2026-11-17] The Spiker ("Stachler", Infected.TYPES.spiker): Henry's Meshy model with bony spines out
+	# of its back, on its own skeleton (53 bones), 32,000 triangles. Its gaits, blows, falls and its two poses at
+	# its prey were made in Blender by tools/blender_rig_spiker.py and come in the file ("bundled", see
+	# SPIKER_CLIPS); everything else (flinches, idle acts) it gets retargeted like the others.
+	"spiker": {
+		"scene": preload("res://assets/models/spiker.glb"), "source_height": 1.9, "height": 1.9, "set": "zombie",
+		"maps": "res://assets/models/spiker_", "bundled": "spk_",
+		"eye_color": Color(1.0, 0.13, 0.05), "eye_height": 1.692, "eye_gap": 0.036, "eye_center": 0.021, "eye_size": 0.009,
+		"metallic": 0.1, "idle": "spk_idle",
+		"moves": {"run": ["spk_run"], "walk": ["spk_walk"], "attacks": ["spk_slash", "spk_slash_left", "spk_lunge"], "pace": [0.6, 1.6]},
+		# Its own falls only: on its back the spines would go through the floor.
+		"deaths": ["spk_death_forward", "spk_death_side"], "own_falls": true
 	}
 }
+## The clips in the Spiker's file, under their names in the game ("spk_" + the name in the file). speed: ground
+## speed in m/s they were made for (blender_rig_spiker.py), strike: when the claw lands.
+const SPIKER_CLIPS := {
+	"spk_idle": {"loop": true}, "spk_walk": {"loop": true, "speed": 1.0}, "spk_run": {"loop": true, "speed": 3.6},
+	"spk_slash": {"strike": 0.42}, "spk_slash_left": {"strike": 0.42}, "spk_lunge": {"strike": 0.52},
+	"spk_threat": {}, "spk_watch": {"loop": true},
+	"spk_death_forward": {"fall": true}, "spk_death_side": {"fall": true}
+}
+## Clips that came in a model's own file: name -> what _clip says about it.
+static var bundled_clips: Dictionary = {}
+## The animations read out of such a file, until the kind's library is built.
+static var bundled_waiting: Dictionary = {}
 
 ## Bones generated for the unrigged Charger mesh: name, parent index, model position.
 const CHARGER_BONES := [
@@ -567,8 +592,10 @@ func _ready() -> void:
 		holder.add_child(imported)
 		skeleton = _find(imported, "Skeleton3D") as Skeleton3D
 		mesh_instance = _find(imported, "MeshInstance3D") as MeshInstance3D
-		var bundled := _find(imported, "AnimationPlayer")
+		var bundled := _find(imported, "AnimationPlayer") as AnimationPlayer
 		if bundled != null:
+			if config.has("bundled") and not libraries.has(kind):
+				_keep_bundled(bundled)
 			bundled.free()
 	if not rigs.has(kind):
 		rigs[kind] = _analyse(skeleton)
@@ -576,6 +603,7 @@ func _ready() -> void:
 	if not libraries.has(kind):
 		libraries[kind] = _bake(skeleton, rig, str(config.set))
 		_add_more(libraries[kind], skeleton, rig, str(config.set))
+		_add_bundled(libraries[kind], skeleton, rig)
 	stride_scale = float(rig.leg_length) / float(source.leg_length)
 	if not materials.has(kind):
 		materials[kind] = _material()
@@ -592,6 +620,8 @@ func _ready() -> void:
 	# the newer clips too (see OWN_*).
 	var stands: Array = OWN_IDLES.filter(func(c): return player.has_animation(c))
 	moves["idle"] = stands.pick_random() if not stands.is_empty() else "idle"
+	if config.has("idle") and player.has_animation(str(config.idle)):
+		moves["idle"] = str(config.idle)
 	if str(moves.walk) in ["shamble", "drag", "creep"] and randf() < 0.45:
 		var walks: Array = OWN_WALKS.filter(func(c): return player.has_animation(c))
 		if not walks.is_empty():
@@ -825,6 +855,44 @@ static func _add_more(library: AnimationLibrary, skel: Skeleton3D, rig: Dictiona
 		var extra := _bake(skel, rig, clip_set, from, only)
 		for clip_name in extra.get_animation_list():
 			library.add_animation(clip_name, extra.get_animation(clip_name))
+
+## A model that brings clips of its own ("bundled" in KINDS: the prefix their names get in the game): they are read
+## out of its file before its player is thrown away, and put into the library once that is built.
+func _keep_bundled(bundled: AnimationPlayer) -> void:
+	var prefix := str(config.bundled)
+	var found := {}
+	for clip_name in bundled.get_animation_list():
+		found[prefix + str(clip_name)] = bundled.get_animation(clip_name).duplicate(true)
+	bundled_waiting[kind] = found
+
+## Puts the clips kept by _keep_bundled into this skeleton's library: each track pointed at the bone it moves, as
+## the player of the infected sees it, and what _clip tells about them (SPIKER_CLIPS) with the ground speed in the
+## Mixamo source's measure, as the retargeted gaits have it.
+func _add_bundled(library: AnimationLibrary, skel: Skeleton3D, own_rig: Dictionary) -> void:
+	if not bundled_waiting.has(kind):
+		return
+	var found: Dictionary = bundled_waiting[kind]
+	bundled_waiting.erase(kind)
+	var stride := float(own_rig.leg_length) / float(source.leg_length) * float(config.height) / float(config.source_height)
+	for clip_name in found:
+		var animation: Animation = found[clip_name]
+		for track in range(animation.get_track_count() - 1, -1, -1):
+			var bone := animation.track_get_path(track).get_concatenated_subnames()
+			if bone == "" or skel.find_bone(bone) < 0:
+				animation.remove_track(track)
+				continue
+			animation.track_set_path(track, NodePath("%s:%s" % [skel.name, bone]))
+		var info: Dictionary = SPIKER_CLIPS.get(clip_name, {})
+		animation.loop_mode = Animation.LOOP_LINEAR if info.get("loop", false) else Animation.LOOP_NONE
+		library.add_animation(clip_name, animation)
+		bundled_clips[clip_name] = {"length": animation.length, "frames": int(round(animation.length / FRAME)) + 1, "loop": bool(info.get("loop", false)), "fall": bool(info.get("fall", false)), "speed": float(info.get("speed", 0.0)) / stride, "strike": float(info.get("strike", 0.0)), "set": "", "travel": PackedFloat32Array()}
+
+## The Spiker before its prey: "spk_threat" (the display) or "spk_watch" (crouched, watching) for `hold` seconds,
+## unless something breaks it off first (wake).
+func menace(clip_name: String, hold: float) -> void:
+	if dying or not player.has_animation(clip_name):
+		return
+	_begin(clip_name, 0.3, 1.0, 0.0, hold, "scream")
 
 ## Samples every clip of `table` on the rig it was made for: per limb role, how far the
 ## bone has turned away from its rest pose in model space, plus the movement of the hips.
@@ -1446,6 +1514,8 @@ func _shell_step(delta: float) -> void:
 # ---------------------------------------------------------------- animation
 
 func _clip(clip_name: String) -> Dictionary:
+	if bundled_clips.has(clip_name):
+		return bundled_clips[clip_name]
 	if source.clips.has(clip_name):
 		return source.clips[clip_name]
 	if more.clips.has(clip_name):
@@ -1812,7 +1882,16 @@ func die(clip_name: String) -> void:
 	dying = true
 	state = "dead"
 	player.speed_scale = 1.0
-	player.play(clip_name, 0.1, randf_range(1.2, 1.4))
+	var pace := randf_range(1.2, 1.4)
+	player.play(clip_name, 0.1, pace)
+	# (v0.95, Henry: the Stachler lay stiff after its fall.) A body with falls of its own goes
+	# loose near the end of its fall: it lies on its front or side by then, never on its spines,
+	# and the ragdoll lets it slump into the floor.
+	if config.get("own_falls", false) and player.has_animation(clip_name):
+		var after := player.get_animation(clip_name).length / pace * 0.82
+		get_tree().create_timer(after, false).timeout.connect(func() -> void:
+			if is_instance_valid(self) and is_inside_tree() and not loose_body:
+				topple(Vector3.ZERO, false, true))
 
 ## Sinks to its knees and shrinks away; used by the Crusher inside its acid cloud.
 func dissolve() -> void:
@@ -1855,6 +1934,8 @@ const RAGDOLL_SETTLE := 1.0
 ## Seconds a loose body is worked out before it is frozen where it lies; it is frozen
 ## sooner once no part of it has moved faster than x m/s for y seconds.
 const RAGDOLL_SECONDS := 4.0
+## Seconds its parts are swept against passing through the floor (continuous collision).
+const RAGDOLL_SWEPT := 0.7
 const RAGDOLL_STILL := Vector2(0.2, 0.5)
 ## A loose body has come apart when a part lies this far (a share of the figure's height)
 ## further from the pelvis than it began, or once it has fallen this many metres below where
@@ -1883,8 +1964,12 @@ static var limb_surface: PhysicsMaterial
 ## headshot, else the chest - takes the most of it, so the body turns as it goes. Severed
 ## parts stay gone. False for a body without such a skeleton (hounds, soldiers) or while
 ## too many lie loose that have only just fallen: that one falls by its clip.
-func topple(fling: Vector3, headshot: bool = false) -> bool:
+func topple(fling: Vector3, headshot: bool = false, after_fall: bool = false) -> bool:
 	if rig.is_empty() or not rig.has("pelvis") or skeleton == null or loose_body or dissolving or not is_inside_tree():
+		return false
+	# (A body with falls made for it plays them first: loose from the start, the Spiker would
+	# lie on its spines. It goes loose once it is down - see die.)
+	if config.get("own_falls", false) and not after_fall:
 		return false
 	loose = loose.filter(func(other: Variant) -> bool: return is_instance_valid(other) and (other as InfectedVisual).is_inside_tree() and not (other as InfectedVisual).limbs.is_empty())
 	if loose.size() >= RAGDOLL_MOST:
@@ -1991,6 +2076,24 @@ func _limb(key: String, bone: int, from: Vector3, to: Vector3, side: Vector3, si
 	var limb := {"bone": bone, "body": body, "joints": [], "offset": body.global_transform.affine_inverse() * (skeleton.global_transform * skeleton.get_bone_global_pose(bone))}
 	if not limbs.is_empty():
 		limb["reach"] = (limbs[0].body as RigidBody3D).global_position.distance_to(body.global_position)
+	# (v0.94) Where the bone's parent lies, kept once: relative to the nearest part further up
+	# that is driven too ("above"), or as it is (none such). _drive then needs no pose of the
+	# whole skeleton worked out anew for every part (ten times a step for every loose body).
+	var parent := skeleton.get_bone_parent(bone)
+	limb["above"] = -1
+	limb["rel"] = skeleton.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
+	var up_bone := parent
+	while up_bone >= 0:
+		var found := false
+		for other: Dictionary in limbs:
+			if int(other.bone) == up_bone:
+				found = true
+				break
+		if found:
+			limb["above"] = up_bone
+			limb["rel"] = skeleton.get_bone_global_pose(up_bone).affine_inverse() * skeleton.get_bone_global_pose(parent)
+			break
+		up_bone = skeleton.get_bone_parent(up_bone)
 	limbs.append(limb)
 	return limb
 
@@ -2051,22 +2154,33 @@ func _drive() -> void:
 		var hips: Vector3 = (limbs[0].body as RigidBody3D).global_position
 		host.global_position = Vector3(hips.x, host.global_position.y, hips.z)
 	var to_skeleton := skeleton.global_transform.affine_inverse()
+	# (Parents first: each part's place in the skeleton is known by the time its children need it.)
+	var placed := {}
 	for limb in limbs:
 		var bone: int = limb.bone
 		var target: Transform3D = to_skeleton * (limb.body as RigidBody3D).global_transform * (limb.offset as Transform3D)
-		var parent := skeleton.get_bone_parent(bone)
-		if parent >= 0:
-			target = skeleton.get_bone_global_pose(parent).affine_inverse() * target
-		skeleton.set_bone_pose_position(bone, target.origin)
-		skeleton.set_bone_pose_rotation(bone, target.basis.get_rotation_quaternion())
+		placed[bone] = target
+		var above := int(limb.get("above", -1))
+		var parent_at: Transform3D = limb.get("rel", Transform3D.IDENTITY)
+		if above >= 0 and placed.has(above):
+			parent_at = (placed[above] as Transform3D) * parent_at
+		var local := parent_at.affine_inverse() * target if skeleton.get_bone_parent(bone) >= 0 else target
+		skeleton.set_bone_pose_position(bone, local.origin)
+		skeleton.set_bone_pose_rotation(bone, local.basis.get_rotation_quaternion())
 
 func _lie_loose(delta: float) -> void:
 	if limbs.is_empty():
 		return
+	var was := loose_for
 	loose_for += delta
 	if _torn():
 		_give_up()
 		return
+	# (v0.94) The sweep that keeps a thin part from passing through the floor is only needed
+	# while the body is thrown; after that it is the dearest part of a loose body.
+	if was < RAGDOLL_SWEPT and loose_for >= RAGDOLL_SWEPT:
+		for limb in limbs:
+			(limb.body as RigidBody3D).continuous_cd = false
 	_drive()
 	var fastest := 0.0
 	for limb in limbs:

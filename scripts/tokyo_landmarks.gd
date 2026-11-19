@@ -86,7 +86,8 @@ func _text(f: Dictionary, t: float, y: float, d: float, text: String, tall: floa
 func _lamp(at: Vector3, color: Color, energy: float, reach: float) -> void:
 	hall._tk_pool(at, minf(reach * 0.3, 3.5), color, 0.4)
 	# (The houses have lamps of their own, up to a limit.)
-	if lamps >= 60 or "--no-lm-lamps" in OS.get_cmdline_user_args():
+	# (v0.95, Henry: some lamps gave no light: up to 85 of them are kept now.)
+	if lamps >= 85 or "--no-lm-lamps" in OS.get_cmdline_user_args():
 		return
 	lamps += 1
 	var lamp := map._light(at, color, energy * TokyoHall.LAMP_GAIN, reach * TokyoHall.LAMP_REACH, false, 0.0, 0.8, 52.0)

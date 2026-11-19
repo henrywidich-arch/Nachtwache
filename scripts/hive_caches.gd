@@ -91,7 +91,7 @@ const RARE_LINES := {
 }
 ## Which of them a weapon can have: what matters for it (any other weapon: its damage).
 const RARE_FITS := {
-	"g36": ["damage", "steady", "mags"], "p90": ["damage", "reload", "steady"], "mp7": ["damage", "mags", "steady"], "badger": ["damage", "mags", "reload"],
+	"g36": ["damage", "steady", "mags"], "p90": ["damage", "reload", "steady"], "mp7": ["damage", "mags", "steady"], "badger": ["damage", "mags", "reload"], "kobalt": ["damage", "steady", "mags"],
 	"m14": ["damage", "reload", "steady"], "shotgun": ["damage", "reload"], "revolver": ["damage", "reload"], "autoshotgun": ["damage", "mags", "reload"],
 	"sniper": ["damage", "reload"], "svd": ["damage", "mags", "steady"], "launcher": ["reload", "reserve"],
 	"mg": ["damage", "reload", "steady"], "mg2": ["damage", "reload", "steady"], "minigun": ["damage", "steady", "reserve"]

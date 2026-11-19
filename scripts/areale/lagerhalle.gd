@@ -24,6 +24,9 @@ func info() -> Dictionary:
 			{"side": NORTH, "at": 26.0, "y": 0.0, "room": "halle", "role": "out"},
 			{"side": EAST, "at": 20.0, "y": 0.0, "room": "halle", "role": "out"}
 		],
+		# (v0.95, Henry) Its own riddle in every night: the crane lifts the container
+		# (PuzzleCrane). The plain objectives below stay for the checks.
+		"riddle": "Den Kran den Container vom Ausgang heben lassen",
 		"events": [
 			{"kind": "restore", "goal": "Den Kran freischalten, damit er den Container vom Tor hebt", "use": "[E] Kransteuerung freischalten", "count": 2, "after": 25.0, "progress": "KRAN HEBT DEN CONTAINER"},
 			{"kind": "collect", "goal": "Die Zugangskarten für das Tor finden", "word": "Zugangskarte", "use": "[E] Karte nehmen", "count": 3},

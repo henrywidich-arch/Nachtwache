@@ -176,6 +176,15 @@ const GUNS := {
 		"magazine_out": Vector3(0, -0.99, -0.1), "magazine_foot": Vector3(0, -0.118, -0.082),
 		"eject": Vector3(0.02, 0.074, -0.062)
 	},
+	# (v0.95) The KOBALT (tools/blender_make_kobalt.py): the FALKE's frame, so its places are
+	# the FALKE's. glow: its lines of light (the model's node "Glow"), blue, flaring at a shot.
+	"kobalt": {
+		"scene": "res://assets/models/kobalt.glb", "mount": Vector3(0, -0.08, 0.08), "muzzle": Vector3(0, 0.072, -0.605), "bore": 0.0072,
+		"rail": 0.12, "optic": -0.03, "irons": 0.137, "folding": true, "glow": Color("3d9bff"),
+		"support": Vector3(0, 0.018, -0.33), "handle": Vector3(-0.029, 0.091, -0.208), "bolt_travel": 0.1,
+		"magazine_out": Vector3(0, -0.99, -0.1), "magazine_foot": Vector3(0, -0.118, -0.082),
+		"eject": Vector3(0.02, 0.074, -0.062)
+	},
 	# The P90 (tools/blender_make_p90.py, which prints these places): built by us, a bullpup.
 	# The right hand holds the bar between its two holes, the left one the front bar of the
 	# trigger loop (hands: "grip"). Its translucent magazine lies on top, the rounds across;
@@ -548,6 +557,12 @@ const VIEWS := {
 	# (After Henry: from the hip it sat too low and far right; it is held higher and nearer
 	# the middle now, like the AK. Aimed, the eye is 16 cm behind the rear aperture.)
 	"falke": {
+		"hip": Vector3(0.11, -0.122, -0.3), "hip_angles": Vector3(0.5, 5.0, -2.0),
+		"aim": Vector3(0.0, -0.057, -0.33), "muzzle": Vector3(0, -0.008, -0.555),
+		"reload_low": Vector3(-0.02, 0.05, 0.04), "reload_turn": Vector3(0.35, 0.25, -0.8)
+	},
+	# (v0.95) The KOBALT is held and aimed as the FALKE.
+	"kobalt": {
 		"hip": Vector3(0.11, -0.122, -0.3), "hip_angles": Vector3(0.5, 5.0, -2.0),
 		"aim": Vector3(0.0, -0.057, -0.33), "muzzle": Vector3(0, -0.008, -0.555),
 		"reload_low": Vector3(-0.02, 0.05, 0.04), "reload_turn": Vector3(0.35, 0.25, -0.8)
@@ -1223,6 +1238,39 @@ static func pose_drum(view: Node3D, turn: float, loaded: int, phase: String, don
 ## changes it hang under nodes of their own ("Magazine", "Support"), which the player moves
 ## during a reload (see reload_step). The parts that can be fitted are built here as
 ## "Mod_reddot", "Mod_scope" and "Mod_silencer" and stay hidden until they are bought.
+## (v0.95) The glowing material of a gun's lines of light, and how bright it is now (it
+## flares at a shot and falls back: glow_shot, glow_fade).
+static var glows: Dictionary = {}
+static var glow_heat: Dictionary = {}
+const GLOW_REST := 1.4
+const GLOW_FLARE := 2.6
+
+static func glow_material(id: String, color: Color) -> StandardMaterial3D:
+	if not glows.has(id):
+		var lit := StandardMaterial3D.new()
+		lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		lit.albedo_color = Color(color.r * GLOW_REST, color.g * GLOW_REST, color.b * GLOW_REST)
+		lit.set_meta("base", color)
+		# Drawn with the view's own field of view, as the rest of the gun (tune): without it
+		# the lines were projected as the world is and floated beside the gun, the further
+		# from the middle of the screen the more (seen most while running, the gun turned).
+		tune(lit)
+		glows[id] = lit
+		glow_heat[id] = 0.0
+	return glows[id]
+
+static func glow_shot(id: String) -> void:
+	if glows.has(id):
+		glow_heat[id] = 1.0
+
+static func glow_fade(delta: float) -> void:
+	for id in glows:
+		var heat := maxf(0.0, float(glow_heat[id]) - delta * 7.0)
+		glow_heat[id] = heat
+		var base: Color = (glows[id] as StandardMaterial3D).get_meta("base")
+		var power := lerpf(GLOW_REST, GLOW_FLARE, heat)
+		(glows[id] as StandardMaterial3D).albedo_color = Color(base.r * power, base.g * power, base.b * power)
+
 static func build_gun(id: String) -> Node3D:
 	var gun: Dictionary = GUNS[id]
 	var mount: Vector3 = gun.mount
@@ -1233,6 +1281,12 @@ static func build_gun(id: String) -> Node3D:
 	view.add_child(model)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
+		# (v0.95) Lines of light (the node "Glow"): one glowing material of the gun's colour.
+		if gun.has("glow") and str(mesh.name).begins_with("Glow"):
+			mesh.material_override = glow_material(id, gun.glow)
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.layers = 2
+			continue
 		for surface in range(mesh.mesh.get_surface_count()):
 			var source := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
 			# The gun brings its own textures; the magazine is plain and gets the grain of

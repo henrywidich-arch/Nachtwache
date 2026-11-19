@@ -20,7 +20,14 @@ func _run() -> void:
 	show.size = SIZE
 	root.add_child(show)
 	await _frames(4)
+	# (--only=kobalt,falke: just those.)
+	var only: Array = []
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = Array(arg.trim_prefix("--only=").split(","))
 	for id: String in Survivor.ORDER:
+		if not only.is_empty() and not only.has(id):
+			continue
 		show.show_weapon(id)
 		show.manual = true
 		show.yaw = 0.0

@@ -72,6 +72,9 @@ func info() -> Dictionary:
 			{"side": NORTH, "at": 50.0, "y": OBEN, "room": "leitung", "role": "out"},
 			{"side": EAST, "at": 42.0, "y": KELLER, "room": "kuehlkeller", "role": "out"}
 		],
+		# (v0.95, Henry) Its own riddle in every night: the scientist who knows the code
+		# (PuzzleDissection). The plain objectives below stay for the checks.
+		"riddle": "Den Forscher finden und sicher zum Ausgang bringen",
 		"events": [
 			{"kind": "collect", "goal": "Gewebeproben aus Präparatelager, Kühlraum, Archiv und Grube einsammeln", "word": "Gewebeprobe", "use": "[E] Probe nehmen", "count": 4},
 			{"kind": "hack", "goal": "Die Verriegelung der Kühlkammer überbrücken und halten", "use": "[E] Verriegelung überbrücken", "seconds": 50.0, "progress": "KÜHLKAMMER WIRD ENTRIEGELT", "radius": 13.0},

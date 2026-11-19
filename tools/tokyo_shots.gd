@@ -45,6 +45,9 @@ const VIEWS := {
 	"edge": [Vector3(28, 1.7, 66), Vector3(62, 6, 71)],
 	"lock": [Vector3(-60, 1.7, 0), Vector3(-72, 2, 0)],
 	"top": [Vector3(0, 46, 0.01), Vector3(0, 0, 0)],
+	# (v0.94) The night sky on the ceiling, and the black walls.
+	"sky": [Vector3(-2, 1.7, 24), Vector3(-6, 40, -24)],
+	"wall_west": [Vector3(-40, 1.7, 30), Vector3(-72, 14, 10)],
 	# (v0.91) The rain on the street: splashes, rings in the puddles, spray.
 	"rain_puddle": [Vector3(-3, 1.7, 21), Vector3(-1, 0, 14)],
 	"rain_neon": [Vector3(20.6, 1.7, 26.5), Vector3(20.6, 2.0, 12)],

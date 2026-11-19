@@ -214,6 +214,8 @@ func step(delta: float, direction: Vector3, speed: float, blocked: bool) -> bool
 		else:
 			_advance(delta)
 			return true
+	if player.swim_surface != INF and not player.down:
+		return _swim(delta, direction, speed, blocked)
 	var grounded := player.is_on_floor()
 	coyote = COYOTE_TIME if grounded else maxf(0.0, coyote - delta)
 	if blocked or player.clung_by != null:
@@ -246,5 +248,41 @@ func step(delta: float, direction: Vector3, speed: float, blocked: bool) -> bool
 		else:
 			player.velocity.y = JUMP_SPEED
 			player.airborne = true
+	player.move_and_slide()
+	return false
+
+## (v0.95, Henry) Swimming in the sharks' water: no weight; [Space] up, [C] down, else he
+## drifts up to float with his head out. [Space] at the surface by a walkway pulls him out.
+const SWIM_UP := 2.4
+const FLOAT_DEPTH := 1.45
+func _swim(delta: float, direction: Vector3, speed: float, blocked: bool) -> bool:
+	var surface: float = player.swim_surface
+	var want := 0.0
+	var up := not blocked and Input.is_action_pressed("jump")
+	var down := not blocked and Input.is_action_pressed("crouch")
+	var floating: float = surface - FLOAT_DEPTH
+	if down:
+		want = -SWIM_UP
+	elif up:
+		want = SWIM_UP
+	else:
+		want = clampf((floating - player.global_position.y) * 1.6, -0.9, 1.1)
+	# At the top he does not rise out of the water by swimming.
+	if player.global_position.y > floating + 0.15 and want > 0.0:
+		want = 0.0
+	player.velocity.y = move_toward(player.velocity.y, want, delta * 7.0)
+	var drift := delta * 6.0
+	player.velocity.x = move_toward(player.velocity.x, direction.x * speed, drift)
+	player.velocity.z = move_toward(player.velocity.z, direction.z * speed, drift)
+	player.airborne = false
+	if buffered > 0.0 and player.global_position.y > floating - 0.35:
+		var out: Vector3 = player.game.cabin.climb_out(player.global_position) if player.game.cabin.has_method("climb_out") else Vector3.INF
+		if out != Vector3.INF:
+			buffered = 0.0
+			player.global_position = out
+			player.velocity = Vector3.ZERO
+			player.wade = 1.0
+			player.swim_surface = INF
+			return false
 	player.move_and_slide()
 	return false

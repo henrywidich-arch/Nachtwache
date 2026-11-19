@@ -53,6 +53,8 @@ var worn: Dictionary = {}
 var taken: Array = []
 ## Seconds added to the clock (the checks let days pass with it).
 var clock_shift := 0
+## (v0.95, Henry) Skins won for good: they never run out (FOREVER_CHANCE).
+var forever: Array = []
 ## Skins tried on in the test room, weapon -> skin (never saved; cleared when it is left).
 var trial: Dictionary = {}
 
@@ -91,6 +93,11 @@ func read(parsed: Dictionary) -> void:
 		for weapon: String in parsed.worn:
 			if known("%s/%s" % [parsed.worn[weapon], weapon]):
 				worn[weapon] = str(parsed.worn[weapon])
+	forever.clear()
+	if parsed.get("forever") is Array:
+		for id in parsed.forever:
+			if known(str(id)) and "/" in str(id) and not forever.has(str(id)):
+				forever.append(str(id))
 	taken.clear()
 	if parsed.get("taken") is Array:
 		for id in parsed.taken:
@@ -103,7 +110,7 @@ func save() -> void:
 		return
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify({"crates": crates, "stock": stock, "opened": opened, "owned": owned, "waiting": waiting, "worn": worn, "taken": taken}, "\t"))
+		file.store_string(JSON.stringify({"crates": crates, "stock": stock, "opened": opened, "owned": owned, "waiting": waiting, "worn": worn, "taken": taken, "forever": forever}, "\t"))
 
 # ---------------------------------------------------------------- items
 
@@ -134,10 +141,16 @@ static func note(id: String) -> String:
 
 ## Seconds an item still lasts (0 when it is not held or has run out).
 func left(id: String) -> int:
+	if forever.has(id):
+		return FOREVER_SECONDS
 	return maxi(0, int(owned.get(id, 0)) - now())
 
 func holds(id: String) -> bool:
 	return left(id) > 0
+
+## Whether a skin is held for good (v0.95).
+func permanent(id: String) -> bool:
+	return forever.has(id)
 
 ## Whether an item lies in the locker: running, or still waiting to be activated.
 func has_item(id: String) -> bool:
@@ -149,6 +162,9 @@ func dormant(id: String) -> bool:
 
 ## Starts the days of an item that waits (v0.86). Nothing happens to one that runs.
 func activate(id: String) -> void:
+	if forever.has(id):
+		waiting.erase(id)
+		return
 	if not waiting.has(id):
 		return
 	owned[id] = maxi(now(), int(owned.get(id, 0))) + int(waiting[id])
@@ -157,7 +173,10 @@ func activate(id: String) -> void:
 
 ## The items of the locker: running ones and those that wait.
 func items() -> Array:
-	var out: Array = owned.keys()
+	var out: Array = forever.duplicate()
+	for id: String in owned:
+		if not out.has(id):
+			out.append(id)
 	for id: String in waiting:
 		if not out.has(id):
 			out.append(id)
@@ -165,6 +184,8 @@ func items() -> Array:
 
 ## How long is left, in words: "2 T 5 Std", "3 Std 10 Min".
 func left_words(id: String) -> String:
+	if forever.has(id):
+		return "DAUERHAFT"
 	if dormant(id):
 		var days := int(waiting[id]) / DAY
 		return "nicht aktiviert  ·  %s" % ("%d %s" % [days, "Tag" if days == 1 else "Tage"] if days > 0 else "%d Std" % (int(waiting[id]) / 3600))
@@ -197,6 +218,16 @@ func prune() -> void:
 func add(id: String, days: int) -> void:
 	if not known(id):
 		return
+	# (v0.95) A skin won for good: kept for ever; the days it may have had are forgotten.
+	if days == PERMANENT and "/" in id:
+		if not forever.has(id):
+			forever.append(id)
+		owned.erase(id)
+		waiting.erase(id)
+		save()
+		return
+	if forever.has(id):
+		return
 	if holds(id):
 		owned[id] = int(owned[id]) + days * DAY
 	else:
@@ -217,6 +248,20 @@ const TIERS := {
 	"hard": {"label": "SCHWERE KISTE", "durations": [[1, 62], [3, 28], [7, 10]], "legendary": true},
 	"nightmare": {"label": "ALBTRAUM-SPEZIALKISTE", "durations": [[1, 35], [3, 40], [7, 25]], "legendary": true, "prizes": 2}
 }
+## (v0.95, Henry) Seldom a skin comes out for good instead of for days: its days are
+## PERMANENT. Never from the plain crate; once in 100 skins from SCHWER, 3 in 100 from
+## the ALBTRAUM special crate. Gear always comes for days.
+const PERMANENT := -1
+const FOREVER_CHANCE := {"plain": 0.0, "hard": 0.01, "nightmare": 0.03}
+## What left() says for a skin held for good (100 years).
+const FOREVER_SECONDS := 100 * 365 * DAY
+
+## A prize's length in words: "1 TAG", "3 TAGE", "DAUERHAFT".
+static func days_words(days: int) -> String:
+	if days == PERMANENT:
+		return "DAUERHAFT"
+	return "%d %s" % [days, "TAG" if days == 1 else "TAGE"]
+
 ## How many crates of each kind wait (the best is opened first).
 var stock := {"plain": 0, "hard": 0, "nightmare": 0}
 
@@ -351,6 +396,9 @@ static func draw(rng: RandomNumberGenerator, tier: String = "hard") -> Dictionar
 		if roll < 0:
 			days = int(step[0])
 			break
+	var chance := float(FOREVER_CHANCE.get(tier, 0.0))
+	if "/" in id and chance > 0.0 and rng.randf() < chance:
+		days = PERMANENT
 	return {"id": id, "days": days}
 
 ## Opens a crate (the best that waits): what it gives is held at once. Returns the prize,

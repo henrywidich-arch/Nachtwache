@@ -73,7 +73,13 @@ const END_SPITS := 4
 ## Nearer than this to the survivor it has to have come for a visit to count as one.
 const REACHED := 10.0
 ## Seconds until it comes again after it left a squad that sat somewhere tight.
-const LURK_RETURN := Vector2(10.0, 18.0)
+const LURK_RETURN := Vector2(35.0, 55.0)
+## However a visit ended, it rests at least this long before its next call (Henry: driven
+## off, it was back ten seconds later when the squad walked into the next section):
+## x after a visit, y after one on which the squad drove it off by force. A new stage
+## does not cut this short, and neither does the last fight in the hall (HALL_REST).
+const REST := Vector2(45.0, 80.0)
+const HALL_REST := 35.0
 ## The mutated look - bigger, its back all spikes (ProwlerVisual.LOOKS.prowler_elite) -
 ## is kept for the last fight, the one in which it can die: on its visits before that it
 ## is always the plain animal. Its numbers stay those of its visit; what makes it worse
@@ -110,6 +116,8 @@ var shown := false
 var shown_fed := false
 ## How near it came to the survivor on this visit (for the logs of automatic runs).
 var nearest := 99.0
+## Seconds since its last visit ended (large when there was none).
+var since_gone := 999.0
 
 ## True when it may come: the stage is one of its own and has run for a while.
 static func comes_in(stage: String, stage_time: float) -> bool:
@@ -123,6 +131,10 @@ static func stay_on(visit: int) -> float:
 
 static func gap_after(visit: int) -> float:
 	return randf_range(GAP.x, GAP.y) * maxf(GAP_LEAST, 1.0 - GAP_BOLDER * visit)
+
+## The least wait after a visit (see REST).
+static func rest_after(hurt: bool) -> float:
+	return REST.y if hurt else REST.x
 
 static func end_health(wounds_taken: int) -> float:
 	return END_HEALTH * (1.0 - WEAR * mini(wounds_taken, WEAR_MOST))
@@ -140,6 +152,7 @@ func begin(from: String) -> void:
 	killed = false
 	wounds = 0
 	search_for = 0.0
+	since_gone = 999.0
 	# Taken up again further down, it is as bold as it would be by then.
 	# (In a night with a random part its first area counts as the administration.)
 	var first: int = director.order.find(FIRST_STAGE) if director.order.has(FIRST_STAGE) else director.order.find("a0")
@@ -162,6 +175,8 @@ func _process(delta: float) -> void:
 	if director == null or not director.on or game == null or not game.is_playing() or director.intro_left > 0.0:
 		return
 	var stage := director.stage
+	if not visiting:
+		since_gone += delta
 	if visiting:
 		if not is_instance_valid(beast):
 			# Taken off the field with everybody else (the ride).
@@ -224,7 +239,7 @@ func _call() -> void:
 	game.sounds.play_at("prowler_call", lair + Vector3(0, 1.2, 0), 5.0)
 
 func _end_fight(delta: float) -> void:
-	if final_sent or director.stage_time < END_AFTER:
+	if final_sent or director.stage_time < END_AFTER or since_gone < HALL_REST:
 		return
 	if call_left < 0.0:
 		search_for += delta
@@ -430,12 +445,14 @@ func _close(hurt: bool, died: bool) -> void:
 			wait_left = randf_range(LURK_RETURN.x, LURK_RETURN.y)
 		elif nearest > REACHED and not hurt:
 			# It never got to them (a door shut between them): that was no visit, and it tries again soon.
-			wait_left = randf_range(8.0, 20.0)
+			wait_left = randf_range(20.0, 35.0)
 		else:
 			visits += 1
 			if hurt:
 				wounds += 1
 			wait_left = gap_after(visits)
+		wait_left = maxf(wait_left, rest_after(hurt))
+	since_gone = 0.0
 	# A Crusher that is still on the field has the bar back.
 	for node in game.enemies.get_children():
 		var other := node as Infected

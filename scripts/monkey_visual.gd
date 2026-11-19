@@ -501,7 +501,7 @@ func die(_clip_name: String) -> void:
 func dissolve() -> void:
 	die("death")
 
-func topple(_fling: Vector3, _headshot: bool = false) -> bool:
+func topple(_fling: Vector3, _headshot: bool = false, _after_fall: bool = false) -> bool:
 	return false
 
 func set_buffed(_on: bool) -> void:

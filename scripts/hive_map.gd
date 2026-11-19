@@ -549,14 +549,19 @@ func _lay_grounds() -> void:
 	# the side then, a shorter way, and the drop lies beside that pad.
 	var pad := LANDING_PADS[str(old_route.get("landing", "south"))] as Vector3
 	if pad.z < 60.0:
-		batch.cylinder(mats["gravel"], pad + Vector3(0, -0.082, 0), 8.0, 8.0, 0.1, Color(0.6, 0.58, 0.54), 24)
+		# (Its top a hair over every other gravel and paving of the park, so that nothing lies
+		# at the same height under it and flickers through.)
+		batch.cylinder(mats["gravel"], pad + Vector3(0, -0.077, 0), 8.0, 8.0, 0.1, Color(0.6, 0.58, 0.54), 24)
 		var toward := 1.0 if pad.x < 0.0 else -1.0
+		# The drop lies on the side away from the house's front: south of the west pad (on
+		# the path), north of the east one (south of it stands the pergola).
+		var aside := 1.0 if pad.x < 0.0 else -1.0
 		old_spots["landing"] = pad
 		old_spots["landing_out"] = pad + Vector3(toward * 6.5, 0, 0)
-		old_spots["supply_lz"] = pad + Vector3(-toward * 2.0, 0, 9.0)
+		old_spots["supply_lz"] = pad + Vector3(-toward * 2.0, 0, aside * 9.0)
 		old_facings["landing"] = -PI / 2 * toward
 		old_facings["landing_out"] = -PI / 2 * toward
-		_supply(pad + Vector3(-toward * 2.0, 0, 10.5), Vector3(0, 0, -1), "ABWURFZONE")
+		_supply(pad + Vector3(-toward * 2.0, 0, aside * 10.5), Vector3(0, 0, -aside), "ABWURFZONE")
 	else:
 		_supply(Vector3(-13.5, 0, 70), Vector3(1, 0, 0), "ABWURFZONE")
 	for spot in [Vector3(7.5, 0, 7.5), Vector3(-7.5, 0, 7.5), Vector3(7.5, 0, -7.5), Vector3(-7.5, 0, -7.5)]:
@@ -1586,6 +1591,31 @@ func _stores(pos: Vector3, count: int = 4) -> void:
 		else:
 			var size := Vector3(random.randf_range(0.7, 1.2), random.randf_range(0.6, 1.0), random.randf_range(0.7, 1.1))
 			_crate(at, size, _vary(Color("4d5a46") if pick == 2 else Color("5a4a36"), 0.04), random.randf() * 0.6)
+
+## (v0.95) Down here freight comes in painted steel transport cases, not in the wooden
+## crates of the farm (whose grain read as hay in the dark): a body in olive or rust
+## brown, ribs round it, steel corners, two catches and a stencil plate on the front.
+func _crate(pos: Vector3, size: Vector3, color: Color, yaw: float = 0.0, solid: bool = true) -> void:
+	var frame := Transform3D(Basis(Vector3.UP, yaw), pos)
+	var paint := color.lightened(0.18)
+	_placed(frame, "plate", Vector3(0, size.y * 0.5, 0), size, paint)
+	# The lid seam and two ribs round the body.
+	_placed(frame, "plate", Vector3(0, size.y * 0.8, 0), Vector3(size.x + 0.02, 0.035, size.z + 0.02), paint.darkened(0.35))
+	for x in [-size.x * 0.3, size.x * 0.3]:
+		_placed(frame, "plate", Vector3(x, size.y * 0.5, 0), Vector3(0.06, size.y + 0.012, size.z + 0.024), paint.darkened(0.25))
+	# Steel corners top and bottom.
+	for cx in [-1.0, 1.0]:
+		for cz in [-1.0, 1.0]:
+			for cy in [0.04, size.y - 0.04]:
+				_placed(frame, "steel", Vector3(cx * (size.x * 0.5 - 0.035), cy, cz * (size.z * 0.5 - 0.035)), Vector3(0.09, 0.09, 0.09), Color("5d6468"))
+	for face in [-1.0, 1.0]:
+		var z: float = face * (size.z * 0.5 + 0.014)
+		for x in [-size.x * 0.15, size.x * 0.15]:
+			_placed(frame, "steel", Vector3(x, size.y * 0.8, z), Vector3(0.08, 0.07, 0.02), Color("6d7478"))
+		# A pale stencil plate.
+		_placed(frame, "plain", Vector3(0, size.y * 0.45, z), Vector3(minf(size.x * 0.32, 0.36), minf(size.y * 0.22, 0.16), 0.006), Color(0.38, 0.37, 0.33))
+	if solid:
+		_firm_solid(pos + Vector3(0, size.y * 0.5, 0), size, true, yaw)
 
 ## A great tank of a containment hall: steel, glass and something that glows in it.
 func _vessel(base: Vector3, radius: float, tall: float, glow: Color) -> void:
@@ -2741,7 +2771,7 @@ func _lay_terminal() -> void:
 	_begin_zone("train_b", "cold")
 	area = ""
 	# (On a night with a crash the train never comes in here: no car at the platform.)
-	var train_in := not bool(night.get("crash", false))
+	var train_in := not bool(night.get("crash", false)) and not bool(night.get("hub", false))
 	if train_in:
 		_room("car_b", deep, Rect2(-7, -319, 14, 4), 2.6, "car", {"walls": false, "floor": false, "ceiling": false, "lamps": "none"})
 		_train_car(Vector3(0, UNDER, -317), NORTH)
@@ -2870,6 +2900,10 @@ func _lay_tokyo() -> void:
 ## _lay_seam_lifts), not at the guard room, and the terminal has no lift T-2 that night.
 const BREACH_Z := -358.8
 const BREACH_BAY := Rect2(28.0, -357.0, 6.0, 5.6)
+## (v0.94) The south wall of the administration's corridor (ring_s), and where the passage's
+## door into it lies along it.
+const RING_SOUTH := -361.0
+const BREACH_RING_X := 24.0
 func _lay_tokyo_breach() -> void:
 	if tokyo == null or not is_finite(tokyo.breach_z):
 		return
@@ -2877,7 +2911,9 @@ func _lay_tokyo_breach() -> void:
 	var z := BREACH_Z
 	var lock_x := TOKYO_AT.x - TokyoHall.TK_HALL - 1.2
 	var to_lift := HiveLayout.breach_lift(night)
-	var west := BREACH_BAY.position.x if to_lift else 15.0
+	# (v0.94) Without the lift the passage ends in the administration's corridor (ring_s),
+	# through a door in its north wall: the guard room's door was behind its weapon cabinet.
+	var west := BREACH_BAY.position.x if to_lift else 20.0
 	var chamber_x := lock_x - 8.0
 	_own_dice(71032)
 	_begin_zone("tokyo_breach", "cold", ["admin"])
@@ -2886,18 +2922,20 @@ func _lay_tokyo_breach() -> void:
 	var low := minf(door_z, z) - 2.0
 	var high := maxf(door_z, z) + 1.8
 	_room("tokyo_breach_lock", deep, Rect2(chamber_x, low, 8.0, high - low), 4.0, "panel", {"look": {"stripe": Color("c9a227")}})
-	_room("tokyo_breach", deep, Rect2(west, z - 1.8, chamber_x - west, 3.6), 3.4, "panel", {"look": {"stripe": Color("c9a227")}})
+	var lane := Rect2(west, z - 1.8, chamber_x - west, 3.6) if to_lift else Rect2(west, RING_SOUTH, chamber_x - west, z + 1.8 - RING_SOUTH)
+	_room("tokyo_breach", deep, lane, 3.4, "panel", {"look": {"stripe": Color("c9a227")}})
 	_door("tokyo_breach", "tokyo_breach_lock", z, 3.0, {"kind": "frame", "height": 3.0})
 	if to_lift:
 		# The bay south of the passage's west end; the lift's cabin lies east of it.
 		_room("tokyo_breach_bay", deep, BREACH_BAY, 3.4, "panel", {"look": {"stripe": Color("c9a227")}})
 		_door("tokyo_breach", "tokyo_breach_bay", BREACH_BAY.get_center().x, 3.0, {"kind": "frame", "height": 3.0})
 	else:
-		_door("guard", "tokyo_breach", z, 1.8, {"kind": "script", "name": "tk_breach_guard", "height": 2.4})
+		_door("ring_s", "tokyo_breach", BREACH_RING_X, 2.4, {"kind": "script", "name": "tk_breach_guard", "height": 2.6})
 	_chunk("Kit", false)
-	_sign_board("tokyo_breach_lock", HiveCore.WEST, z, 3.0, [["◄   LASTENAUFZUG  T-2" if to_lift else "◄   KONTROLLPUNKT  ·  VERWALTUNG", Color("ffcf8a")]], 3.0, 30)
+	var lift_title := str(HiveLayout.lift_spec(night, HiveLayout.breach_out(night)).get("title", "")) if to_lift else ""
+	_sign_board("tokyo_breach_lock", HiveCore.WEST, z, 3.0, [["◄   " + lift_title if to_lift else "◄   VERWALTUNG", Color("ffcf8a")]], 3.0, 30)
 	if to_lift:
-		_sign_board("tokyo_breach", HiveCore.WEST, z, 3.0, [["LASTENAUFZUG  T-2   ◄", Color("ffcf8a")]], 2.6, 30)
+		_sign_board("tokyo_breach", HiveCore.WEST, z, 3.0, [[lift_title + "   ◄", Color("ffcf8a")]], 2.6, 30)
 	for k in range(1, int((chamber_x - west) / 6.0)):
 		var x := west + k * 6.0
 		_glow_box(Vector3(x, UNDER + 0.02, z), Vector3(1.6, 0.02, 0.12), Color("ffb84d"), 3.0, Basis(Vector3.UP, 0.0))
@@ -3244,7 +3282,9 @@ const DECON_E := Rect2(17, -501, 6, 12)
 const LAB_BLOCK_Z := -538.5
 ## Where the helicopter comes down (old_route "landing"): on the drive as ever, or on the
 ## lawn west or east of the villa.
-const LANDING_PADS := {"south": Vector3(0, 0, 68), "west": Vector3(-40, 0, 21), "east": Vector3(40, 0, 18)}
+## (The east one lies north of the pergola: at z 18 its gravel lay over the pergola's
+## paving and two rows of its columns stood on the pad.)
+const LANDING_PADS := {"south": Vector3(0, 0, 68), "west": Vector3(-40, 0, 21), "east": Vector3(40, 0, 13)}
 ## Facings of the places old_spots moves (merged over `facings`).
 var old_facings: Dictionary = {}
 ## The rooms of the administration (the stage "admin" ends in one of them).
@@ -6543,7 +6583,11 @@ func _lay_entries() -> void:
 	_way_drop("ring_s", 6.0, -367.5, 0)
 	_way_duct("ring_s", SOUTH, 17.3)
 	_way_drop("ring_s", 23.0, -367.5, 0)
-	_way_breach("ring_s", SOUTH, 30.0, -1.0)
+	# (Its dark cavity reaches south across where the passage from the simulation hall's blown
+	# steel door runs on the rocket launcher's night: it was the black wall at that passage's
+	# end. Not on that night.)
+	if tokyo == null or not is_finite(tokyo.breach_z):
+		_way_breach("ring_s", SOUTH, 30.0, -1.0)
 	_way_drop("ring_s", 41.0, -367.5, 0)
 	_way_drop("office", -28.0, -383.5, 0)
 	_way_breach("office", WEST, -382.9)
@@ -6883,6 +6927,14 @@ func _areal_wet(rect: Rect2, top: float, floor_y: float) -> void:
 ## Where somebody in deep water climbs out with a jump (INF: nowhere near).
 func climb_out(pos: Vector3) -> Vector3:
 	return HiveAreale.climb_out(self, pos)
+
+## (v0.95) The surface of the water over `pos` (the eye under water), INF if it is not under water.
+func water_over(pos: Vector3) -> float:
+	return HiveAreale.water_over(self, pos)
+
+## (v0.95) Water thrown up where somebody goes in or comes up.
+func splash(pos: Vector3) -> void:
+	HiveAreale.splash(self, pos)
 
 func reset() -> void:
 	super.reset()

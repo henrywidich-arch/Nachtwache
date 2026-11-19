@@ -43,8 +43,12 @@ def arg(name, default=None):
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROUND = int(arg("--round", "5"))
-TEX = int(arg("--tex", "2048"))
+# (Borrowed by blender_make_mg.py and blender_make_vehicles.py, the module keeps the round
+# they were made with, 5.)
+ROUND = int(arg("--round", "6" if __name__ == "__main__" else "5"))
+# (Round 6: one 4096 set, four times the pixels of the 2048 before - the model fills half the
+# picture in the hand.)
+TEX = int(arg("--tex", "4096" if ROUND >= 6 else "2048"))
 OUT = os.path.abspath(arg("--out", os.path.join(HERE, "..", "assets", "models", "ak47_built.glb")))
 LOW = os.path.abspath(arg("--low", os.path.join(HERE, "..", "assets", "models", "ak47_low_built.glb")))
 BLEND = arg("--blend")
@@ -355,10 +359,15 @@ def triangles(obj):
 
 
 # ------------------------------------------------------------------ materials (procedural, baked later)
-def material(name, base, rough, metal, wear=0.0, grime=0.0, bump=0.0, bump_scale=900.0, stipple=False, worn=(0.3, 0.3, 0.3), checker=0.0, scratches=0.0):
+def material(name, base, rough, metal, wear=0.0, grime=0.0, bump=0.0, bump_scale=900.0, stipple=False, worn=(0.3, 0.3, 0.3), checker=0.0, scratches=0.0,
+             mottle=0.0, tint=None, micro=0.0, marble=None):
     """`base` colour with a little noise in it, edges rubbed to `worn` (wear 0..1), grime in
     the hollows, an optional fine bump (stipple, or a brushed grain), or chequering (a grid
-    of little pyramids, `checker` lines per metre, for the grip)."""
+    of little pyramids, `checker` lines per metre, for the grip).
+    (Round 6:) mottle 0..1: broad clouds of `tint` through the colour and the gloss, as a
+    phosphate or blued finish goes patchy with use; micro: the strength of a fine grain in
+    the surface (the crystals of the phosphate, the sandblasting under it), added to any
+    other bump; marble: a second colour drawn through it in long folded streaks (bakelite)."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -382,6 +391,57 @@ def material(name, base, rough, metal, wear=0.0, grime=0.0, bump=0.0, bump_scale
     rough_node.inputs[2].default_value = rough - 0.08
     links.new(noise.outputs["Fac"], rough_node.inputs[0])
     out_rough = rough_node.outputs[0]
+    if marble is not None:
+        # Long folded streaks: a wave along the part, bent by a slow noise, sharpened.
+        mmap = nodes.new("ShaderNodeMapping")
+        mmap.inputs["Scale"].default_value = (1.0, 0.35, 1.0)
+        links.new(coords.outputs["Object"], mmap.inputs["Vector"])
+        mwave = nodes.new("ShaderNodeTexWave")
+        mwave.wave_type = "BANDS"
+        mwave.bands_direction = "Z"
+        mwave.inputs["Scale"].default_value = 26.0
+        mwave.inputs["Distortion"].default_value = 14.0
+        mwave.inputs["Detail"].default_value = 4.0
+        mwave.inputs["Detail Scale"].default_value = 1.6
+        links.new(mmap.outputs["Vector"], mwave.inputs["Vector"])
+        msharp = nodes.new("ShaderNodeMapRange")
+        msharp.inputs[1].default_value = 0.62
+        msharp.inputs[2].default_value = 0.92
+        links.new(mwave.outputs["Fac"], msharp.inputs[0])
+        mmix = nodes.new("ShaderNodeMix")
+        mmix.data_type = "RGBA"
+        links.new(msharp.outputs[0], mmix.inputs[0])
+        links.new(out_colour, mmix.inputs[6])
+        mmix.inputs[7].default_value = (*marble, 1.0)
+        out_colour = mmix.outputs[2]
+    if mottle > 0.0:
+        # Clouds a few centimetres across, with finer ones in them.
+        cloud = nodes.new("ShaderNodeTexNoise")
+        cloud.inputs["Scale"].default_value = 22.0
+        cloud.inputs["Detail"].default_value = 5.0
+        cloud.inputs["Roughness"].default_value = 0.62
+        links.new(coords.outputs["Object"], cloud.inputs["Vector"])
+        cramp = nodes.new("ShaderNodeMapRange")
+        cramp.inputs[1].default_value = 0.42
+        cramp.inputs[2].default_value = 0.68
+        links.new(cloud.outputs["Fac"], cramp.inputs[0])
+        camount = nodes.new("ShaderNodeMath")
+        camount.operation = "MULTIPLY"
+        camount.inputs[1].default_value = mottle
+        links.new(cramp.outputs[0], camount.inputs[0])
+        cmix = nodes.new("ShaderNodeMix")
+        cmix.data_type = "RGBA"
+        links.new(camount.outputs[0], cmix.inputs[0])
+        links.new(out_colour, cmix.inputs[6])
+        cmix.inputs[7].default_value = (*(tint or [c * 1.6 for c in base]), 1.0)
+        out_colour = cmix.outputs[2]
+        # (Where it is worn patchy it is also a little smoother: handled more.)
+        crough = nodes.new("ShaderNodeMath")
+        crough.operation = "MULTIPLY_ADD"
+        crough.inputs[1].default_value = -0.14
+        links.new(camount.outputs[0], crough.inputs[0])
+        links.new(out_rough, crough.inputs[2])
+        out_rough = crough.outputs[0]
     metal_node = nodes.new("ShaderNodeValue")
     metal_node.outputs[0].default_value = metal
     out_metal = metal_node.outputs[0]
@@ -436,6 +496,28 @@ def material(name, base, rough, metal, wear=0.0, grime=0.0, bump=0.0, bump_scale
     links.new(out_metal, bsdf.inputs["Metallic"])
     mat["metal_socket"] = out_metal.node.name + ":" + str(list(out_metal.node.outputs).index(out_metal))
     mat["colour_socket"] = out_colour.node.name + ":" + str(list(out_colour.node.outputs).index(out_colour))
+    micro_normal = None
+    if micro > 0.0:
+        # The fine grain of the finish: tiny cells and a finer noise over them.
+        grain = nodes.new("ShaderNodeTexVoronoi")
+        grain.inputs["Scale"].default_value = 3200.0
+        grain.feature = "F1"
+        links.new(coords.outputs["Object"], grain.inputs["Vector"])
+        fine = nodes.new("ShaderNodeTexNoise")
+        fine.inputs["Scale"].default_value = 1400.0
+        fine.inputs["Detail"].default_value = 3.0
+        links.new(coords.outputs["Object"], fine.inputs["Vector"])
+        both = nodes.new("ShaderNodeMath")
+        both.operation = "MULTIPLY_ADD"
+        both.inputs[1].default_value = 0.6
+        links.new(fine.outputs["Fac"], both.inputs[0])
+        links.new(grain.outputs["Distance"], both.inputs[2])
+        mbump = nodes.new("ShaderNodeBump")
+        mbump.inputs["Strength"].default_value = micro
+        mbump.inputs["Distance"].default_value = 0.00015
+        links.new(both.outputs[0], mbump.inputs["Height"])
+        micro_normal = mbump.outputs["Normal"]
+        links.new(micro_normal, bsdf.inputs["Normal"])
     if checker > 0.0:
         # Two triangle waves crossing at right angles, diagonal on the side of the grip: the
         # lower of the two is the height of a little pyramid.
@@ -460,11 +542,15 @@ def material(name, base, rough, metal, wear=0.0, grime=0.0, bump=0.0, bump_scale
         bump_node.inputs["Strength"].default_value = 0.9
         bump_node.inputs["Distance"].default_value = 0.0007
         links.new(low.outputs[0], bump_node.inputs["Height"])
+        if micro_normal is not None:
+            links.new(micro_normal, bump_node.inputs["Normal"])
         links.new(bump_node.outputs["Normal"], bsdf.inputs["Normal"])
     elif bump > 0.0:
         bump_node = nodes.new("ShaderNodeBump")
         bump_node.inputs["Strength"].default_value = bump
         bump_node.inputs["Distance"].default_value = 0.0008
+        if micro_normal is not None:
+            links.new(micro_normal, bump_node.inputs["Normal"])
         if stipple:
             cells = nodes.new("ShaderNodeTexVoronoi")
             cells.inputs["Scale"].default_value = bump_scale
@@ -572,20 +658,72 @@ def wear_and_grime(nt, coords, out_colour, out_rough, out_metal, metal, wear, gr
     return out_colour, out_rough, out_metal
 
 
-def wood(name, light, dark, rough, wear=0.0, grime=0.0, rings=160.0, worn=(0.42, 0.24, 0.12)):
+def wood(name, light, dark, rough, wear=0.0, grime=0.0, rings=160.0, worn=(0.42, 0.24, 0.12), layers=0.0, glue=(0.035, 0.012, 0.007)):
     """Laminated birch under a reddish varnish, as on the AKM: growth rings round the long
     axis (y) of the part, so that its grain runs along it, wavy, with darker streaks; its
-    pores a fine bump; the varnish rubbed thin on the edges."""
+    pores a fine bump; the varnish rubbed thin on the edges.
+    (Round 6:) layers: the thickness of the veneers it is glued from, in sheets parallel to
+    the gun's sides. Each sheet has a tone and a grain of its own, the glue between them a
+    dark line: on the flat sides one sheet shows, where the surface curves through them (the
+    edges, the top and the bottom, the widening butt) they show as stripes and contours."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
     nodes, links = nt.nodes, nt.links
     bsdf = nodes["Principled BSDF"]
     coords = nodes.new("ShaderNodeTexCoord")
+    layer_index = layer_frac = None
+    if layers > 0.0:
+        # Which sheet a point lies in: its distance across the gun (x), the sheets a little
+        # wavy (pressed, not planed flat).
+        xyz = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(coords.outputs["Object"], xyz.inputs["Vector"])
+        wav_map = nodes.new("ShaderNodeMapping")
+        wav_map.inputs["Scale"].default_value = (2.0, 0.4, 2.0)
+        links.new(coords.outputs["Object"], wav_map.inputs["Vector"])
+        wav = nodes.new("ShaderNodeTexNoise")
+        wav.inputs["Scale"].default_value = 9.0
+        wav.inputs["Detail"].default_value = 2.0
+        links.new(wav_map.outputs["Vector"], wav.inputs["Vector"])
+        wav_amount = nodes.new("ShaderNodeMath")
+        wav_amount.operation = "MULTIPLY_ADD"
+        wav_amount.inputs[1].default_value = layers * 0.7
+        links.new(wav.outputs["Fac"], wav_amount.inputs[0])
+        links.new(xyz.outputs["X"], wav_amount.inputs[2])
+        in_layers = nodes.new("ShaderNodeMath")
+        in_layers.operation = "DIVIDE"
+        in_layers.inputs[1].default_value = layers
+        links.new(wav_amount.outputs[0], in_layers.inputs[0])
+        floor_ = nodes.new("ShaderNodeMath")
+        floor_.operation = "FLOOR"
+        links.new(in_layers.outputs[0], floor_.inputs[0])
+        layer_index = floor_.outputs[0]
+        frac = nodes.new("ShaderNodeMath")
+        frac.operation = "FRACT"
+        links.new(in_layers.outputs[0], frac.inputs[0])
+        layer_frac = frac.outputs[0]
     # The rings: about an axis along y well outside the part, distorted by a slow noise.
     mapping = nodes.new("ShaderNodeMapping")
     mapping.inputs["Location"].default_value = (0.11, 0.0, 0.17)
     links.new(coords.outputs["Object"], mapping.inputs["Vector"])
+    if layer_index is not None:
+        # Each sheet cut from another place in the log: its rings shifted.
+        step = nodes.new("ShaderNodeMath")
+        step.operation = "MULTIPLY"
+        step.inputs[1].default_value = 0.0137
+        links.new(layer_index, step.inputs[0])
+        offset = nodes.new("ShaderNodeCombineXYZ")
+        links.new(step.outputs[0], offset.inputs["Z"])
+        step_y = nodes.new("ShaderNodeMath")
+        step_y.operation = "MULTIPLY"
+        step_y.inputs[1].default_value = 0.31
+        links.new(layer_index, step_y.inputs[0])
+        links.new(step_y.outputs[0], offset.inputs["Y"])
+        moved = nodes.new("ShaderNodeVectorMath")
+        moved.operation = "ADD"
+        links.new(mapping.outputs["Vector"], moved.inputs[0])
+        links.new(offset.outputs[0], moved.inputs[1])
+        mapping = moved
     warp = nodes.new("ShaderNodeTexNoise")
     warp.inputs["Scale"].default_value = 6.0 if ROUND >= 4 else 14.0
     warp.inputs["Detail"].default_value = 3.0
@@ -595,7 +733,7 @@ def wood(name, light, dark, rough, wear=0.0, grime=0.0, rings=160.0, worn=(0.42,
     links.new(stretch.outputs["Vector"], warp.inputs["Vector"])
     shift = nodes.new("ShaderNodeVectorMath")
     shift.operation = "MULTIPLY_ADD"
-    shift.inputs[1].default_value = (0.014, 0.0, 0.014) if ROUND >= 4 else (0.007, 0.0, 0.007)
+    shift.inputs[1].default_value = (0.024, 0.0, 0.024) if ROUND >= 6 else ((0.014, 0.0, 0.014) if ROUND >= 4 else (0.007, 0.0, 0.007))
     links.new(warp.outputs["Color"], shift.inputs[0])
     links.new(mapping.outputs["Vector"], shift.inputs[2])
     wave = nodes.new("ShaderNodeTexWave")
@@ -657,6 +795,42 @@ def wood(name, light, dark, rough, wear=0.0, grime=0.0, rings=160.0, worn=(0.42,
         links.new(tone_ramp.outputs[0], tone_rgb.inputs[i])
     links.new(tone_rgb.outputs[0], tone.inputs[7])
     out_colour = tone.outputs[2]
+    if layer_index is not None:
+        # Each sheet a little lighter or darker, redder or browner.
+        rnd = nodes.new("ShaderNodeTexWhiteNoise")
+        rnd.noise_dimensions = "1D"
+        links.new(layer_index, rnd.inputs["W"])
+        lt = nodes.new("ShaderNodeMapRange")
+        lt.inputs[3].default_value = 0.9
+        lt.inputs[4].default_value = 1.09
+        links.new(rnd.outputs["Value"], lt.inputs[0])
+        lt_rgb = nodes.new("ShaderNodeCombineColor")
+        for i in range(3):
+            links.new(lt.outputs[0], lt_rgb.inputs[i])
+        lmul = nodes.new("ShaderNodeMix")
+        lmul.data_type = "RGBA"
+        lmul.blend_type = "MULTIPLY"
+        lmul.inputs[0].default_value = 1.0
+        links.new(out_colour, lmul.inputs[6])
+        links.new(lt_rgb.outputs[0], lmul.inputs[7])
+        out_colour = lmul.outputs[2]
+        # The glue: a thin dark line where one sheet meets the next.
+        edge_dist = nodes.new("ShaderNodeMath")
+        edge_dist.operation = "PINGPONG"
+        edge_dist.inputs[1].default_value = 0.5
+        links.new(layer_frac, edge_dist.inputs[0])
+        glue_line = nodes.new("ShaderNodeMapRange")
+        glue_line.inputs[1].default_value = 0.0
+        glue_line.inputs[2].default_value = 0.05
+        glue_line.inputs[3].default_value = 0.32
+        glue_line.inputs[4].default_value = 0.0
+        links.new(edge_dist.outputs[0], glue_line.inputs[0])
+        gmix_ = nodes.new("ShaderNodeMix")
+        gmix_.data_type = "RGBA"
+        links.new(glue_line.outputs[0], gmix_.inputs[0])
+        links.new(out_colour, gmix_.inputs[6])
+        gmix_.inputs[7].default_value = (*glue, 1.0)
+        out_colour = gmix_.outputs[2]
     rough_node = nodes.new("ShaderNodeMath")
     rough_node.operation = "MULTIPLY_ADD"
     rough_node.inputs[1].default_value = 0.14
@@ -694,6 +868,136 @@ def wood(name, light, dark, rough, wear=0.0, grime=0.0, rings=160.0, worn=(0.42,
     return mat
 
 
+def _socket(nt, key, mat):
+    name, index = mat[key].split(":")
+    return nt.nodes[name].outputs[int(index)]
+
+
+def rub(mat, mask_fn, colour, amount, metal=None):
+    """(Round 6) Rubs a material through where `mask_fn(nt, coords)` (a socket 0..1) says:
+    towards `colour`, smoother, and to `metal`; broken up by a noise, as wear goes."""
+    nt = mat.node_tree
+    nodes, links = nt.nodes, nt.links
+    bsdf = nodes["Principled BSDF"]
+    coords = next(n for n in nodes if n.bl_idname == "ShaderNodeTexCoord")
+    mask = mask_fn(nt, coords)
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 110.0
+    noise.inputs["Detail"].default_value = 8.0
+    links.new(coords.outputs["Object"], noise.inputs["Vector"])
+    ramp = nodes.new("ShaderNodeMapRange")
+    ramp.inputs[1].default_value = 0.36
+    ramp.inputs[2].default_value = 0.58
+    links.new(noise.outputs["Fac"], ramp.inputs[0])
+    amt = nodes.new("ShaderNodeMath")
+    amt.operation = "MULTIPLY"
+    links.new(mask, amt.inputs[0])
+    links.new(ramp.outputs[0], amt.inputs[1])
+    gain = nodes.new("ShaderNodeMath")
+    gain.operation = "MULTIPLY"
+    gain.use_clamp = True
+    gain.inputs[1].default_value = amount
+    links.new(amt.outputs[0], gain.inputs[0])
+    k = gain.outputs[0]
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    links.new(k, mix.inputs[0])
+    links.new(_socket(nt, "colour_socket", mat), mix.inputs[6])
+    mix.inputs[7].default_value = (*colour, 1.0)
+    links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    mat["colour_socket"] = mix.name + ":2"
+    rough_in = bsdf.inputs["Roughness"].links[0].from_socket
+    rmix = nodes.new("ShaderNodeMix")
+    links.new(k, rmix.inputs[0])
+    links.new(rough_in, rmix.inputs[2])
+    rmix.inputs[3].default_value = 0.28
+    links.new(rmix.outputs[0], bsdf.inputs["Roughness"])
+    if metal is not None:
+        mmix = nodes.new("ShaderNodeMix")
+        links.new(k, mmix.inputs[0])
+        links.new(_socket(nt, "metal_socket", mat), mmix.inputs[2])
+        mmix.inputs[3].default_value = metal
+        links.new(mmix.outputs[0], bsdf.inputs["Metallic"])
+        mat["metal_socket"] = mmix.name + ":0"
+
+
+def _range(nt, socket, a, b, lo=0.0, hi=1.0):
+    node = nt.nodes.new("ShaderNodeMapRange")
+    node.clamp = True
+    node.inputs[1].default_value = a
+    node.inputs[2].default_value = b
+    node.inputs[3].default_value = lo
+    node.inputs[4].default_value = hi
+    nt.links.new(socket, node.inputs[0])
+    return node.outputs[0]
+
+
+def _times(nt, a, b):
+    node = nt.nodes.new("ShaderNodeMath")
+    node.operation = "MULTIPLY"
+    nt.links.new(a, node.inputs[0])
+    nt.links.new(b, node.inputs[1])
+    return node.outputs[0]
+
+
+def _math(nt, op, a, value):
+    node = nt.nodes.new("ShaderNodeMath")
+    node.operation = op
+    nt.links.new(a, node.inputs[0])
+    node.inputs[1].default_value = value
+    return node.outputs[0]
+
+
+def rib_crowns(nt, coords):
+    """The crowns of the cover's ribs (COVER_RIBS, 32 mm apart), facing up or out."""
+    xyz = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coords.outputs["Object"], xyz.inputs["Vector"])
+    y = xyz.outputs["Y"]
+    phase = _math(nt, "ADD", _math(nt, "DIVIDE", _math(nt, "SUBTRACT", y, COVER_RIBS[0]), 0.032), 0.5)
+    dist = _math(nt, "MULTIPLY", _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", _math(nt, "FRACT", phase, 0.0), 0.5), 0.0), 0.032)
+    on_rib = _range(nt, dist, 0.0006, 0.0026, 1.0, 0.0)
+    inside = _times(nt, _range(nt, y, COVER_RIBS[0] - 0.006, COVER_RIBS[0] - 0.003), _range(nt, y, COVER_RIBS[-1] + 0.003, COVER_RIBS[-1] + 0.006, 1.0, 0.0))
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    n = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Normal"], n.inputs["Vector"])
+    up = _range(nt, n.outputs["Z"], 0.15, 0.75)
+    # (And the whole top a little rubbed, more along its crown.)
+    top = _math(nt, "MULTIPLY", _range(nt, n.outputs["Z"], 0.8, 0.98), 0.3)
+    ribs = _times(nt, _times(nt, on_rib, inside), up)
+    both = nt.nodes.new("ShaderNodeMath")
+    both.operation = "MAXIMUM"
+    nt.links.new(ribs, both.inputs[0])
+    nt.links.new(top, both.inputs[1])
+    return both.outputs[0]
+
+
+def hand_patch(nt, coords):
+    """Where the left hand holds the lower handguard: its back half, below the middle."""
+    xyz = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coords.outputs["Object"], xyz.inputs["Vector"])
+    y, z = xyz.outputs["Y"], xyz.outputs["Z"]
+    along = _times(nt, _range(nt, y, 0.262, 0.292), _range(nt, y, 0.352, 0.384, 1.0, 0.0))
+    low = _range(nt, z, 0.080, 0.062)
+    return _times(nt, along, low)
+
+
+def cheek_patch(nt, coords):
+    """The top of the stock where the cheek lies, and the last centimetres before the butt."""
+    xyz = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coords.outputs["Object"], xyz.inputs["Vector"])
+    y = xyz.outputs["Y"]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    n = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Normal"], n.inputs["Vector"])
+    cheek = _times(nt, _times(nt, _range(nt, y, -0.17, -0.13), _range(nt, y, -0.05, -0.025, 1.0, 0.0)), _range(nt, n.outputs["Z"], 0.35, 0.8))
+    butt = _math(nt, "MULTIPLY", _range(nt, y, STOCK_END + 0.03, STOCK_END + 0.008), 0.6)
+    both = nt.nodes.new("ShaderNodeMath")
+    both.operation = "MAXIMUM"
+    nt.links.new(cheek, both.inputs[0])
+    nt.links.new(butt, both.inputs[1])
+    return both.outputs[0]
+
+
 def make_materials():
     wear = {1: 0.0, 2: 0.4, 3: 0.8}.get(ROUND, 0.85)
     # (Round 5: the steel was too clean and glossy black, the wood flat orange plastic.)
@@ -715,6 +1019,44 @@ def make_materials():
     copper = material("copper", (0.45, 0.26, 0.15), 0.34, 1.0, grime=0.2)
     steelplain = material("steelplain", (0.052, 0.054, 0.058), 0.6, 0.65, grime=0.85)
     marking = material("marking", (0.30, 0.31, 0.32), 0.5, 0.6) if ROUND >= 3 else steel
+    if ROUND >= 6:
+        # (Round 6, the showcase: the steel a grey-black phosphate gone patchy and a little
+        # bluish, with the fine grain of its crystals; the barrel parts browner where they
+        # got hot; the wood a laminate of thin sheets under a red-brown varnish that shows
+        # its layers on every curve; the grip plum bakelite with streaks of red through it.)
+        # (In Godot's light a darker, more metallic steel went flat blue-black: lighter and
+        # less metal, the clouds and the grain show.)
+        steel = material("steel", (0.056, 0.058, 0.062), 0.5, 0.52, wear=0.95 * wear, grime=0.9, worn=(0.34, 0.34, 0.35), scratches=0.45,
+                         mottle=0.6, tint=(0.095, 0.098, 0.106), micro=0.3)
+        barrel = material("barrel", (0.066, 0.061, 0.056), 0.6, 0.72, wear=0.6 * wear, grime=0.85, worn=(0.40, 0.39, 0.37), scratches=0.3,
+                          mottle=0.7, tint=(0.11, 0.085, 0.065), micro=0.25)
+        bright = material("bright", (0.30, 0.30, 0.31), 0.36, 1.0, wear=0.3 * wear, grime=0.75, worn=(0.6, 0.6, 0.6), mottle=0.4, tint=(0.2, 0.19, 0.18), micro=0.12)
+        steelplain = material("steelplain", (0.050, 0.052, 0.056), 0.6, 0.5, grime=0.6, mottle=0.4, tint=(0.07, 0.074, 0.084), micro=0.22)
+        timber = wood("wood", (0.190, 0.064, 0.030), (0.105, 0.032, 0.015), 0.38, rings=70.0, wear=0.95 * wear, grime=0.9, worn=(0.36, 0.20, 0.10),
+                      layers=0.0016, glue=(0.045, 0.016, 0.008))
+        bakelite = material("bakelite", (0.085, 0.027, 0.022), 0.34, 0.0, wear=0.35 * wear, grime=0.7, worn=(0.24, 0.10, 0.07), marble=(0.13, 0.040, 0.026))
+        chequer = material("chequer", (0.072, 0.023, 0.019), 0.55, 0.0, grime=0.85, checker=380.0, marble=(0.11, 0.034, 0.024))
+        magsteel = material("magsteel", (0.046, 0.047, 0.050), 0.55, 0.52, wear=0.75 * wear, grime=0.8, worn=(0.34, 0.34, 0.35), scratches=0.45,
+                            mottle=0.5, tint=(0.065, 0.068, 0.074), micro=0.22)
+        marking = material("marking", (0.34, 0.35, 0.36), 0.45, 0.65)
+        # The white paint filled into the rear sight leaf's numbers.
+        white = material("white", (0.62, 0.62, 0.58), 0.55, 0.0, grime=0.5)
+        # The top cover: the crowns of its ribs rubbed through to bright steel by hands,
+        # slings and racks (seen all the time over the sights).
+        cover = material("coversteel", (0.056, 0.058, 0.062), 0.5, 0.52, wear=0.95 * wear, grime=0.9, worn=(0.34, 0.34, 0.35), scratches=0.6,
+                         mottle=0.6, tint=(0.095, 0.098, 0.106), micro=0.3)
+        rub(cover, rib_crowns, (0.36, 0.36, 0.37), 1.7, metal=1.0)
+        # The lower handguard: the varnish worn pale where the left hand lies.
+        handwood = wood("handwood", (0.190, 0.064, 0.030), (0.105, 0.032, 0.015), 0.38, rings=70.0, wear=0.95 * wear, grime=0.9, worn=(0.36, 0.20, 0.10),
+                        layers=0.0016, glue=(0.045, 0.016, 0.008))
+        rub(handwood, hand_patch, (0.27, 0.13, 0.06), 0.75)
+        # The stock: its comb worn where the cheek lies, its edges at the butt knocked pale.
+        stockwood = wood("stockwood", (0.190, 0.064, 0.030), (0.105, 0.032, 0.015), 0.38, rings=70.0, wear=0.95 * wear, grime=0.9, worn=(0.36, 0.20, 0.10),
+                         layers=0.0016, glue=(0.045, 0.016, 0.008))
+        rub(stockwood, cheek_patch, (0.26, 0.12, 0.055), 0.8)
+        return {"steel": steel, "barrel": barrel, "bright": bright, "dark": dark, "wood": timber, "bakelite": bakelite, "chequer": chequer,
+                "magsteel": magsteel, "steelplain": steelplain, "lacquer": lacquer, "copper": copper, "marking": marking,
+                "cover": cover, "handwood": handwood, "white": white, "stockwood": stockwood}
     return {"steel": steel, "barrel": barrel, "bright": bright, "dark": dark, "wood": timber, "bakelite": bakelite, "chequer": chequer,
             "magsteel": magsteel, "steelplain": steelplain, "lacquer": lacquer, "copper": copper, "marking": marking}
 
@@ -792,6 +1134,52 @@ def guard_section(y, grow=0.0):
     return section(y, half + grow, bottom - grow, 0.0905 + grow, 0.002, 0.0115, 5)
 
 
+COVER_RIBS = (0.012, 0.044, 0.076, 0.108, 0.140, 0.172, 0.204)
+
+
+def stamped_cover(profile, y0, y1, material, ribs=COVER_RIBS, height=0.0010, width=0.0021):
+    """(Round 6) The top cover as one pressed sheet: its cross-section `profile` ((x, z)
+    points) lofted from y0 to y1, the ribs across it raised out of the sheet itself in a soft
+    swell (rather than bands laid on), fading out towards its lower edges."""
+    centre = Vector((0.0, 0.0960))
+    base = [Vector(p) for p in profile]
+
+    def ring(y):
+        h = sum(height * math.exp(-((y - yc) / width) ** 2) for yc in ribs)
+        out = []
+        for p in base:
+            w = max(0.0, min(1.0, (p.y - 0.0940) / 0.0045))
+            w = w * w * (3.0 - 2.0 * w)
+            d = (p - centre).normalized()
+            q = p + d * (h * w)
+            out.append((q.x, y, q.y))
+        return out
+    ys = set(round(y0 + (y1 - y0) * k / 60, 5) for k in range(61))
+    for yc in ribs:
+        for k in range(-10, 11):
+            y = yc + k * 0.0006
+            if y0 < y < y1:
+                ys.add(round(y, 5))
+    rings = [ring(y) for y in sorted(ys)]
+    return loft("Cover", rings, material)
+
+
+def leaf_top(y, hinge, leaf_end):
+    """The height of the rear sight leaf's top face at y (from its front over the hinge to
+    the notch plate at its back)."""
+    y0, z0 = hinge.y + 0.0035, hinge.z + 0.0022
+    return z0 + (leaf_end.z - z0) * (y0 - y) / (y0 - leaf_end.y)
+
+
+def rivet(name, side, y, z, r, material, x_face):
+    """(Round 6) A rivet's domed head on a side wall (side -1 left, +1 right), its face at
+    |x| = x_face: a low dome with a rounded rim."""
+    start = Vector((side * (x_face - 0.0003), y, z))
+    end = Vector((side * (x_face + 0.00085), y, z))
+    obj = lathe(name, start, end, [(0.0, r), (0.22, r), (0.42, r * 0.93), (0.62, r * 0.78), (0.8, r * 0.56), (0.93, r * 0.3), (1.0, r * 0.04)], material, 16)
+    return smooth(obj, 70)
+
+
 def build(m):
     body, mag, bolt, trig = [], [], [], []
     W = REC_W
@@ -807,7 +1195,13 @@ def build(m):
         cut(rec, box("well", (-MAG_W - 0.0003, 0.1448, z0 - 0.01), (MAG_W + 0.0003, 0.2165, 0.072), m["steel"], bevel=0.002))
         # The stamped dimples above the magazine well, both sides, that guide the magazine.
         for side in (-1.0, 1.0):
-            d = box("dimple", (side * W - 0.0011, 0.150, 0.0565), (side * W + 0.0011, 0.210, 0.0705), m["steel"], bevel=0.0009)
+            if ROUND >= 6:
+                # (A softer, shallower pressing with round ends: the box read as a hole.)
+                d = slab("dimple", fillet([(0.151, 0.0570, 0.0055), (0.209, 0.0570, 0.0055), (0.209, 0.0700, 0.0055), (0.151, 0.0700, 0.0055)], 6),
+                         min(side * (W - 0.0007), side * (W + 0.0011)), max(side * (W - 0.0007), side * (W + 0.0011)), m["steel"])
+                bevel_object(d, 0.0006, 2, 30.0)
+            else:
+                d = box("dimple", (side * W - 0.0011, 0.150, 0.0565), (side * W + 0.0011, 0.210, 0.0705), m["steel"], bevel=0.0009)
             cut(rec, d)
         # The rails pressed into the walls the cover sits on: a groove along each side.
         for side in (-1.0, 1.0):
@@ -835,7 +1229,10 @@ def build(m):
     # --- the top cover, rounded, its back end on the rear trunnion, its front tucked under
     # the rear sight's block; the button of the recoil spring's guide through its back.
     cover_profile = fillet([(W + 0.0007, 0.0938, 0.0), (W + 0.0007, COVER_TOP, 0.016), (-W - 0.0007, COVER_TOP, 0.016), (-W - 0.0007, 0.0938, 0.0)], 8)
-    cover = prism("Cover", cover_profile, REC_Y[0] + 0.003, 0.246, m["steel"])
+    if ROUND >= 6:
+        cover = stamped_cover(cover_profile, REC_Y[0] + 0.003, 0.246, m["cover"])
+    else:
+        cover = prism("Cover", cover_profile, REC_Y[0] + 0.003, 0.246, m["steel"])
     if ROUND >= 2:
         # Hollow below (the walls show their edge from beneath, at the slot).
         inner = fillet([(W - 0.0004, 0.0925, 0.0), (W - 0.0004, COVER_TOP - 0.0012, 0.014), (-W + 0.0004, COVER_TOP - 0.0012, 0.014), (-W + 0.0004, 0.0925, 0.0)], 8)
@@ -844,14 +1241,22 @@ def build(m):
     smooth(cover, 40)
     body.append(cover)
     if ROUND >= 2:
+        # (Round 6: the ribs are pressed into the cover itself, see stamped_cover.)
+        rib_ys = () if ROUND >= 6 else ((0.012, 0.044, 0.076, 0.108, 0.140, 0.172, 0.204) if ROUND >= 3 else (0.03, 0.09, 0.15, 0.21))
         # Its stamped ribs across: the AKM's, raised bands from edge to edge.
         rib_profile = fillet([(W + 0.0013, 0.0968, 0.0), (W + 0.0013, COVER_TOP + 0.0007, 0.0165), (-W - 0.0013, COVER_TOP + 0.0007, 0.0165), (-W - 0.0013, 0.0968, 0.0)], 8)
-        for y in ((0.012, 0.044, 0.076, 0.108, 0.140, 0.172, 0.204) if ROUND >= 3 else (0.03, 0.09, 0.15, 0.21)):
+        for y in rib_ys:
             rib = prism("CoverRib", rib_profile, y - 0.0021, y + 0.0021, m["steel"])
             cut(rib, prism("rh", inner, y - 0.01, y + 0.01, m["steel"]))
             bevel_object(rib, 0.0009, 2, 30.0)
             body.append(smooth(rib, 40))
         body.append(box("GuideButton", (-0.0048, REC_Y[0] - 0.0035, 0.1005), (0.0048, REC_Y[0] + 0.004, 0.1108), m["bright"], bevel=0.0012))
+        if ROUND >= 6:
+            # The cover's back end bent down into a wall, the button through a square hole in it.
+            wall = prism("CoverWall", cover_profile, REC_Y[0] + 0.003, REC_Y[0] + 0.0046, m["steel"])
+            cut(wall, box("hole", (-0.0056, REC_Y[0], 0.0995), (0.0056, REC_Y[0] + 0.01, 0.1118), m["steel"], bevel=0.0006))
+            bevel_object(wall, 0.0006, 2, 40.0)
+            body.append(smooth(wall, 40))
         # The dark space under the cover's edges, seen past the handle.
         body.append(box("CoverInside", (-W + 0.0008, REC_Y[0] + 0.005, 0.0925), (W - 0.0008, 0.240, 0.0935), m["dark"]))
     # --- the rear sight's block over the chamber, its leaf hinged at the front, the notch at
@@ -896,7 +1301,23 @@ def build(m):
         for k in range(10):
             y = 0.2815 - k * 0.0038
             z = hinge.z + (leaf_end.z - hinge.z) * (hinge.y - y) / (hinge.y - leaf_end.y) + 0.0023
-            body.append(box("Scale", (-0.0058, y - 0.00025, z - 0.0003), (-0.0028, y + 0.00025, z + 0.0002), m["marking"]))
+            if ROUND >= 6:
+                # (On the leaf's real top line: the marks floated up to 2 mm over its back.)
+                z = leaf_top(y, hinge, leaf_end) + 0.0001
+            body.append(box("Scale", (-0.0058, y - 0.00025, z - 0.0003), (-0.0028, y + 0.00025, z + 0.0002), m["white"] if ROUND >= 6 else m["marking"]))
+            if ROUND >= 6 and k not in (3, 4):
+                # (Round 6) Its number beside each mark, painted white, reading from behind
+                # (the slider covers 4 and 5).
+                tilt = math.atan2(SIGHT_Z - hinge.z, hinge.y - leaf_end.y)
+                label = str(k + 1)
+                size = 0.0026 if k < 9 else 0.0022
+                at = Vector((0.0024, y - size * 0.36, z - 0.0001))
+                body.append(_letters(label, at, size, m["white"], Matrix.Rotation(tilt, 4, "X")))
+        if ROUND >= 6:
+            # The "П" (the battle setting) behind the 1.
+            y = 0.2815 + 0.0042
+            z = leaf_top(y, hinge, leaf_end) + 0.0001
+            body.append(_letters("П", Vector((0.0024, y - 0.001, z - 0.0001)), 0.0026, m["white"], Matrix.Rotation(math.atan2(SIGHT_Z - hinge.z, hinge.y - leaf_end.y), 4, "X")))
     # --- the barrel, the front trunnion's collar round it, the gas tube above it
     body.append(cylinder("Barrel", (0, 0.230, BORE_Z), (0, FRONT_Y[1] + 0.003, BORE_Z), BARREL_R, m["barrel"], 28))
     if ROUND >= 2:
@@ -944,8 +1365,15 @@ def build(m):
     base = box("EarBase", (-0.0086, POST_Y - 0.0082, 0.1045), (0.0086, POST_Y + 0.0082, 0.1112), m["steel"])
     union(fs, base)
     for side in (-1.0, 1.0):
-        ear = slab("Ear", fillet([(POST_Y - 0.0072, 0.1050, 0.0), (POST_Y - 0.0072, SIGHT_Z + 0.0062, 0.003), (POST_Y + 0.0072, SIGHT_Z + 0.0062, 0.003), (POST_Y + 0.0072, 0.1050, 0.0)], 4),
-                   side * 0.0064 - 0.0012, side * 0.0064 + 0.0012, m["steel"])
+        if ROUND >= 6:
+            # (Round 6) Thicker ears with fully rounded tops, as forged, a little wider at
+            # their feet.
+            ear = slab("Ear", fillet([(POST_Y - 0.0080, 0.1050, 0.0), (POST_Y - 0.0070, SIGHT_Z + 0.0066, 0.0068), (POST_Y + 0.0070, SIGHT_Z + 0.0066, 0.0068), (POST_Y + 0.0080, 0.1050, 0.0)], 8),
+                       side * 0.0066 - 0.0016, side * 0.0066 + 0.0016, m["steel"])
+            bevel_object(ear, 0.0007, 2, 30.0)
+        else:
+            ear = slab("Ear", fillet([(POST_Y - 0.0072, 0.1050, 0.0), (POST_Y - 0.0072, SIGHT_Z + 0.0062, 0.003), (POST_Y + 0.0072, SIGHT_Z + 0.0062, 0.003), (POST_Y + 0.0072, 0.1050, 0.0)], 4),
+                       side * 0.0064 - 0.0012, side * 0.0064 + 0.0012, m["steel"])
         union(fs, ear)
     if ROUND >= 2:
         # The lug below for the bayonet, and the hole the cleaning rod's head sits in.
@@ -975,6 +1403,14 @@ def build(m):
         rotate(slant, math.radians(-58.0), "X", top)
         cut(brake, slant)
         cut(brake, cylinder("bore", (0, MUZZLE_Y - 0.03, BORE_Z), (0, MUZZLE_Y + 0.01, BORE_Z), 0.0048, m["barrel"], 20))
+        if ROUND >= 6:
+            # A groove turned round it near its back, and the notches in its rear rim that
+            # the detent pin of the front sight catches.
+            cut(brake, torus("groove", (0, FRONT_Y[1] + 0.006, BORE_Z), (0, 1, 0), 0.0104, 0.0007, m["barrel"], 32, 8))
+            for k in range(6):
+                a = math.tau * k / 6 + 0.3
+                cut(brake, box("notch", (math.cos(a) * 0.0102 - 0.0012, FRONT_Y[1] - 0.003, BORE_Z + math.sin(a) * 0.0102 - 0.0012),
+                               (math.cos(a) * 0.0102 + 0.0012, FRONT_Y[1] + 0.0012, BORE_Z + math.sin(a) * 0.0102 + 0.0012), m["barrel"]))
     bevel_object(brake, 0.0008, 2, 35.0)
     body.append(smooth(brake, 35))
     if ROUND >= 2:
@@ -992,7 +1428,7 @@ def build(m):
         body.append(box("RodClip", (-0.0035, GAS_Y[0] + 0.004, rod_z - 0.0036), (0.0035, GAS_Y[1] - 0.006, BORE_Z - 0.006), m["steel"], bevel=0.0008))
     # --- the lower handguard: wood, lofted along its length; the steel retainer at its front
     rings = [guard_section(GUARD_Y[0] + (GUARD_Y[1] - GUARD_Y[0]) * k / 14) for k in range(15)]
-    lower = loft("LowerGuard", rings, m["wood"])
+    lower = loft("LowerGuard", rings, m.get("handwood", m["wood"]))
     if ROUND >= 2:
         # The channel the barrel lies in shows at the ends; the finger grooves along its sides.
         cut(lower, cylinder("bed", (0, GUARD_Y[0] - 0.01, BORE_Z), (0, GUARD_Y[1] + 0.01, BORE_Z), BARREL_R + 0.0025, m["wood"], 24))
@@ -1028,8 +1464,9 @@ def build(m):
         # Its steel cap at the back, under the rear sight's block.
         body.append(prism("UpperCap", fillet([(0.0134, 0.0905, 0.001), (0.0134, 0.1052, 0.006), (0.0042, 0.1178, 0.006), (-0.0042, 0.1178, 0.006), (-0.0134, 0.1052, 0.006), (-0.0134, 0.0905, 0.001)], 6), UPPER_Y[0] - 0.002, UPPER_Y[0] + 0.0045, m["steel"]))
     # --- the stock: wood, lofted from the receiver to the butt plate
-    ys = [REC_Y[0] + 0.004 + (STOCK_END + 0.006 - REC_Y[0] - 0.004) * k / 16 for k in range(17)]
-    stock = loft("Stock", [stock_section(y) for y in ys], m["wood"])
+    steps = 32 if ROUND >= 6 else 16
+    ys = [REC_Y[0] + 0.004 + (STOCK_END + 0.006 - REC_Y[0] - 0.004) * k / steps for k in range(steps + 1)]
+    stock = loft("Stock", [stock_section(y) for y in ys], m.get("stockwood", m["wood"]))
     bevel_object(stock, 0.0015, 2, 40.0)
     body.append(smooth(stock, 45))
     # The butt plate: steel, its trap for the cleaning kit, the button that opens it.
@@ -1044,6 +1481,15 @@ def build(m):
         body.append(trap)
         body.append(box("TrapSeam", (-0.0126, STOCK_END - 0.0006, -0.0068), (0.0126, STOCK_END + 0.001, 0.0098), m["dark"]))
         body.append(cylinder("TrapButton", (0, STOCK_END - 0.0006, 0.0205), (0, STOCK_END - 0.003, 0.0205), 0.0034, m["bright"], 16, bevel=0.0006))
+        if ROUND >= 6:
+            # The lid's hinge across its top edge, and the two screws that hold the plate,
+            # their slots turned this way and that.
+            body.append(cylinder("TrapHinge", (-0.0105, STOCK_END - 0.0014, 0.0093), (0.0105, STOCK_END - 0.0014, 0.0093), 0.0014, m["steel"], 12, bevel=0.0003))
+            for z, turn in ((0.066, 30.0), (-0.021, -55.0)):
+                body.append(cylinder("PlateScrew", (0, STOCK_END + 0.0002, z), (0, STOCK_END - 0.0014, z), 0.0036, m["bright"], 18, bevel=0.0006))
+                sl = box("PlateSlot", (-0.003, STOCK_END - 0.0017, z - 0.00045), (0.003, STOCK_END - 0.0008, z + 0.00045), m["dark"])
+                rotate(sl, math.radians(turn), "Y", Vector((0, STOCK_END, z)))
+                body.append(sl)
         # The tangs of the rear trunnion along the top and the bottom of the stock's neck, and
         # their screws.
         top = 0.0935 + (0.0815 - 0.0935) * ((REC_Y[0] - 0.060) - REC_Y[0]) / (STOCK_END + 0.006 - REC_Y[0])
@@ -1051,6 +1497,11 @@ def build(m):
         bevel_object(tang, 0.0012, 2, 35.0)
         body.append(smooth(tang, 35))
         body.append(cylinder("TangScrew", (0, REC_Y[0] - 0.058, top + 0.002), (0, REC_Y[0] - 0.058, top + 0.0036), 0.0033, m["bright"], 16, bevel=0.0006))
+        if ROUND >= 6:
+            # Its slot, turned a little off the line.
+            sl = box("TangSlot", (-0.0027, REC_Y[0] - 0.058 - 0.00045, top + 0.0031), (0.0027, REC_Y[0] - 0.058 + 0.00045, top + 0.0038), m["dark"])
+            rotate(sl, math.radians(23.0), "Z", Vector((0, REC_Y[0] - 0.058, 0)))
+            body.append(sl)
         lowtang = sweep("LowTang", [(REC_Y[0] + 0.004, 0.0502), (REC_Y[0] - 0.040, 0.0502 + (-0.0305 - 0.0505) * 0.044 / 0.2435 - 0.0006)], 0.0058, 0.0028, m["steel"])
         body.append(lowtang)
         # The rear sling loop on the stock's left near the butt, on its plate.
@@ -1093,8 +1544,13 @@ def build(m):
     # --- the trigger guard: a flat strip bent round from before the trigger to the grip
     guard_path = fillet([(0.1165, 0.0495, 0.0), (0.1135, 0.0200, 0.010), (0.0450, 0.0170, 0.012), (0.0300, 0.0420, 0.0)], 6)
     guard = sweep("TriggerGuard", guard_path, 0.0056, 0.0028, m["steel"])
-    bevel_object(guard, 0.0006, 1, 35.0)
+    bevel_object(guard, 0.0006, 1 if ROUND < 6 else 2, 35.0)
     body.append(smooth(guard, 40))
+    if ROUND >= 6:
+        # The rib pressed down the middle of the stamped guard.
+        grib = sweep("GuardRib", guard_path[1:-1], 0.0017, 0.0040, m["steel"])
+        bevel_object(grib, 0.0005, 2, 30.0)
+        body.append(smooth(grib, 40))
     if ROUND >= 2:
         # Its front rivets, and the magazine catch: a paddle before it.
         for y in (0.112, 0.124):
@@ -1115,6 +1571,9 @@ def build(m):
                   (0.028, 0.0545), (0.046, 0.0545)]                                        # the centre support
         for y, z in rivets:
             for side in (-1.0, 1.0):
+                if ROUND >= 6:
+                    body.append(rivet("Rivet", side, y, z, 0.0023, m["steel"], W))
+                    continue
                 r = cylinder("Rivet", (side * (W - 0.0003), y, z), (side * (W + 0.0008), y, z), 0.0021, m["steel"], 14)
                 bevel_object(r, 0.0005, 2, 35.0)
                 body.append(smooth(r, 50))
@@ -1131,14 +1590,36 @@ def build(m):
         pivot = Vector((W + 0.0012, 0.0045, 0.0840))
         outline = fillet([(0.0045 - 0.0085, 0.0840, 0.008), (0.0045, 0.0840 + 0.0085, 0.006), (0.1210, 0.0915, 0.002), (0.1290, 0.0900, 0.002), (0.1290, 0.0690, 0.004),
                           (0.1180, 0.0690, 0.004), (0.1150, 0.0790, 0.002), (0.0045, 0.0840 - 0.0085, 0.006)], 4)
-        lever = slab("Selector", outline, W + 0.0006, W + 0.0019, m["steel"])
+        lever = slab("Selector", outline, W + 0.0006, W + (0.0016 if ROUND >= 6 else 0.0019), m["steel"])
         rotate(lever, math.radians(-7.0), "X", pivot)
-        bevel_object(lever, 0.0005, 1, 35.0)
+        bevel_object(lever, 0.0005 if ROUND < 6 else 0.0003, 1 if ROUND < 6 else 2, 35.0)
         body.append(smooth(lever, 40))
+        if ROUND >= 6:
+            # The rib pressed along the stamped lever, and its finger tab bent out from the
+            # receiver at the front, thicker, its end rolled.
+            rib = slab("SelectorRib", fillet([(0.014, 0.0832, 0.0007), (0.106, 0.0852, 0.0007), (0.106, 0.0866, 0.0007), (0.014, 0.0846, 0.0007)], 3),
+                       W + 0.0014, W + 0.0022, m["steel"])
+            rotate(rib, math.radians(-7.0), "X", pivot)
+            bevel_object(rib, 0.0003, 2, 30.0)
+            body.append(smooth(rib, 40))
+            tab = slab("SelectorTab", fillet([(0.1185, 0.0695, 0.0012), (0.1288, 0.0695, 0.0012), (0.1288, 0.0790, 0.0008), (0.1190, 0.0790, 0.0008)], 3),
+                       W + 0.0012, W + 0.0034, m["steel"])
+            rotate(tab, math.radians(-7.0), "X", pivot)
+            bevel_object(tab, 0.0006, 2, 30.0)
+            body.append(smooth(tab, 40))
+            # The stops stamped into the receiver below the lever's front: little dimples
+            # it clicks into (automatic, single).
+            for zs in (0.0618, 0.0532):
+                body.append(lathe("SelectorStop", (W + 0.0007, 0.1255, zs), (W - 0.0002, 0.1255, zs), [(0.0, 0.0016), (0.6, 0.0012), (1.0, 0.0002)], m["steelplain"], 12))
         body.append(cylinder("SelectorPivot", (W + 0.0012, pivot.y, pivot.z), (W + 0.0032, pivot.y, pivot.z), 0.0042, m["steel"], 18, bevel=0.0008))
         body.append(cylinder("SelectorPin", (W + 0.0028, pivot.y, pivot.z), (W + 0.0036, pivot.y, pivot.z), 0.0021, m["bright"], 14))
     # --- the bolt carrier and its handle (the Bolt node), seen in the port; the bolt below it
     carrier = box("Carrier", (-0.0105, 0.100, 0.0858), (0.0125, 0.2145, 0.0952), m["bright"], bevel=0.0012)
+    if ROUND >= 6:
+        # The long lightening cut down its right side, seen through the port.
+        cut(carrier, slab("lighten", fillet([(0.138, 0.0878, 0.0018), (0.196, 0.0878, 0.0018), (0.196, 0.0930, 0.0018), (0.138, 0.0930, 0.0018)], 4),
+                          0.0113, 0.016, m["bright"]))
+        smooth(carrier, 35)
     bolt.append(carrier)
     if ROUND >= 2:
         # The carrier's lower part behind the bolt, the bolt itself at the bore, its extractor
@@ -1196,6 +1677,19 @@ def build(m):
         spine = slab("Spine", band, -0.0062, 0.0062, m["magsteel"])
         bevel_object(spine, 0.0005, 1, 30.0)
         mag.append(smooth(spine, 35))
+        if ROUND >= 6:
+            # The welded seam down the middle of its front, a little bead, and the spot welds
+            # that hold the spine.
+            seam = [tuple(mag_point(rf - 0.0002, phi_f + 0.02 + (MAG_END - phi_f - 0.03) * k / 30)) for k in range(31)]
+            bead = sweep("Seam", seam, 0.0007, 0.0011, m["magsteel"])
+            mag.append(smooth(bead, 50))
+            for k in range(6):
+                a = a0 + (a1 - a0) * (k + 0.5) / 6
+                p = mag_point(mag_back(a) + 0.0012, a)
+                out = Vector((0.0, -math.cos(a), -math.sin(a)))
+                at = Vector((0.0, p.x, p.y))
+                mag.append(smooth(lathe("SpotWeld", tuple(at - out * 0.0003), tuple(at + out * 0.0005),
+                                        [(0.0, 0.0024), (0.5, 0.0019), (1.0, 0.0005)], m["magsteel"], 12), 70))
         # The lugs: at the front the one it is rocked in by, at the back the one the catch holds.
         mag.append(box("FrontLug", (-0.0075, mag_point(rf, phi_f).x - 0.002, 0.0555), (0.0075, mag_point(rf, phi_f).x + 0.0045, 0.0655), m["magsteel"], bevel=0.0012))
         mag.append(box("RearLug", (-0.0072, mag_point(rr, phi_r).x - 0.0052, 0.0505), (0.0072, mag_point(rr, phi_r).x + 0.002, 0.0585), m["magsteel"], bevel=0.0012))

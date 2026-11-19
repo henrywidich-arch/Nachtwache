@@ -146,6 +146,12 @@ const LOOKS := {
 		"label": "ROLLKRAGEN", "scene": preload("res://assets/models/dude_turtleneck.glb"), "textures": "res://assets/models/dude_turtleneck_",
 		"source_height": 1.8, "height": 1.8, "weapon": "", "shot": "shot", "voice": "bot_hurt_male"
 	},
+	# (v0.95) The scientist of the dissection lab (PuzzleDissection): a stand-in body until
+	# Henry has made his own model.
+	"forscher": {
+		"label": "DR. VOSS", "scene": preload("res://assets/models/dude_turtleneck.glb"), "textures": "res://assets/models/dude_turtleneck_",
+		"source_height": 1.8, "height": 1.78, "weapon": "", "shot": "shot", "voice": "bot_hurt_male"
+	},
 	"nadja": {
 		"label": "NADJA", "scene": preload("res://assets/models/nadja.glb"), "textures": "res://assets/models/nadja_",
 		"source_height": 1.68, "height": 1.68, "weapon": "", "shot": "badger", "voice": "bot_hurt_female"

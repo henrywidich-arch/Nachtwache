@@ -37,6 +37,10 @@ window/stretch/aspect="expand"
 3d_physics/layer_2="Player"
 3d_physics/layer_3="Infected"
 
+[physics]
+
+common/max_physics_steps_per_frame=4
+
 [rendering]
 
 rendering_device/driver.windows="d3d12"

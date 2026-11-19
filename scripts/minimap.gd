@@ -240,13 +240,12 @@ func marks() -> Array:
 			var find := _mark(spot, here, yaw, FIND, 2.0, "dot", cabin.level_of(spot + Vector3(0, 0.3, 0)) == level)
 			if not find.rim:
 				out.append(find)
-	for marker in game.markers():
-		# Something of an area's objective that has been seen (a thing to find, a place to
-		# switch on): a small mark in the colour of the tasks, and none at the rim.
+	for marker in game.all_markers():
+		# Something of an area's objective (a thing to find, a place to switch on): a small
+		# mark in the colour of the tasks - all of them, and at the rim too when far (v0.95,
+		# Henry: several things to find were not all on the map).
 		if marker.get("objective", false):
-			var thing := _mark(marker.pos, here, yaw, TASK, 3.0, "lozenge", cabin.level_of(marker.pos) == level)
-			if not thing.rim:
-				out.append(thing)
+			out.append(_mark(marker.pos, here, yaw, TASK, 3.0, "lozenge", cabin.level_of(marker.pos) == level))
 			continue
 		# A side goal (a weapon cache) is a small hollow mark, and none at the rim.
 		if marker.get("side", false):

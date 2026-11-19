@@ -136,40 +136,40 @@ float vn(vec2 p) {
 // The kind of wall (the building's number modulo 5, see TokyoHall.TK_WALLS): 0 concrete
 // panels, 1 small glazed tiles (the typical Japanese tiled front), 2 brick, 3 plaster,
 // 4 corrugated metal.
-float relief(vec2 p, float storey, float seed) {
+float relief(vec2 p, float storey, float seed, float fine) {
 	float kind = mod(seed, 5.0);
 	float slab = 1.0 - smoothstep(0.0, 0.03, min(fract((p.y - 0.4) / storey), 1.0 - fract((p.y - 0.4) / storey)));
 	if (kind < 0.5) {
 		float panel = 1.1 + fract(seed * 0.53) * 0.7;
 		float gx = fract(p.x / panel);
 		float joint = 1.0 - smoothstep(0.0, 0.025, min(gx, 1.0 - gx));
-		return -0.6 * max(joint, slab) + 0.12 * vn(p * 9.0);
+		return -0.6 * max(joint * fine, slab) + 0.12 * vn(p * 9.0) * fine;
 	} else if (kind < 1.5) {
 		vec2 g = fract(p / vec2(0.227, 0.075));
 		float joint = 1.0 - smoothstep(0.0, 0.06, min(min(g.x, 1.0 - g.x) * 3.0, min(g.y, 1.0 - g.y)));
-		return -0.35 * joint - 0.4 * slab;
+		return -0.35 * joint * fine - 0.4 * slab;
 	} else if (kind < 2.5) {
 		float row = floor(p.y / 0.075);
 		vec2 g = fract(vec2(p.x / 0.25 + 0.5 * mod(row, 2.0), p.y / 0.075));
 		float joint = 1.0 - smoothstep(0.0, 0.09, min(min(g.x, 1.0 - g.x) * 3.3, min(g.y, 1.0 - g.y)));
-		return -0.55 * joint + 0.15 * vn(p * 14.0);
+		return (-0.55 * joint + 0.15 * vn(p * 14.0)) * fine;
 	} else if (kind < 3.5) {
 		return -0.5 * slab + 0.22 * vn(p * 3.0) + 0.08 * vn(p * 17.0);
 	}
-	return 0.45 * sin(p.x * 78.54) - 0.3 * slab;
+	return 0.45 * sin(p.x * 78.54) * fine - 0.3 * slab;
 }
 // What the kind does to the colour at a point: tiles and bricks one by one a little
 // different, plaster in large clouds, metal with rust running down from its seams.
-vec3 wall_tone(vec2 p, float seed, vec3 tint) {
+vec3 wall_tone(vec2 p, float seed, vec3 tint, float fine) {
 	float kind = mod(seed, 5.0);
 	if (kind > 0.5 && kind < 1.5) {
 		vec2 cell = floor(p / vec2(0.227, 0.075));
-		return tint * (0.9 + 0.18 * h(cell + seed));
+		return tint * (0.9 + 0.18 * mix(0.5, h(cell + seed), fine));
 	} else if (kind > 1.5 && kind < 2.5) {
 		float row = floor(p.y / 0.075);
 		vec2 cell = vec2(floor(p.x / 0.25 + 0.5 * mod(row, 2.0)), row);
 		float r = h(cell + seed * 1.7);
-		return tint * (0.72 + 0.5 * r) * mix(vec3(1.0), vec3(1.1, 0.92, 0.85), step(0.8, r));
+		return tint * mix(vec3(0.99, 0.97, 0.96), (0.72 + 0.5 * r) * mix(vec3(1.0), vec3(1.1, 0.92, 0.85), step(0.8, r)), fine);
 	} else if (kind > 2.5 && kind < 3.5) {
 		return tint * (0.85 + 0.25 * vn(p * 0.6 + seed));
 	} else if (kind > 3.5) {
@@ -198,11 +198,14 @@ void fragment() {
 		streak *= 0.5 + 0.5 * vn(vec2(a * 0.7, wpos.y * 0.6 + seed));
 		float foot = 1.0 - smoothstep(0.0, 2.4, wpos.y);
 		float wet = clamp(foot * 0.9 + smoothstep(0.62, 0.8, vn(p * 0.45 + seed * 7.0)) * 0.35, 0.0, 1.0);
-		float joint = relief(p, floor_h, seed);
+		// (v0.95, Henry: fronts flickered.) Tiles, bricks and ribs finer than a pixel are not
+		// drawn one by one - at a distance they shimmered in rings as one moved (moire).
+		float fine = 1.0 - smoothstep(0.006, 0.02, max(length(dFdx(p)), length(dFdy(p))));
+		float joint = relief(p, floor_h, seed, fine);
 		float kind = mod(seed, 5.0);
 		// (Light walls take the dirt and the rain harder than dark ones, as they do.)
 		float light_wall = smoothstep(0.08, 0.35, dot(tint, vec3(0.33)));
-		vec3 wall = wall_tone(p, seed, tint) * (0.8 + 0.4 * stain) * (1.0 - (0.38 + 0.2 * light_wall) * streak) * (1.0 - (0.3 + 0.15 * light_wall) * foot);
+		vec3 wall = wall_tone(p, seed, tint, fine) * (0.8 + 0.4 * stain) * (1.0 - (0.38 + 0.2 * light_wall) * streak) * (1.0 - (0.3 + 0.15 * light_wall) * foot);
 		wall *= 1.0 + 0.5 * min(joint, 0.0);
 		wall *= 1.0 - 0.32 * wet;
 		tint = wall;
@@ -216,8 +219,8 @@ void fragment() {
 		METALLIC = kind > 3.5 ? 0.45 : 0.0;
 		// (The relief bends the light: its slope along and up, as a turn of the normal.)
 		float e = kind > 0.5 && kind < 2.5 ? 0.006 : 0.02;
-		float da = (relief(p + vec2(e, 0.0), floor_h, seed) - relief(p - vec2(e, 0.0), floor_h, seed)) / (2.0 * e);
-		float dy = (relief(p + vec2(0.0, e), floor_h, seed) - relief(p - vec2(0.0, e), floor_h, seed)) / (2.0 * e);
+		float da = (relief(p + vec2(e, 0.0), floor_h, seed, fine) - relief(p - vec2(e, 0.0), floor_h, seed, fine)) / (2.0 * e);
+		float dy = (relief(p + vec2(0.0, e), floor_h, seed, fine) - relief(p - vec2(0.0, e), floor_h, seed, fine)) / (2.0 * e);
 		vec3 along = sx ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 		vec3 bent = normalize(wnrm - (along * da + vec3(0.0, 1.0, 0.0) * dy) * 0.02);
 		NORMAL = normalize((VIEW_MATRIX * vec4(bent, 0.0)).xyz);
@@ -299,7 +302,8 @@ uniform float textured = 0.0;
 // (A pavement: slabs of 1 x 0.5 m in offset rows, their joints sunk and darker.)
 uniform float slabs = 0.0;
 // (v0.91) How hard it rains on the street: rings from the drops on the puddles.
-uniform float rain = 1.0;
+// (v0.94, Henry: no rain in the hall any more, only the wet street: no rings.)
+uniform float rain = 0.0;
 vec2 ripples(vec2 p, float t) {
 	vec2 slope = vec2(0.0);
 	for (int layer = 0; layer < 3; layer++) {
@@ -440,6 +444,15 @@ varying float seed;
 void vertex() {
 	tint = COLOR.rgb;
 	seed = COLOR.a * 97.0;
+	// (v0.95) The crown sways in a wind that comes in gusts across the hall: each card a
+	// little out of step with its neighbours, its upper corners more than its foot.
+	vec3 at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float gust = 0.6 + 0.4 * sin(TIME * 0.35 + at.x * 0.05);
+	float sway = sin(TIME * 1.4 + at.x * 0.35 + at.z * 0.27 + seed) * 0.6 + sin(TIME * 2.3 + seed * 1.7) * 0.25;
+	float lift = 0.6 + 0.4 * (VERTEX.y + 0.5);
+	VERTEX.x += sway * 0.09 * gust * lift;
+	VERTEX.z += cos(TIME * 1.1 + at.z * 0.3 + seed) * 0.06 * gust * lift;
+	VERTEX.y += sin(TIME * 1.9 + seed) * 0.02 * gust;
 }
 float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void fragment() {
@@ -625,12 +638,14 @@ void fragment() {
 }
 """
 
-## The walls and the ceiling of the hall: dark panels under a projection grid, a scan
-## band that runs up the walls, and tiles that flash where the projection stutters.
+## The walls and the ceiling of the hall. (v0.94, Henry: no blue projection grid any more.)
+## The walls are black; the ceiling shows the night sky the simulation throws on it: stars
+## of a few sizes that twinkle slowly, and a faint milky band across it. (Henry, later:)
+## the sky reaches down the walls as well and fades out slowly towards the street.
 const TK_GRID := """shader_type spatial;
 render_mode cull_back;
-uniform vec3 line_color : source_color = vec3(0.1, 0.8, 1.0);
-uniform float cell = 4.0;
+uniform float floor_y = 0.0;
+uniform float top_y = 50.0;
 varying vec3 wpos;
 varying vec3 wnrm;
 void vertex() {
@@ -638,20 +653,99 @@ void vertex() {
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// One layer of stars: at most one in each cell of `scale` metres, `share` of the cells have one.
+float stars(vec2 p, float scale, float share, float size) {
+	vec2 c = floor(p / scale);
+	vec2 f = fract(p / scale) * scale;
+	if (h(c) > share) return 0.0;
+	vec2 at = (vec2(h(c + 3.1), h(c + 7.7)) * 0.8 + 0.1) * scale;
+	float d = length(f - at);
+	float big = size * (0.5 + h(c + 9.7));
+	float twinkle = 0.7 + 0.3 * sin(TIME * (0.4 + 1.6 * h(c + 5.3)) + h(c + 1.9) * 40.0);
+	return (1.0 - smoothstep(big * 0.35, big, d)) * twinkle * (0.35 + 0.65 * h(c + 2.2));
+}
+float cloud(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// (v0.95, Henry: "als wäre der Hintergrund in die Ferne aufgemalt") The city goes on, painted
+// on the walls: three rows of houses one behind the other, the farther ones lower, paler
+// and bluer in the haze, with lit windows here and there, a red light on some roofs, and the
+// glow of the streets at their feet. Returns the paint (rgb) and how much of the wall it
+// covers (a).
+vec4 far_city(float along, float y) {
+	vec3 paint = vec3(0.0);
+	float cover = 0.0;
+	// The glow of a city at night low over the horizon.
+	vec3 haze = vec3(0.16, 0.05, 0.22) * exp(-pow((y - 4.0) / 10.0, 2.0)) + vec3(0.02, 0.05, 0.09) * exp(-pow((y - 12.0) / 14.0, 2.0));
+	for (int layer = 0; layer < 3; layer++) {
+		float far = 1.0 - float(layer) / 2.0; // 1 farthest, 0 nearest
+		float wide = mix(4.2, 2.4, far);
+		float shift = float(layer) * 13.7;
+		float cell = floor(along / wide + shift);
+		float r = h(vec2(cell, float(layer) * 3.3));
+		float top = mix(9.0, 16.0, far) + r * mix(14.0, 9.0, far) + step(0.86, r) * 8.0;
+		// (A gap between some houses.)
+		float inside = fract(along / wide + shift);
+		float gap = step(0.08, inside) * step(inside, 0.94);
+		if (y < top && gap > 0.5) {
+			vec3 wall = mix(vec3(0.012, 0.012, 0.02), vec3(0.03, 0.035, 0.06), far);
+			// Windows: a grid on the face, some lit warm, some cold.
+			vec2 win = vec2(inside * wide / 0.9, y / 1.25);
+			vec2 wc = floor(win);
+			vec2 wf = fract(win);
+			float lit = step(0.72, h(wc + vec2(cell * 7.0, float(layer)))) * step(0.25, wf.x) * step(wf.x, 0.75) * step(0.3, wf.y) * step(wf.y, 0.8) * step(1.5, y) * step(y, top - 0.8);
+			vec3 glow = mix(vec3(1.0, 0.72, 0.4), vec3(0.55, 0.8, 1.0), step(0.5, h(wc + 1.7)));
+			vec3 face = wall + glow * lit * mix(0.55, 0.22, far);
+			// A blinking red light on the roofs of the tall ones.
+			float beacon = step(0.8, r) * (1.0 - smoothstep(0.0, 0.35, length(vec2((inside - 0.5) * wide, y - top + 0.3)))) * step(0.5, fract(TIME * 0.5 + r * 3.0));
+			face += vec3(1.0, 0.1, 0.05) * beacon * 2.0;
+			// Haze over the far rows.
+			face = mix(face, vec3(0.05, 0.03, 0.09), far * 0.55);
+			paint = face;
+			cover = 1.0;
+		}
+	}
+	// Signs of neon low on the nearest row now and then.
+	float sign_cell = floor(along / 9.0);
+	if (h(vec2(sign_cell, 5.0)) > 0.7) {
+		float sx = fract(along / 9.0) * 9.0;
+		float sy = 6.0 + h(vec2(sign_cell, 2.0)) * 6.0;
+		float board = step(3.0, sx) * step(sx, 6.0) * step(sy, y) * step(y, sy + 1.2);
+		vec3 tone = mix(vec3(1.0, 0.2, 0.6), vec3(0.2, 0.9, 1.0), h(vec2(sign_cell, 9.0)));
+		paint = mix(paint, tone * (0.6 + 0.4 * sin(TIME * 1.3 + sign_cell)), board * cover);
+	}
+	return vec4(paint + haze * (1.0 - cover), cover);
+}
+
 void fragment() {
-	vec2 uv = abs(wnrm.y) > 0.5 ? wpos.xz : (abs(wnrm.x) > 0.5 ? wpos.zy : wpos.xy);
-	vec2 g = abs(fract(uv / cell - 0.5) - 0.5) * cell;
-	float line = 1.0 - smoothstep(0.03, 0.08, min(g.x, g.y));
-	vec2 big = abs(fract(uv / (cell * 6.0) - 0.5) - 0.5) * cell * 6.0;
-	float major = 1.0 - smoothstep(0.05, 0.16, min(big.x, big.y));
-	vec2 tile = floor(uv / cell);
-	float flash = step(0.993, h(tile + floor(TIME * 1.7)));
-	float sweep = abs(wnrm.y) > 0.5 ? 0.0 : 1.0 - smoothstep(0.0, 2.5, abs(mod(wpos.y - TIME * 2.6, 70.0) - 35.0));
-	float panel = 0.02 + 0.012 * h(floor(uv / (cell * 2.0)));
-	ALBEDO = vec3(panel, panel * 1.1, panel * 1.35);
-	ROUGHNESS = 0.55;
-	METALLIC = 0.5;
-	EMISSION = line_color * (line * 0.22 + major * 0.7 + flash * 0.6 + sweep * (0.25 + line * 1.2));
+	ALBEDO = vec3(0.006, 0.006, 0.007);
+	ROUGHNESS = 0.8;
+	METALLIC = 0.0;
+	float tall = top_y - floor_y;
+	float up = (wpos.y - floor_y) / tall;
+	vec4 city = vec4(0.0);
+	if (abs(wnrm.y) < 0.5) {
+		float along = abs(wnrm.x) > 0.5 ? wpos.z : wpos.x;
+		city = far_city(along, wpos.y - floor_y);
+		ALBEDO = vec3(0.0);
+		EMISSION = city.rgb;
+	}
+	if (city.a < 0.5 && (wnrm.y < -0.5 || (abs(wnrm.y) < 0.5 && up > 0.3))) {
+		// On the ceiling: its plan. On a wall: along the wall and up it, as if the dome went on.
+		vec2 p = wnrm.y < -0.5 ? wpos.xz : (abs(wnrm.x) > 0.5 ? vec2(wpos.z, wpos.y * 1.3) : vec2(wpos.x, wpos.y * 1.3));
+		// The sky fades out down the walls: full under the ceiling, gone a third of the way up.
+		float fade = wnrm.y < -0.5 ? 1.0 : smoothstep(0.32, 0.92, up);
+		float s = stars(p, 2.4, 0.45, 0.16) + stars(p + vec2(31.0, 17.0), 1.1, 0.22, 0.09) * 0.7 + stars(p + vec2(-5.0, 63.0), 9.0, 0.5, 0.32) * 1.4;
+		float across = dot(p, vec2(-0.42, 0.91));
+		float band = exp(-pow(across / 18.0, 2.0)) * (0.35 + 0.65 * cloud(p * 0.08)) * (0.6 + 0.4 * cloud(p * 0.31 + 4.0));
+		s += stars(p + vec2(7.0, 3.0), 0.7, 0.35 * band, 0.07) * 0.8;
+		ALBEDO = vec3(0.0);
+		// (A faint glow of the night near the top of the walls, so the edge of the sky is soft.)
+		EMISSION = city.rgb + (vec3(0.86, 0.9, 1.0) * s * 2.4 + vec3(0.035, 0.04, 0.07) * band + vec3(0.006, 0.008, 0.016)) * fade * fade;
+	}
 }
 """
 
@@ -873,6 +967,8 @@ func _process(_delta: float) -> void:
 		map.force_zone(ZONE, "show" if near else "hide")
 	_run_video((near or not door) and _tower_seen(), _delta)
 	_run_ads(near or not door, _delta)
+	if near or not door:
+		_run_faulty(_delta)
 	# The hall's own look (LOOK) while the eye is in it; the facility's again outside.
 	var in_hall := plan.has_point(Vector2(at.x, at.z)) and at.y > origin.y - 4.0 and at.y < origin.y + TK_CEILING
 	_look(in_hall or not door)
@@ -983,6 +1079,8 @@ func _tk_materials() -> void:
 	var grid := ShaderMaterial.new()
 	grid.shader = Shader.new()
 	grid.shader.code = TK_GRID
+	grid.set_shader_parameter("floor_y", origin.y)
+	grid.set_shader_parameter("top_y", origin.y + TK_CEILING)
 	map.mats["simgrid"] = grid
 	var blossom := StandardMaterial3D.new()
 	blossom.vertex_color_use_as_albedo = true
@@ -1031,14 +1129,48 @@ func _tk_text(text: String, pos: Vector3, yaw: float, tall: float, color: Color,
 ## LAMP_REACH further, and far more of the optional ones are kept.)
 const LAMP_GAIN := 1.45
 const LAMP_REACH := 1.3
-const OPTIONAL_LAMPS := 120
-func _tk_light(pos: Vector3, color: Color, energy: float, reach: float, optional: bool = false) -> void:
+## (v0.95, Henry: some lamps gave no real light) More of the signs' and lanes' lamps are kept.
+const OPTIONAL_LAMPS := 165
+func _tk_light(pos: Vector3, color: Color, energy: float, reach: float, optional: bool = false) -> OmniLight3D:
 	if optional:
 		if tk_lights >= OPTIONAL_LAMPS:
-			return
+			return null
 		tk_lights += 1
 	var lamp := map._light(pos, color, energy * LAMP_GAIN, reach * LAMP_REACH, false, 0.0, 0.8, 52.0)
 	lamp.distance_fade_length = 12.0
+	return lamp
+
+## (v0.95, Henry: lamps could flicker, or go out and on again) Street lamps with a bad
+## contact: {light, glass (its own material), energy, mode ("flicker" or "outage"), clock,
+## off (seconds still dark), next (seconds to the next outage)}.
+var tk_faulty: Array = []
+const FAULTY_SHARE := 0.28
+
+func _run_faulty(delta: float) -> void:
+	for lamp: Dictionary in tk_faulty:
+		var light: OmniLight3D = lamp.light
+		if not is_instance_valid(light):
+			continue
+		lamp.clock = float(lamp.clock) + delta
+		var on := 1.0
+		if str(lamp.mode) == "flicker":
+			# A tube that cannot hold its light: quick stutters, now and then a dark beat.
+			var t: float = lamp.clock
+			on = 0.55 + 0.45 * sin(t * 37.0 + float(lamp.seed)) * sin(t * 11.0)
+			if fmod(t + float(lamp.seed), 5.3) < 0.18:
+				on = 0.05
+		else:
+			lamp.next = float(lamp.next) - delta
+			if float(lamp.off) > 0.0:
+				lamp.off = float(lamp.off) - delta
+				on = 0.0 if fmod(float(lamp.off), 0.5) > 0.08 else 0.6
+			elif float(lamp.next) <= 0.0:
+				lamp.off = randf_range(0.6, 3.5)
+				lamp.next = randf_range(4.0, 14.0)
+		light.light_energy = float(lamp.energy) * clampf(on, 0.0, 1.0)
+		var glass := lamp.glass as StandardMaterial3D
+		if glass != null:
+			glass.emission_energy_multiplier = float(lamp.glow) * clampf(on, 0.02, 1.0)
 
 func _tk_neon() -> Color:
 	return TK_NEON[map.random.randi() % TK_NEON.size()]
@@ -1094,15 +1226,8 @@ func _tk_hall() -> void:
 			map._part("betonfloor", Vector3(-h - 0.6, -0.25, breach_z), Vector3(1.4, 0.5, 3.8), Color(0.42, 0.43, 0.46))
 			map._firm_solid(Vector3(-h - 0.6, -0.25, breach_z), Vector3(1.6, 0.5, 4.0), false)
 	map._part("simgrid", Vector3(0, top + 0.6, 0), Vector3(h * 2.0 + 2.4, 1.2, h * 2.0 + 2.4), Color.WHITE)
-	# Trusses under the ceiling, with rows of floodlights between them.
-	for z in range(-60, 61, 24):
-		map._part("plate", Vector3(0, top - 1.2, z), Vector3(h * 2.0, 1.6, 0.8), Color("1d2126"))
-		map._part("plate", Vector3(0, top - 2.2, z), Vector3(h * 2.0, 0.3, 0.5), Color("1d2126"))
-		for x in range(-60, 61, 12):
-			_tk_glow("lampglass", Vector3(x, top - 2.5, z + 6.0), Vector3(3.2, 0.15, 1.0), Color("dbe6ff"))
-			map._part("plate", Vector3(x, top - 2.25, z + 6.0), Vector3(3.5, 0.35, 1.3), Color("2a2e33"))
-	for x in range(-60, 61, 30):
-		map._part("plate", Vector3(x, top - 0.9, 0), Vector3(0.8, 1.2, h * 2.0), Color("1d2126"))
+	# (v0.94) No trusses and floodlights under the ceiling any more: nothing hides the night
+	# sky the simulation throws on it (TK_GRID).
 	# A catwalk around the hall, high on its walls.
 	for side in range(4):
 		var out: Vector2 = HiveCore.OUT[side]
@@ -1120,10 +1245,9 @@ func _tk_hall() -> void:
 		for k in range(-2, 3):
 			var along := Vector2(-out.y, out.x) * (k * 26.0 + 6.0)
 			var base := Vector3(out.x * (h - 1.6) + along.x, 0, out.y * (h - 1.6) + along.y)
-			map._part("plate", base + Vector3(0, 7.0, 0), Vector3(0.5, 14.0, 0.5), Color("2a2e33"))
-			_tk_glow("neon", base + Vector3(-out.x * 0.27, 7.0, -out.y * 0.27), Vector3(0.06 + absf(out.y) * 0.1, 13.0, 0.06 + absf(out.x) * 0.1), Color("2ff3ff"))
-			map._part("plate", base + Vector3(-out.x * 0.4, 14.3, -out.y * 0.4), Vector3(1.0, 0.8, 1.0), Color("1b1e22"))
-			_tk_glow("lampglass", base + Vector3(-out.x * 0.92, 14.3, -out.y * 0.92), Vector3(0.05 + absf(out.y) * 0.6, 0.5, 0.05 + absf(out.x) * 0.6), Color("9ff6ff"))
+			# (v0.94: dark, without the cyan tube up the mast and the cyan lens.)
+			map._part("plate", base + Vector3(0, 7.0, 0), Vector3(0.5, 14.0, 0.5), Color("15171a"))
+			map._part("plate", base + Vector3(-out.x * 0.4, 14.3, -out.y * 0.4), Vector3(1.0, 0.8, 1.0), Color("101214"))
 			map._solid(base + Vector3(0, 1.0, 0), Vector3(0.8, 2.0, 0.8))
 	_tk_control_room()
 	# The big board on the north wall.
@@ -1206,8 +1330,7 @@ func _tk_ground() -> void:
 			var at := Vector2(out.x, out.y) * (c + 0.45) + along * (k + 0.5)
 			var size := Vector3(absf(along.x) * 0.96 + absf(out.x) * 0.6, 0.02, absf(along.y) * 0.96 + absf(out.y) * 0.6)
 			map._part("plain", Vector3(at.x, 0.01, at.y), size, Color("e0b020") if k % 2 == 0 else Color("141414"))
-		var seam := Vector2(out.x, out.y) * (c + 1.0)
-		_tk_glow("neon", Vector3(seam.x, 0.02, seam.y), Vector3(absf(along.x) * c * 2.0 + 0.06, 0.02, absf(along.y) * c * 2.0 + 0.06), Color("2ff3ff"))
+		# (v0.94: no glowing cyan seam beside it any more.)
 
 # ---------------------------------------------------------------- the city blocks
 
@@ -2568,14 +2691,17 @@ func _tk_blades(face: Dictionary, tall: float, low: float) -> void:
 			var t := map.random.randf_range(0.8, length - 0.8)
 			var high := map.random.randf_range(3.5, 6.5)
 			var color := _tk_neon()
-			_tk_face_box("plain", face, t - 0.12, t + 0.12, low, low + high, 0.15, 1.35, Color("2e3036"))
-			_tk_face_box("neon", face, t - 0.14, t + 0.14, low, low + 0.06, 0.15, 1.37, color)
-			_tk_face_box("neon", face, t - 0.14, t + 0.14, low + high - 0.06, low + high, 0.15, 1.37, color)
-			_tk_face_box("neon", face, t - 0.14, t + 0.14, low, low + high, 1.33, 1.37, color)
+			# (v0.95, Henry: neon signs flickered against each other.) The tubes along its top and
+			# foot stand a little out of the board (their faces lay on its faces), and its letters
+			# a little further from its sides.
+			_tk_face_box("plain", face, t - 0.12, t + 0.12, low + 0.02, low + high - 0.02, 0.15, 1.33, Color("2e3036"))
+			_tk_face_box("neon", face, t - 0.14, t + 0.14, low - 0.01, low + 0.06, 0.15, 1.37, color)
+			_tk_face_box("neon", face, t - 0.14, t + 0.14, low + high - 0.06, low + high + 0.01, 0.15, 1.37, color)
+			_tk_face_box("neon", face, t - 0.145, t + 0.145, low + 0.06, low + high - 0.06, 1.33, 1.37, color)
 			var text := _tk_vertical(TK_JP[map.random.randi() % TK_JP.size()])
 			for way in [1.0, -1.0]:
 				var dir: Vector3 = (face.along as Vector3) * way
-				var sign_label := _tk_text(text, _tk_point(face, t, low + high * 0.5, 0.75) + dir * 0.14, _tk_yaw(dir), minf(0.9, high / 4.2), color)
+				var sign_label := _tk_text(text, _tk_point(face, t, low + high * 0.5, 0.75) + dir * 0.175, _tk_yaw(dir), minf(0.9, high / 4.2), color)
 				sign_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			if map.random.randf() < 0.35:
 				_tk_light(_tk_point(face, t, low + high * 0.5, 2.0), color, 1.2, 9.0, true)
@@ -3271,8 +3397,27 @@ func _tk_probes() -> void:
 func _tk_street_lamp(base: Vector3, toward: Vector3) -> void:
 	map._part("metal", base + Vector3(0, 3.5, 0), Vector3(0.16, 7.0, 0.16), Color("2e3134"))
 	map._part("metal", base + toward * 0.9 + Vector3(0, 6.95, 0), Vector3(absf(toward.x) * 1.8 + 0.1, 0.1, absf(toward.z) * 1.8 + 0.1), Color("2e3134"))
-	_tk_glow("lampglass", base + toward * 1.7 + Vector3(0, 6.82, 0), Vector3(0.5, 0.06, 0.25), Color("d8e4ff"))
-	_tk_light(base + toward * 1.7 + Vector3(0, 6.4, 0), Color("c6d4ff"), 1.5, 13.0)
+	var glass_at := base + toward * 1.7 + Vector3(0, 6.82, 0)
+	var light := _tk_light(base + toward * 1.7 + Vector3(0, 6.4, 0), Color("c6d4ff"), 1.5, 13.0)
+	# (v0.95) Some of them with a bad contact: their glass of its own, so it dims with the light.
+	if light != null and map.random.randf() < FAULTY_SHARE:
+		var glass := MeshInstance3D.new()
+		var pane := BoxMesh.new()
+		pane.size = Vector3(0.5, 0.06, 0.25)
+		glass.mesh = pane
+		var shine := StandardMaterial3D.new()
+		shine.albedo_color = Color("d8e4ff")
+		shine.emission_enabled = true
+		shine.emission = Color("d8e4ff")
+		shine.emission_energy_multiplier = 6.0
+		glass.material_override = shine
+		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glass.position = glass_at
+		map.add_child(glass)
+		tk_faulty.append({"light": light, "glass": shine, "glow": 6.0, "energy": light.light_energy, "mode": "flicker" if map.random.randf() < 0.45 else "outage",
+			"clock": map.random.randf() * 10.0, "seed": map.random.randf() * 40.0, "off": 0.0, "next": map.random.randf_range(2.0, 12.0)})
+	else:
+		_tk_glow("lampglass", glass_at, Vector3(0.5, 0.06, 0.25), Color("d8e4ff"))
 	map._solid(base + Vector3(0, 1.0, 0), Vector3(0.25, 2.0, 0.25))
 
 func _tk_vending(base: Vector3, facing: Vector3) -> void:
@@ -3498,21 +3643,39 @@ func _tk_park() -> void:
 		_tk_sakura(spot, map.random.randf_range(4.0, 5.5))
 
 func _tk_sakura(foot: Vector3, tall: float) -> void:
-	map.batch.cylinder(map.mats["plain"], foot, 0.22, 0.14, tall * 0.6, Color("2a1d18"), 8)
+	# (v0.95, Henry: the trees more detailed, and moving in the wind.) A trunk that leans a
+	# little and narrows, roots flaring at its foot, boughs that fork into twigs, and a
+	# denser crown of flower cards that sways (TK_BLOSSOM).
+	var bark := Color("2a1d18")
+	var lean := Vector3(map.random.randf_range(-0.25, 0.25), 0, map.random.randf_range(-0.25, 0.25))
+	var fork := foot + Vector3(0, tall * 0.48, 0) + lean
+	_tk_beam("plain", foot, foot + (fork - foot) * 0.5, Vector2(0.3, 0.3), bark)
+	_tk_beam("plain", foot + (fork - foot) * 0.45, fork, Vector2(0.22, 0.22), bark)
+	for k in range(4):
+		var turn := k * PI * 0.5 + foot.z
+		_tk_beam("plain", foot + Vector3(0, 0.35, 0), foot + Vector3(cos(turn) * 0.55, 0.02, sin(turn) * 0.55), Vector2(0.1, 0.1), bark)
 	_tk_round(foot, 0.25, 2.0)
 	var tips: Array = []
-	for k in range(5):
-		var bough := Vector3(cos(k * 1.3 + foot.x), 0, sin(k * 1.3 + foot.x)) * map.random.randf_range(1.0, 1.9)
-		var from := foot + Vector3(0, tall * 0.5, 0)
-		var to := foot + bough + Vector3(0, tall * map.random.randf_range(0.72, 0.9), 0)
-		_tk_beam("plain", from, to, Vector2(0.11, 0.11), Color("2a1d18"))
+	for k in range(6):
+		var turn := k * 1.05 + foot.x
+		var bough := Vector3(cos(turn), 0, sin(turn)) * map.random.randf_range(1.1, 2.0)
+		var from := fork + Vector3(0, map.random.randf_range(-0.3, 0.4), 0)
+		var to := foot + lean + bough + Vector3(0, tall * map.random.randf_range(0.7, 0.9), 0)
+		var bend := (from + to) * 0.5 + Vector3(0, 0.25, 0) + bough.normalized() * 0.2
+		_tk_beam("plain", from, bend, Vector2(0.09, 0.09), bark)
+		_tk_beam("plain", bend, to, Vector2(0.06, 0.06), bark)
 		tips.append(to)
+		# Twigs off each bough, out to the crown's edge.
+		for t in range(2):
+			var twig := to + Vector3(map.random.randf_range(-0.9, 0.9), map.random.randf_range(0.0, 0.5), map.random.randf_range(-0.9, 0.9)) + bough.normalized() * 0.4
+			_tk_beam("plain", bend.lerp(to, 0.6), twig, Vector2(0.03, 0.03), bark)
+			tips.append(twig)
 	# (v10: the crown was a heap of violet balls.) Now many cards of small flowers along the
 	# boughs, pink to white, dense near the tips.
-	for i in range(72):
+	for i in range(130):
 		var tip: Vector3 = tips[i % tips.size()]
-		var at := tip + Vector3(map.random.randf_range(-1.1, 1.1), map.random.randf_range(-0.6, 0.7), map.random.randf_range(-1.1, 1.1))
-		_tk_blossom(at, map.random.randf_range(0.55, 0.95))
+		var at := tip + Vector3(map.random.randf_range(-0.9, 0.9), map.random.randf_range(-0.5, 0.6), map.random.randf_range(-0.9, 0.9))
+		_tk_blossom(at, map.random.randf_range(0.45, 0.85))
 	# Petals drifting down.
 	if not "--no-petals" in OS.get_cmdline_user_args():
 		var fall := GPUParticles3D.new()
@@ -3806,8 +3969,9 @@ func _tk_gates() -> void:
 # ---------------------------------------------------------------- the rain of the simulation
 
 func _tk_rain() -> void:
-	# (--no-rain: for pictures that measure flicker, where every drop would count.)
-	if "--no-rain" in OS.get_cmdline_user_args():
+	# (v0.94, Henry: it no longer rains in the hall - the street stays wet. --tokyo-rain
+	# brings the rain back for pictures before and after.)
+	if not "--tokyo-rain" in OS.get_cmdline_user_args():
 		return
 	# (v0.91) RainFx: the drops lit by the neon they fall past, splashes and rings on the
 	# street, the roofs, the cars and the infected, a far layer, spray low over the street.

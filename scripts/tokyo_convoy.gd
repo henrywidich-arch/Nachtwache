@@ -564,7 +564,7 @@ func _blow() -> void:
 	game.earn_tokens(REWARD)
 	game.stats.objectives += 1
 	game.sounds.play_sound("clear")
-	var onward := "zum Lastenaufzug T-2: er bringt euch tiefer in die Anlage" if to_lift() else "zum Kontrollpunkt der Verwaltung"
+	var onward := "zum Lastenaufzug: er bringt euch tiefer in die Anlage" if to_lift() else "in die Verwaltung"
 	game.hud.announce("WEG FREI", "+%d ◈  ·  Die Stahltür ist weg. Durch die Schleuse und den Gang dahinter %s." % [REWARD, onward], 7)
 	if director != null and director.has_method("_convoy_open"):
 		director._convoy_open()
@@ -742,7 +742,7 @@ func summary() -> Array[String]:
 		return out
 	if phase == "open":
 		if not through:
-			out.append("▸  TOKIO: Durch die gesprengte Schleuse " + ("zum Lastenaufzug" if to_lift() else "zum Kontrollpunkt"))
+			out.append("▸  TOKIO: Durch die gesprengte Schleuse " + ("zum Lastenaufzug" if to_lift() else "in die Verwaltung"))
 		return out
 	var state := "  ·  Panzerung %d %%" % int(round(armour / ARMOUR * 100.0))
 	match phase:

@@ -14,6 +14,8 @@ extends RefCounted
 
 ## How much a body in deep water moves, how long until it hurts, and how much.
 const WADE := 0.4
+## (v0.95) His pace while he swims in the sharks' water.
+const SWIM_PACE := 0.62
 const WATER_GRACE := 1.5
 const WATER_HARM := 6.0
 ## Infected that end up in deep water are gone after this long; companions are pulled
@@ -147,25 +149,52 @@ static func lay(map: HiveMap) -> void:
 		map._end_zone()
 	map._shared_dice()
 
-## A word over a way out: shut or open, on both faces of its wall.
+## A lamp over a way out, on both faces of its wall: red while it is shut, green once it is
+## open. (v0.95, Henry: no words that say a way is shut - one sees it.)
+const SHUT_LAMP := Color("ff3a24")
+const OPEN_LAMP := Color("4ef07a")
+
 static func _sign(map: HiveMap, name: String, door: Dictionary) -> void:
 	var out: Vector2 = HiveCore.OUT[int(door.side)]
 	var pos: Vector3 = door.pos
-	var labels: Array = []
+	var lamps: Array = []
 	for face in [-1.0, 1.0]:
-		var label := map.lettering("VERRIEGELT", pos + Vector3(out.x * face * 0.42, float(door.height) + 0.62, out.y * face * 0.42), 40, Color("ff5a44"))
-		label.rotation.y = atan2(out.x * face, out.y * face)
-		label.outline_size = 10
-		label.outline_modulate = Color(0, 0, 0, 0.9)
-		labels.append(label)
-	map.areal_signs[name] = labels
+		var lamp := MeshInstance3D.new()
+		var bar := BoxMesh.new()
+		bar.size = Vector3(1.1, 0.14, 0.06)
+		lamp.mesh = bar
+		var glow := StandardMaterial3D.new()
+		glow.albedo_color = SHUT_LAMP
+		glow.emission_enabled = true
+		glow.emission = SHUT_LAMP
+		glow.emission_energy_multiplier = 4.0
+		lamp.material_override = glow
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		map.add_child(lamp)
+		lamp.global_position = pos + Vector3(out.x * face * 0.42, float(door.height) + 0.35, out.y * face * 0.42)
+		lamp.rotation.y = atan2(out.x * face, out.y * face)
+		var light := OmniLight3D.new()
+		light.light_color = SHUT_LAMP
+		light.light_energy = 0.9
+		light.omni_range = 3.2
+		light.position = Vector3(0, -0.1, 0.25)
+		lamp.add_child(light)
+		lamps.append(lamp)
+	map.areal_signs[name] = lamps
 
-## Opens or shuts a way of the random part, and what is written over it.
+## Opens or shuts a way of the random part, and its lamps say so.
 static func set_port(map: HiveMap, name: String, open: bool, instant: bool = false) -> void:
 	map.set_door(name, open, instant)
-	for label: Label3D in map.areal_signs.get(name, []):
-		label.text = "OFFEN" if open else "VERRIEGELT"
-		label.modulate = Color("6ef08a") if open else Color("ff5a44")
+	for lamp in map.areal_signs.get(name, []):
+		if not (lamp is MeshInstance3D) or not is_instance_valid(lamp):
+			continue
+		var tone := OPEN_LAMP if open else SHUT_LAMP
+		var glow := (lamp as MeshInstance3D).material_override as StandardMaterial3D
+		glow.albedo_color = tone
+		glow.emission = tone
+		for light in (lamp as Node).get_children():
+			if light is OmniLight3D:
+				(light as OmniLight3D).light_color = tone
 
 ## The cache sites of the pieces, as HiveCaches.SITES (in the world).
 static func cache_sites(map: HiveMap) -> Array:
@@ -320,6 +349,54 @@ static func deep_at(map: HiveMap, pos: Vector3) -> Dictionary:
 			return basin
 	return {}
 
+## (v0.95) The surface of the water `pos` lies under (any basin, deep or not), or INF.
+static func water_over(map: HiveMap, pos: Vector3) -> float:
+	for basin: Dictionary in map.waters:
+		if (basin.rect as Rect2).has_point(Vector2(pos.x, pos.z)) and pos.y < float(basin.surface) - 0.02 and pos.y > float(basin.bottom) - 0.5:
+			return float(basin.surface)
+	return INF
+
+## (v0.95) A ring of spray on the surface over `pos` where somebody goes in or comes up.
+static func splash(map: HiveMap, pos: Vector3) -> void:
+	var surface := INF
+	for basin: Dictionary in map.waters:
+		if (basin.rect as Rect2).grow(0.5).has_point(Vector2(pos.x, pos.z)):
+			surface = float(basin.surface)
+	if surface == INF:
+		return
+	var spray := CPUParticles3D.new()
+	spray.one_shot = true
+	spray.explosiveness = 0.9
+	spray.amount = 40
+	spray.lifetime = 0.9
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	spray.emission_ring_axis = Vector3.UP
+	spray.emission_ring_radius = 0.45
+	spray.emission_ring_inner_radius = 0.2
+	spray.emission_ring_height = 0.05
+	spray.direction = Vector3.UP
+	spray.spread = 35.0
+	spray.initial_velocity_min = 1.6
+	spray.initial_velocity_max = 3.2
+	spray.gravity = Vector3(0, -9.0, 0)
+	spray.scale_amount_min = 0.03
+	spray.scale_amount_max = 0.07
+	var drop := SphereMesh.new()
+	drop.radius = 0.5
+	drop.height = 1.0
+	drop.radial_segments = 6
+	drop.rings = 3
+	var wet := StandardMaterial3D.new()
+	wet.albedo_color = Color(0.75, 0.9, 0.95, 0.7)
+	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wet.roughness = 0.1
+	drop.material = wet
+	spray.mesh = drop
+	map.add_child(spray)
+	spray.global_position = Vector3(pos.x, surface + 0.02, pos.z)
+	spray.emitting = true
+	spray.get_tree().create_timer(1.6, false).timeout.connect(spray.queue_free)
+
 ## Where somebody in deep water at `pos` climbs out: the nearest free ground of the floor
 ## around the basin within reach, or INF.
 static func climb_out(map: HiveMap, pos: Vector3) -> Vector3:
@@ -346,6 +423,15 @@ static func run_waters(map: HiveMap, delta: float) -> void:
 		var basin := deep_at(map, player.global_position)
 		var in_deep := not basin.is_empty()
 		player.wade = WADE if in_deep else 1.0
+		# (v0.95, Henry) In the sharks' water he swims - up and down, and without a weapon.
+		var swims := in_deep and bool(basin.get("sharks", false)) and not player.down
+		player.swim_surface = float(basin.surface) if swims else INF
+		if swims:
+			player.wade = SWIM_PACE
+			if player.hands_busy == "":
+				player.hands_busy = "swim"
+		elif player.hands_busy == "swim":
+			player.hands_busy = ""
 		map.water_time = map.water_time + delta if in_deep else 0.0
 		if in_deep and not bool(basin.get("sharks", false)) and map.water_time > WATER_GRACE and not player.down and not (game.sandbox.on and game.sandbox.god):
 			player.receive_damage(WATER_HARM * delta, Vector3.INF, "water")

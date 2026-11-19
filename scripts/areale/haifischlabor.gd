@@ -63,6 +63,9 @@ func info() -> Dictionary:
 			{"side": NORTH, "at": 48.0, "y": 0.0, "room": "halle", "role": "out"},
 			{"side": EAST, "at": 46.2, "y": 0.0, "room": "halle", "role": "out"}
 		],
+		# (v0.95, Henry) Its own riddle in every night: the key at the bottom (PuzzlePool). The
+		# plain objectives below stay for the checks.
+		"riddle": "Den Schlüssel vom Grund des Beckens holen",
 		"events": [
 			{"kind": "restore", "goal": "Die Pumpen anwerfen, damit das Schott aufgeht", "use": "[E] Pumpe anwerfen", "count": 2, "after": 20.0, "progress": "PUMPEN LAUFEN AN"},
 			{"kind": "collect", "goal": "Die Sicherungen für das Schott finden", "word": "Sicherung", "use": "[E] Sicherung nehmen", "count": 3},

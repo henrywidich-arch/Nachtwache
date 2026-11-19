@@ -1370,6 +1370,9 @@ func place_portal() -> void:
 		var zone_id := str(room.zone)
 		if zone_id.begins_with("boss") or zone_id.begins_with("tokyo") or zone_id == ZONE:
 			continue
+		# (v0.95) Not in the terminal on a night that skips it.
+		if HiveLayout.skips(map.night) and zone_id in ["terminal", "train_b"]:
+			continue
 		var inner: Rect2 = room.inner
 		if inner.size.x < 7.0 or inner.size.y < 7.0 or float(room.height) < 3.0:
 			continue

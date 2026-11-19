@@ -26,6 +26,13 @@ const WEAPONS := {
 	# charging handle runs back with the bolt at every shot and its trigger moves (as on the
 	# WIRBEL, without a drum). Parts: see ATTACHMENTS.
 	"falke": {"label": "FALKE SK-17", "slot": 1, "price": 650, "from_round": 3, "sound": "falke", "magazine": 20, "reserve_max": 160, "reload_time": 2.6, "interval": 0.1, "casing": "rifle", "damage": 46.0, "head_multiplier": 2.5, "spread": 0.0105, "kick": 0.0165, "flash": 1.25, "punch": 1.15, "settle": 0.55, "cycle": true, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
+	# (v0.95) The KOBALT (tools/blender_make_kobalt.py): the service carbine of the blue C.R.U.
+	# soldiers on the FALKE's frame, cobalt blue, a fine line of blue light laid into it, and a blue muzzle
+	# flash (flash_color). Fine-tuned between the G36 and the FALKE: quick (770 a minute) and
+	# steady, 32 rounds; its hits do less than the FALKE's, but it barely climbs, and its
+	# reload is the quickest of the rifles sold from round three. glow: the
+	# light in it glows up a little with every shot (WeaponView.glow_shot).
+	"kobalt": {"label": "KOBALT K-9", "slot": 1, "price": 560, "from_round": 3, "sound": "g36", "magazine": 32, "reserve_max": 224, "reload_time": 2.05, "interval": 0.078, "casing": "rifle", "damage": 33.0, "head_multiplier": 2.8, "spread": 0.0078, "kick": 0.0078, "flash": 0.9, "flash_color": "6fb8ff", "glow": true, "settle": 0.62, "cycle": true, "cues": [[0.15, "g36_mag_out"], [0.62, "g36_mag_in"], [0.85, "g36_bolt"]]},
 	"p90": {"label": "P90", "slot": 1, "price": 100, "sound": "p90", "magazine": 50, "reserve_max": 250, "reload_time": 2.15, "interval": 0.075, "damage": 23.0, "head_multiplier": 3.0, "spread": 0.016, "kick": 0.0072, "flash": 0.85},
 	# cues: when in its reload each step is heard. Parts for it: see ATTACHMENTS.
 	"ump": {"label": "UMP45", "slot": 1, "price": 220, "sound": "ump", "magazine": 25, "reserve_max": 200, "reload_time": 2.3, "interval": 0.1, "damage": 31.0, "head_multiplier": 2.8, "spread": 0.013, "kick": 0.0095, "flash": 0.9, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
@@ -89,7 +96,7 @@ const WEAPONS := {
 }
 ## Shots with these sounds are suppressed (what a co-op guest's shot is known by).
 const QUIET_SOUNDS := ["badger", "ump_sil", "ak_sil", "g36_sil", "mp7_sil", "hornet_sil", "wirbel_sil", "falke_sil"]
-const ORDER := ["rifle", "ak", "g36", "wirbel", "falke", "p90", "ump", "mp7", "badger", "m14", "shotgun", "pistol", "usp", "g18", "hornet", "revolver", "deagle", "autoshotgun", "sniper", "svd", "launcher", "mg", "mg2", "minigun", "flamer", "nitro", "fifty"]
+const ORDER := ["rifle", "ak", "g36", "wirbel", "falke", "kobalt", "p90", "ump", "mp7", "badger", "m14", "shotgun", "pistol", "usp", "g18", "hornet", "revolver", "deagle", "autoshotgun", "sniper", "svd", "launcher", "mg", "mg2", "minigun", "flamer", "nitro", "fifty"]
 ## The three kinds of weapon: the key that takes one in hand, what the interface calls
 ## it, and the shop lists whose weapons are of that kind. Two primary slots come issued;
 ## a single sling adds a third. Heavy weapons and purchased sidearms keep one slot each.
@@ -174,6 +181,12 @@ const ATTACHMENTS := {
 		"reddot": {"label": "ROTPUNKTVISIER", "price": 120, "slot": "sight", "note": "Rundes Rotpunktvisier auf der langen Schiene: heller Leuchtpunkt, genauer beim Zielen", "set": {"zoom": 40.0, "aim_spread": 0.55}},
 		"scope": {"label": "ZIELFERNROHR 4×", "price": 260, "slot": "sight", "note": "Vierfache Vergrößerung: mit dem schweren Kaliber das Gewehr für die Distanz", "set": {"scope": 18.0, "scope_turn": 0.36, "aim_spread": 0.35}},
 		"silencer": {"label": "SCHALLDÄMPFER", "price": 220, "slot": "muzzle", "note": "Leise, wenig Mündungsfeuer – die C.R.U. weicht nicht mehr aus", "set": {"sound": "falke_sil", "flash": 0.35, "quiet": true}, "scale": {"kick": 0.8, "spread": 0.92, "damage": 0.95}},
+		"laser": LASER_PART
+	},
+	"kobalt": {
+		"reddot": {"label": "ROTPUNKTVISIER", "price": 120, "slot": "sight", "note": "Rundes Rotpunktvisier auf der langen Schiene: heller Leuchtpunkt, genauer beim Zielen", "set": {"zoom": 40.0, "aim_spread": 0.55}},
+		"scope": {"label": "ZIELFERNROHR 4×", "price": 260, "slot": "sight", "note": "Vierfache Vergrößerung: ruhig wie die Waffe selbst, auf die Distanz", "set": {"scope": 18.0, "scope_turn": 0.36, "aim_spread": 0.35}},
+		"silencer": {"label": "SCHALLDÄMPFER", "price": 200, "slot": "muzzle", "note": "Leise, kaum Mündungsfeuer – nur das blaue Licht verrät dich noch", "set": {"sound": "g36_sil", "flash": 0.35, "quiet": true}, "scale": {"kick": 0.8, "spread": 0.92, "damage": 0.95}},
 		"laser": LASER_PART
 	},
 	"mp7": {
@@ -288,6 +301,19 @@ var menu_open := false
 var down := false
 ## How much of his pace the survivor has in deep water (HiveAreale): 1 elsewhere.
 var wade := 1.0
+## (v0.95) What the survivor carries in both hands (an overheated rod, a scanner, the key
+## out of the pool - AreaPuzzle), shown before the camera; "swim" while he swims (Henry: no
+## weapon in the water). Not empty: no weapon, no throw, no blow until it is set down.
+var hands_busy := ""
+## The thing in his hands, as it is seen in front of him (AreaPuzzle puts it there).
+var hands_view: Node3D
+## (v0.95, Henry) The surface of the water he swims in (the shark pool: HiveAreale.run_waters),
+## INF on land. He swims there: up with [Space], down with [C], no weapon.
+var swim_surface := INF
+## The camera is under water: the picture turns green-blue and wavers (_underwater).
+var under_water := false
+var water_view: CanvasLayer
+var water_left := 0.0
 var items := {"grenade": 0, "flashbang": 0, "molotov": 0, "claymore": 0, "revive": 0, "heal": 0, "medpack": 0}
 ## 1 once the improvement of the heal grenade is bought: its field raises the fallen.
 var heal_level := 0
@@ -620,6 +646,7 @@ func _build_weapon() -> void:
 	weapon_models["hornet"] = WeaponView.build_gun("hornet")
 	weapon_models["wirbel"] = WeaponView.build_gun("wirbel")
 	weapon_models["falke"] = WeaponView.build_gun("falke")
+	weapon_models["kobalt"] = WeaponView.build_gun("kobalt")
 	for id in WeaponView.MODELS:
 		weapon_models[id] = WeaponView.build_model(id)
 	for id in weapon_models:
@@ -1220,6 +1247,12 @@ func _show_parts() -> void:
 	if on.has("silencer"):
 		muzzle.z -= WeaponView.SILENCER_LENGTH
 	flash.position = muzzle
+	# (v0.95) A weapon may have a flash of its own colour (the KOBALT's is blue).
+	var tint: String = str(WEAPONS.get(current_weapon, {}).get("flash_color", "ffd39b"))
+	flash_light.light_color = Color(tint)
+	var star := flash_mesh.mesh.surface_get_material(0) as BaseMaterial3D if flash_mesh != null and flash_mesh.mesh != null else null
+	if star != null:
+		star.albedo_color = Color(0.9, 1.5, 2.6) if tint != "ffd39b" else Color(2.0, 1.6, 1.1)
 	var twin := weapon.get_node_or_null("Mod_akimbo") as Node3D
 	left_flash.reparent(twin if on.has("akimbo") and twin != null else weapon, false)
 	left_flash.position = muzzle
@@ -1488,13 +1521,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * sensitivity * factor)
 		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * sensitivity * factor, -1.35, 1.35)
 		look_delta += event.relative
-	if event.is_action_pressed("reload"):
-		start_reload()
 	if event.is_action_pressed("flashlight"):
 		if not game.can_start_wave() and not event.is_echo():
 			toggle_flashlight()
 	if event.is_action_pressed("interact"):
 		game.interact()
+	if hands_busy != "":
+		# (Hands full: walking, looking, the lamp, [E], ducking and jumping - nothing of the
+		# weapon or of what is thrown. Swimming, [C] takes him down instead.)
+		if swim_surface != INF:
+			return
+		if event.is_action_pressed("crouch") and not event.is_echo():
+			crouch_from_input = not crouch_toggle
+			set_crouched(not crouched if crouch_toggle else true)
+		if event.is_action_released("crouch") and not crouch_toggle:
+			set_crouched(false)
+			crouch_from_input = crouched
+		if event.is_action_pressed("jump") and not event.is_echo():
+			movement.queue_jump()
+		return
+	if event.is_action_pressed("reload"):
+		start_reload()
 	for slot in range(1, THROW_GROUP_KEY + 1):
 		if event.is_action_pressed("weapon_%d" % slot):
 			_select_slot(slot)
@@ -1568,6 +1615,7 @@ func _physics_process(delta: float) -> void:
 		game.fx.hide_arc()
 	flash_left = maxf(0, flash_left - delta)
 	flash.visible = flash_left > 0
+	WeaponView.glow_fade(delta)
 	left_flash_left = maxf(0.0, left_flash_left - delta)
 	left_flash.visible = left_flash_left > 0.0 and is_akimbo()
 	hurt_amount = move_toward(hurt_amount, 0, delta * 1.5)
@@ -1637,10 +1685,12 @@ func _physics_process(delta: float) -> void:
 			ammo += count
 			reserve -= count
 	var blocked := menu_open or down
-	weapon.visible = true
+	weapon.visible = hands_busy == ""
+	if is_instance_valid(hands_view):
+		hands_view.visible = hands_busy != ""
 	var input := Vector2.ZERO if blocked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := transform.basis * Vector3(input.x, 0, input.y)
-	var aiming: bool = Input.is_action_pressed("aim") and reload_left <= 0 and not menu_open and not bool(gun().get("akimbo", false)) and not movement.active()
+	var aiming: bool = Input.is_action_pressed("aim") and reload_left <= 0 and not menu_open and not bool(gun().get("akimbo", false)) and not movement.active() and hands_busy == ""
 	var sprint: bool = Input.is_action_pressed("sprint") and not aiming and input.y < -0.1
 	if not blocked and not crouch_toggle and crouch_from_input:
 		var held := Input.is_action_pressed("crouch")
@@ -1670,9 +1720,10 @@ func _physics_process(delta: float) -> void:
 	if traversing:
 		aiming = false
 	_update_mist(delta)
+	_underwater(delta)
 	if position.y < game.cabin.abyss():
 		position = game.cabin.player_start
-	_fire_inputs(delta, Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not menu_open and not traversing and not (sprint and input.length() > 0.1))
+	_fire_inputs(delta, Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not menu_open and not traversing and not (sprint and input.length() > 0.1) and hands_busy == "")
 	var moving := input.length() > 0.1 and is_on_floor() and not traversing
 	if moving:
 		bob_time += delta * (12.5 if sprint else 8.5)
@@ -2137,6 +2188,94 @@ func _animate_weapon(delta: float, aiming: bool, sprinting: bool, moving: bool) 
 				var below := melee_model.basis.inverse() * Vector3(0.35, -0.75, 0.55)
 				hands.rotation.y = lerp_angle(hands.rotation.y, atan2(below.x, below.z) - MELEE_VIEW.reach_angle(melee_kind), minf(1.0, delta * 30.0))
 
+## (v0.95, Henry: "wenn man da reinfliegt, ist einfach nichts") Under water the picture
+## turns green-blue, darkens with depth and wavers, bubbles rise before the eye; going in
+## and coming up splash.
+func _underwater(delta: float) -> void:
+	var surface := INF
+	if game.cabin != null and game.cabin.has_method("water_over"):
+		surface = float(game.cabin.call("water_over", camera.global_position))
+	else:
+		swim_surface = INF
+		if hands_busy == "swim":
+			hands_busy = ""
+	var now := surface != INF
+	if now != under_water:
+		under_water = now
+		game.sounds.play_at("boomer_burst" if now else "gurgle", camera.global_position, -10.0, 1.6 if now else 0.9)
+		if game.cabin.has_method("splash"):
+			game.cabin.call("splash", camera.global_position)
+	water_left = move_toward(water_left, 1.0 if now else 0.0, delta * 5.0)
+	if water_left <= 0.0:
+		if water_view != null:
+			water_view.visible = false
+		return
+	if water_view == null:
+		water_view = CanvasLayer.new()
+		water_view.layer = 1
+		var veil := ColorRect.new()
+		veil.name = "Wasser"
+		veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var paint := ShaderMaterial.new()
+		var code := Shader.new()
+		code.code = """shader_type canvas_item;
+uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap;
+uniform float amount = 1.0;
+uniform float depth = 0.0;
+uniform float clock = 0.0;
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	uv.x += sin(uv.y * 26.0 + clock * 2.1) * 0.004 * amount;
+	uv.y += cos(uv.x * 21.0 + clock * 1.7) * 0.004 * amount;
+	vec3 seen = textureLod(screen, uv, 1.2 * amount).rgb;
+	vec3 water = vec3(0.05, 0.23, 0.27);
+	float far = clamp(0.45 + depth * 0.18, 0.0, 0.85);
+	vec3 tinted = mix(seen * vec3(0.45, 0.85, 0.9), water, far);
+	float edge = smoothstep(0.35, 0.95, length(UV - vec2(0.5)) * 1.4);
+	tinted *= 1.0 - edge * 0.55;
+	float rays = pow(max(0.0, sin((UV.x + UV.y * 0.3) * 18.0 + clock * 0.6)), 8.0) * (1.0 - UV.y) * 0.08;
+	COLOR = vec4(mix(seen, tinted + rays, amount), 1.0);
+}"""
+		paint.shader = code
+		veil.material = paint
+		water_view.add_child(veil)
+		add_child(water_view)
+		var bubbles := CPUParticles3D.new()
+		bubbles.name = "Blasen"
+		bubbles.amount = 26
+		bubbles.lifetime = 1.6
+		bubbles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		bubbles.emission_box_extents = Vector3(0.5, 0.25, 0.2)
+		bubbles.direction = Vector3.UP
+		bubbles.spread = 15.0
+		bubbles.gravity = Vector3(0, 1.2, 0)
+		bubbles.initial_velocity_min = 0.2
+		bubbles.initial_velocity_max = 0.5
+		bubbles.scale_amount_min = 0.008
+		bubbles.scale_amount_max = 0.02
+		var dot := SphereMesh.new()
+		dot.radius = 0.5
+		dot.height = 1.0
+		dot.radial_segments = 6
+		dot.rings = 3
+		var shine := StandardMaterial3D.new()
+		shine.albedo_color = Color(0.8, 0.95, 1.0, 0.55)
+		shine.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dot.material = shine
+		bubbles.mesh = dot
+		bubbles.position = Vector3(0, -0.3, -0.8)
+		camera.add_child(bubbles)
+	water_view.visible = true
+	var veil_paint := (water_view.get_node("Wasser") as ColorRect).material as ShaderMaterial
+	veil_paint.set_shader_parameter("amount", water_left)
+	veil_paint.set_shader_parameter("depth", 0.0 if surface == INF else surface - camera.global_position.y)
+	veil_paint.set_shader_parameter("clock", Time.get_ticks_msec() / 1000.0)
+	var rising := camera.get_node_or_null("Blasen") as CPUParticles3D
+	if rising != null:
+		rising.emitting = now
+
 func _update_mist(delta: float) -> void:
 	mist_damage_left = maxf(0, mist_damage_left - delta)
 	var breathing: bool = game.toxic_at(position)
@@ -2275,6 +2414,9 @@ func shoot(hand: int = 1) -> void:
 		left_flash_left = span
 	else:
 		flash_left = span
+	# (v0.95) The lines of light on the KOBALT flare with every shot.
+	if bool(data.get("glow", false)):
+		WeaponView.glow_shot(current_weapon)
 	(shot_flash.get_child(1) as MeshInstance3D).rotation.z = randf() * TAU
 	(shot_flash.get_child(1) as MeshInstance3D).scale = Vector3.ONE * randf_range(0.75, 1.3) * blaze
 	(shot_flash.get_child(0) as OmniLight3D).light_energy = 3.5 * blaze

@@ -19,6 +19,9 @@ func info() -> Dictionary:
 			{"side": NORTH, "at": 36.0, "y": 0.0, "room": "halle", "role": "out"},
 			{"side": EAST, "at": 12.0, "y": 0.0, "room": "halle", "role": "out"}
 		],
+		# (v0.95, Henry) Its own riddle in every night: the overgrown gate (PuzzleGarden). The
+		# plain objectives below stay for the checks.
+		"riddle": "Den zugewucherten Ausgang freibrennen",
 		"events": [
 			{"kind": "hold", "goal": "Halten, bis die Biosicherung das Tor freigibt", "seconds": 55.0, "progress": "BIOSICHERUNG GIBT FREI", "radius": 14.0},
 			{"kind": "collect", "goal": "Pflanzenproben für die Freigabe einsammeln", "word": "Probe", "use": "[E] Probe nehmen", "count": 3},

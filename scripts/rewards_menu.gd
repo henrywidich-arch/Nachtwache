@@ -24,7 +24,7 @@ static var spinning := false
 static func crates(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 	var game: Node3D = hud.game
 	var rewards: Rewards = game.rewards
-	UI.header(hud, column, "KISTEN", "SCHWER UND ALBTRAUM: JEDER SIEG EINE KISTE, BELOHNUNGEN FÜR 1, 3 ODER 7 TAGE  ·  LEICHT UND NORMAL: SELTEN, NUR 1 TAG", "main")
+	UI.header(hud, column, "KISTEN", "SCHWER UND ALBTRAUM: JEDER SIEG EINE KISTE, BELOHNUNGEN FÜR 1, 3 ODER 7 TAGE, GANZ SELTEN EIN SKIN FÜR IMMER  ·  LEICHT UND NORMAL: SELTEN, NUR 1 TAG", "main")
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 24)
 	column.add_child(top)
@@ -127,7 +127,7 @@ static func _card(hud: SurvivalHUD, _rewards: Rewards, prize: Dictionary) -> Con
 	var sub := hud.label(str(WeaponSkins.SKINS[Rewards.skin_of(id)].label) if "/" in id else "AUSRÜSTUNG", 11, tint, true)
 	sub.clip_text = true
 	box.add_child(sub)
-	box.add_child(hud.label("%d %s" % [int(prize.days), "TAG" if int(prize.days) == 1 else "TAGE"], 11, SurvivalHUD.MUTED, true))
+	box.add_child(hud.label(Rewards.days_words(int(prize.days)), 11, UI.GOLD_LIGHT if int(prize.days) == Rewards.PERMANENT else SurvivalHUD.MUTED, true))
 	return card
 
 ## What shows a prize small: a cut from the middle of the skin's pattern, or the gear's symbol.
@@ -213,7 +213,7 @@ static func _reveal(hud: SurvivalHUD, result: HBoxContainer, prize: Dictionary, 
 	words.add_theme_constant_override("separation", 6)
 	words.custom_minimum_size.x = 540
 	result.add_child(words)
-	words.add_child(hud.label(str(WeaponSkins.RARITIES[Rewards.rarity(id)].label) + "  ·  %d %s" % [int(prize.days), "TAG" if int(prize.days) == 1 else "TAGE"], 14, tint, true))
+	words.add_child(hud.label(str(WeaponSkins.RARITIES[Rewards.rarity(id)].label) + "  ·  " + Rewards.days_words(int(prize.days)), 14, tint, true))
 	var title := hud.label(Rewards.title(id), 30, SurvivalHUD.IVORY, true)
 	title.name = "PrizeTitle"
 	words.add_child(title)
@@ -221,11 +221,16 @@ static func _reveal(hud: SurvivalHUD, result: HBoxContainer, prize: Dictionary, 
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 520
 	words.add_child(note)
-	words.add_child(hud.label("Im Spind  ·  %s  ·  die Zeit läuft erst, wenn du es dort aufträgst oder mitnimmst" % rewards.left_words(id) if rewards.dormant(id) else "Im Spind: noch %s" % rewards.left_words(id), 13, UI.MINT, true))
+	# (v0.95) A skin won for good: said loud, in gold.
+	if int(prize.days) == Rewards.PERMANENT:
+		var forever := hud.label("FÜR IMMER FREIGESCHALTET!", 22, UI.GOLD_LIGHT, true)
+		forever.name = "PrizeForever"
+		words.add_child(forever)
+	words.add_child(hud.label("Im Spind  ·  dauerhaft  ·  läuft nie ab" if rewards.permanent(id) else "Im Spind  ·  %s  ·  die Zeit läuft erst, wenn du es dort aufträgst oder mitnimmst" % rewards.left_words(id) if rewards.dormant(id) else "Im Spind: noch %s" % rewards.left_words(id), 13, UI.MINT, true))
 	# (v0.88) A special crate gives more than one prize: the others under the first.
 	for more: Dictionary in extra:
 		var other := str(more.id)
-		var line := hud.label("+ SPEZIALKISTE, ZWEITER GEWINN:  %s  ·  %d %s" % [Rewards.title(other), int(more.days), "TAG" if int(more.days) == 1 else "TAGE"], 16, WeaponSkins.RARITIES[Rewards.rarity(other)].color, true)
+		var line := hud.label("+ SPEZIALKISTE, ZWEITER GEWINN:  %s  ·  %s" % [Rewards.title(other), Rewards.days_words(int(more.days))], 16, WeaponSkins.RARITIES[Rewards.rarity(other)].color, true)
 		line.name = "PrizeExtra"
 		words.add_child(line)
 
@@ -346,7 +351,7 @@ static func _row(hud: SurvivalHUD, rewards: Rewards, id: String) -> Control:
 	var top := hud.label(str(Survivor.WEAPONS[Rewards.weapon_of(id)].label) if "/" in id else str(Rewards.GEAR[id].label), 15, SurvivalHUD.IVORY, true)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.add_child(top)
-	var under := hud.label((str(WeaponSkins.SKINS[Rewards.skin_of(id)].label) + "  ·  " if "/" in id else "") + ("" if rewards.dormant(id) else "noch ") + rewards.left_words(id), 12, tint, true)
+	var under := hud.label((str(WeaponSkins.SKINS[Rewards.skin_of(id)].label) + "  ·  " if "/" in id else "") + ("" if rewards.dormant(id) or rewards.permanent(id) else "noch ") + rewards.left_words(id), 12, tint, true)
 	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.add_child(under)
 	look.add_child(names)
@@ -399,7 +404,7 @@ static func _kinds(rewards: Rewards) -> String:
 ## What the crates can give: every skin with its picture, rarity, weapon, boost and the
 ## levels whose crates have it, how often each comes, and the gear.
 static func pool(hud: SurvivalHUD, column: VBoxContainer) -> Control:
-	UI.header(hud, column, "WAS DRIN SEIN KANN", "SCHWER UND ALBTRAUM: ALLES, FÜR 1, 3 ODER 7 TAGE  ·  LEICHT UND NORMAL: KEINE LEGENDÄREN SKINS, NUR 1 TAG", "crates")
+	UI.header(hud, column, "WAS DRIN SEIN KANN", "SCHWER UND ALBTRAUM: ALLES, FÜR 1, 3 ODER 7 TAGE  ·  SKINS GANZ SELTEN DAUERHAFT (SCHWER 1 %, ALBTRAUM 3 %)  ·  LEICHT UND NORMAL: KEINE LEGENDÄREN SKINS, NUR 1 TAG", "crates")
 	var total := 0.0
 	for entry: Array in Rewards.pool("hard"):
 		total += float(entry[1])

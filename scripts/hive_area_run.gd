@@ -74,6 +74,8 @@ var ride: Dictionary = {}
 var ride_fx: Node3D
 ## The things the objective of the area that runs is done with (AreaProps).
 var props: AreaProps
+## (v0.95) The riddle of the area that runs, for an objective of the kind "puzzle".
+var puzzle: AreaPuzzle
 
 func _ready() -> void:
 	name = "Areale"
@@ -121,7 +123,16 @@ func setup() -> void:
 		var tail: Dictionary = members[members.size() - 1]
 		var areas: Array = members.filter(func(piece: Dictionary) -> bool: return str(piece.kind) == "area")
 		var inserted: Array = []
-		if str(chain.seam) == "s0":
+		if str(chain.seam) == "s0" and str(head.def) == HiveLayout.HUB:
+			# (v0.95) The train comes in at the transit hub: its desk opens the way on.
+			var h_info := HiveLayout.info(str(head.def))
+			inserted.append("g_arrive")
+			stages["g_arrive"] = [str(h_info.label), str(h_info.goal), "%s_control" % head.id, int(h_info.strength)]
+			pressure["g_arrive"] = _crowd(h_info.crowd)
+			checkpoints["g_arrive"] = {"at": "%s_in" % head.id, "open": ["descent", "station"], "credits": 900}
+			checkpoints["terminal"] = _with(checkpoints["terminal"], {"at": "terminal"})
+			piece_of["g_arrive"] = head
+		elif str(chain.seam) == "s0":
 			var a_info := HiveLayout.info(str(head.def))
 			inserted.append_array(["g_crash", "g_escape"])
 			stages["g_crash"] = [str(a_info.label), str(a_info.goal), "%s_exit" % head.id, int(a_info.strength)]
@@ -181,6 +192,9 @@ func setup() -> void:
 			order.insert(at + k, inserted[k])
 		if str(chain.in) == "decon":
 			order.erase("decon")
+		# (v0.95) A first chain that comes up in the administration: the terminal is skipped.
+		if str(chain.seam) == "s0" and str(chain.to) != "terminal":
+			order.erase("terminal")
 		# The stage the old route would go on with is the chain's first, until it is passed.
 		if str(chain.seam) != "s0":
 			redirects[before] = inserted[0]
@@ -244,17 +258,34 @@ func _crash() -> Dictionary:
 			return piece
 	return {}
 
-## The ride ends here: in the car of the crash (INF when the train comes in at the terminal).
-func car() -> Vector3:
+## (v0.95) The piece the ride ends in: the crash, or the transit hub ({} at the terminal).
+func _arrival() -> Dictionary:
 	var crash := _crash()
-	return Vector3.INF if crash.is_empty() else map.points.get("%s_car" % crash.id, Vector3.INF)
+	if not crash.is_empty():
+		return crash
+	if not on or not bool(map.night.get("hub", false)):
+		return {}
+	for piece: Dictionary in map.night.pieces:
+		if str(piece.def) == HiveLayout.HUB:
+			return piece
+	return {}
+
+## The ride ends here: in the car of the crash or of the hub (INF when the train comes in
+## at the terminal).
+func car() -> Vector3:
+	var arrival := _arrival()
+	return Vector3.INF if arrival.is_empty() else map.points.get("%s_car" % arrival.id, Vector3.INF)
 
 func crashes() -> bool:
 	return not _crash().is_empty()
 
-## The id of the piece of the crash (for the tunnel of its ride).
+## (v0.95) The train comes in at the transit hub.
+func at_hub() -> bool:
+	return _crash().is_empty() and not _arrival().is_empty()
+
+## The id of the piece the ride ends in (the crash's or the hub's: for the tunnel of its ride).
 func crash_id() -> String:
-	return str(_crash().get("id", ""))
+	return str(_arrival().get("id", ""))
 
 ## A night taken up again at a checkpoint: what has to be open then, and which chains the
 ## squad is past.
@@ -270,7 +301,7 @@ func resume(from: String) -> void:
 			passed[index] = true
 			if str(chain.in) != "decon":
 				map.set_door("lift_%s" % chain.in, true, true)
-	if from == "g_crash":
+	if from == "g_crash" or from == "g_arrive":
 		map.set_door("%s_car" % crash_id(), true, true)
 
 # ---------------------------------------------------------------- a stage begins
@@ -701,6 +732,9 @@ func _run_area(delta: float, piece: Dictionary, inside: bool) -> void:
 			director.marker = aim.pos
 			if best_gap < 2.6:
 				director._use_spot(best, "g_switch", str(event.get("use", "[E] Einschalten")))
+			elif director.use_key == "g_switch":
+				director.use_at = Vector3.INF
+				director.use_key = ""
 		"hack":
 			director.marker = goal
 			if str(task.state) == "work":
@@ -737,6 +771,15 @@ func _run_area(delta: float, piece: Dictionary, inside: bool) -> void:
 					map.set_port("%s_in" % piece.id, true)
 					map.set_zone_mood(str(piece.id), str(HiveLayout.info(str(piece.def)).get("mood", "cold")))
 				_done(piece)
+		"puzzle":
+			if puzzle == null:
+				_done(piece)
+				return
+			puzzle.update(delta)
+			var aim := puzzle.goal()
+			director.marker = aim if aim != Vector3.INF else map.points.get("%s_middle" % piece.id, goal)
+			if puzzle.solved:
+				_done(piece)
 		"clear":
 			var left: int = director._guards_left()
 			if left > 0 and left <= 3 and float(task.time) > 20.0:
@@ -761,6 +804,17 @@ func _begin_task(piece: Dictionary, event: Dictionary, _spots: Dictionary, _goal
 			task.slot = bool(laid.slot)
 		"restore":
 			task.places = laid.places
+	# (v0.95, Henry: things to find were often not on the map, above all when there were
+	# several.) What is to be found or switched is marked from the start, every one of them.
+	for list: String in ["items", "places"]:
+		for entry: Dictionary in task.get(list, []):
+			entry.known = true
+	if str(task.kind) == "puzzle":
+		_drop_puzzle()
+		puzzle = AreaPuzzle.make(game, map, piece)
+		if puzzle != null:
+			riddles.append(puzzle)
+			laid.detail = puzzle.detail()
 	game.hud.announce("%s  ·  SEKTOR %s" % [str(p_info.label), sector(piece)], str(laid.detail), 6)
 	game.sounds.play_sound("radio")
 	if str(task.kind) in ["restore", "collect", "clear"]:
@@ -894,6 +948,14 @@ func focused_use() -> Dictionary:
 	if task.is_empty() or str(task.get("state", "")) != "work":
 		return {}
 	var here: Vector3 = game.player.global_position
+	if puzzle != null and str(task.kind) == "puzzle":
+		var near := puzzle.near_use(here)
+		if near.is_empty():
+			return {}
+		var out := {"key": "g_puzzle", "at": near.at, "text": str(near.text)}
+		if near.has("node") and is_instance_valid(near.node):
+			out["node"] = near.node
+		return out
 	for list: String in ["items", "places"]:
 		for item: Dictionary in task.get(list, []):
 			if bool(item.get("taken", item.get("done", false))) or here.distance_to(item.pos) >= PICK_REACH:
@@ -913,6 +975,8 @@ func use(key: String, who: Node3D = null, chosen: Vector3 = Vector3.INF) -> bool
 	if who == null:
 		who = game.player
 	match key:
+		"g_puzzle":
+			return puzzle != null and puzzle.use_near(who)
 		"g_control":
 			var piece: Dictionary = piece_of.get("g_arrive", {})
 			map.set_port("%s_out" % piece.id, true)
@@ -923,6 +987,7 @@ func use(key: String, who: Node3D = null, chosen: Vector3 = Vector3.INF) -> bool
 			for item: Dictionary in task.get("items", []):
 				if not bool(item.taken) and (item.pos as Vector3).distance_to(who.global_position) < PICK_REACH + 0.3 and (chosen == Vector3.INF or (item.pos as Vector3).distance_to(chosen) < 0.1):
 					item.taken = true
+					_forget_use("g_item")
 					if is_instance_valid(item.node):
 						(item.node as Node).queue_free()
 					game.sounds.play_sound("pickup")
@@ -945,6 +1010,7 @@ func use(key: String, who: Node3D = null, chosen: Vector3 = Vector3.INF) -> bool
 				if not bool(place.done) and (place.pos as Vector3).distance_to(who.global_position) < 3.0 and (chosen == Vector3.INF or (place.pos as Vector3).distance_to(chosen) < 0.1):
 					place.done = true
 					place.known = true
+					_forget_use("g_switch")
 					props.place_done(place.node)
 					game.sounds.play_sound("bolt" if (place.node as Node3D).has_meta("wheel") else "click")
 					var left := (task.places as Array).filter(func(entry: Dictionary) -> bool: return not bool(entry.done)).size()
@@ -963,11 +1029,26 @@ func use(key: String, who: Node3D = null, chosen: Vector3 = Vector3.INF) -> bool
 			return true
 	return false
 
+## (v0.95) The riddle of an area is over or left: what it gave the survivor goes with it.
+## (What it built in the room stays as it ended: the burnt gate, the crane up.)
+func _drop_puzzle() -> void:
+	if puzzle != null and is_instance_valid(puzzle):
+		puzzle.drop_hands()
+		puzzle.finish()
+	puzzle = null
+
+## (v0.95) What was used is used: its [E] spot goes (the next frame sets the next one).
+func _forget_use(key: String) -> void:
+	if director.use_key == key:
+		director.use_at = Vector3.INF
+		director.use_key = ""
+
 ## The objective is done: what it was done with shows it, a sound says so, and the way out
 ## opens.
 func _done(piece: Dictionary) -> void:
 	director.progress = -1.0
 	props.done()
+	_drop_puzzle()
 	game.sounds.play_sound("clear")
 	task = {}
 	director._enter("%s_out" % director.stage)
@@ -1042,6 +1123,9 @@ func summary() -> Array[String]:
 		"hack":
 			if str(task.state) == "hacking" and game.player.global_position.distance_to(director.marker) > float(task.event.get("radius", NEAR)):
 				out.append("Zurück zum Terminal - ohne dich läuft es nicht weiter")
+		"puzzle":
+			if puzzle != null:
+				out.append_array(puzzle.lines())
 	return out
 
 ## Marks of what is known and still to do (beside the stage's own marker).
@@ -1053,6 +1137,9 @@ func markers() -> Array:
 	for place: Dictionary in task.get("places", []):
 		if bool(place.known) and not bool(place.done) and (place.pos as Vector3) != director.marker:
 			out.append({"pos": (place.pos as Vector3) + Vector3(0, 1.4, 0), "text": "SCHALTER", "side": true, "objective": true})
+	# (v0.95) The rest of what a riddle still wants (its goal is the stage's own marker).
+	if puzzle != null and str(task.get("kind", "")) == "puzzle":
+		out.append_array(puzzle.markers().filter(func(mark: Dictionary) -> bool: return str(mark.text) != "ZIEL"))
 	return out
 
 ## How much sooner they come, and how many more may be alive, while an objective runs.
@@ -1075,6 +1162,14 @@ func clear_things() -> void:
 	_end_ride_fx()
 	if is_instance_valid(props):
 		props.clear()
+	_drop_puzzle()
+	for made in riddles:
+		if is_instance_valid(made):
+			(made as AreaPuzzle).clear()
+	riddles.clear()
+
+## (v0.95) Every riddle put up this night (what is left of the solved ones stands in its room).
+var riddles: Array = []
 
 ## The cabin of a freight lift that waits with the survivor in it for the squad to come in
 ## (Teammate makes for it then); Rect2() when there is none.
