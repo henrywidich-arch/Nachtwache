@@ -1782,6 +1782,13 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 	for entry in Sandbox.PLACES:
 		places.append(_chip(str(entry[0]), _test_do.bind("jump", str(entry[1])), false, 150))
 	_test_row(column, "HINSPRINGEN", places)
+	# (v0.95) The rooms with a riddle of their own (AreaPuzzle), each to play through - high
+	# on the page, where it is seen without scrolling (Henry did not find it further down).
+	var riddles: Array = []
+	for area: String in Sandbox.PUZZLE_LABELS:
+		var visit_id := Sandbox.PUZZLE_VISIT + area
+		riddles.append(_chip(str(Sandbox.PUZZLE_LABELS[area]), _test_do.bind("visit", visit_id), room.visit_id == visit_id, 300))
+	_test_row(column, "MISSION 2  ·  RÄTSEL DER RÄUME (DURCHSPIELEN)", riddles)
 	# Mission 2: every piece of the random part, to walk through and look at (Sandbox.visit).
 	var pieces: Array = []
 	for group: Array in [HiveLayout.ARRIVALS, HiveLayout.pool(), HiveLayout.SPECIAL, HiveLayout.transitions(), [HiveLayout.END]]:
@@ -1817,12 +1824,6 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 		var visit_id := Sandbox.ROUTE_VISIT + str(way[0])
 		ways.append(_chip(str(way[1]), _test_do.bind("visit", visit_id), room.visit_id == visit_id, 340))
 	_test_row(column, "MISSION 2  ·  WEGE NACH DER ZUGFAHRT", ways)
-	# (v0.95) The rooms with a riddle of their own (AreaPuzzle), each to play through.
-	var riddles: Array = []
-	for area: String in Sandbox.PUZZLE_LABELS:
-		var visit_id := Sandbox.PUZZLE_VISIT + area
-		riddles.append(_chip(str(Sandbox.PUZZLE_LABELS[area]), _test_do.bind("visit", visit_id), room.visit_id == visit_id, 300))
-	_test_row(column, "MISSION 2  ·  RÄTSEL DER RÄUME (DURCHSPIELEN)", riddles)
 	# The houses of the simulation hall, each built after a picture: stand before it.
 	var houses: Array = [_chip("RAMEN IZAKAYA", _test_do.bind("visit", Sandbox.TOKYO_IZAKAYA), room.visit_id == Sandbox.TOKYO_IZAKAYA, 230)]
 	# (v0.91) The bus and the cars (VehicleKit).
