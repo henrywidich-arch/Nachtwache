@@ -128,6 +128,20 @@ func _process(delta: float) -> void:
 		else:
 			convoy.update(delta)
 			convoy.display(delta)
+	# (v0.95, Henry: in the test room the sliding doors and locks did not open.) The director
+	# tells them who is about in a night; here nobody does, so the test room does it.
+	var hive_map := game.cabin as HiveMap
+	if hive_map != null and not game.hive.on:
+		feel_left -= delta
+		if feel_left <= 0.0:
+			feel_left = 0.12
+			var actors := PackedVector3Array()
+			for body in game.survivors:
+				if is_instance_valid(body):
+					actors.append((body as Node3D).global_position)
+			for node in game.enemies.get_children():
+				actors.append((node as Node3D).global_position)
+			hive_map.feel(actors)
 	if puzzle != null:
 		if not is_instance_valid(puzzle):
 			puzzle = null
@@ -535,6 +549,8 @@ const PUZZLE_VISIT := "raetsel:"
 const PUZZLE_LABELS := {"gartenlabor": "GARTENLABOR  ·  FLAMMENWERFER", "reaktorschacht": "REAKTORSCHACHT  ·  BRENNSTÄBE", "sezierlabor": "SEZIERLABOR  ·  FORSCHER", "lagerhalle": "LAGERHALLE  ·  KRAN", "kaskade": "KASKADE  ·  FREMDE EINHEIT", "haifischlabor": "HAIBECKEN  ·  SCHLÜSSEL"}
 ## The riddle that runs in the test room.
 var puzzle: AreaPuzzle
+## Seconds until the sliding doors are told again who is about (see _process).
+var feel_left := 0.0
 
 ## [E] for the launcher of the test room's visit. True if it was for it.
 func use_convoy() -> bool:

@@ -1,30 +1,45 @@
 extends AreaPuzzle
 ## (v0.95, Henry) The garden laboratory: its way out is overgrown and the gate's control is
-## grown over too. A flamethrower with little fuel lies somewhere in the hall: take it up,
-## burn the growth off the control box on the wall and switch it on, then burn the gate
-## free. The flamethrower is laid down again when the gate is open.
-##   step 0  find the flamethrower        step 2  [E] at the control box
-##   step 1  burn the control box free    step 3  burn the gate free
+## grown over too, and so are the weapon locker and the bench of the hall. A flamethrower
+## lies somewhere up on the walkways, nearly empty; its fuel is found in canisters about the
+## hall. Burn the growth off the control box on the wall and switch it on - its power takes
+## a while to come up - then burn the gate free. The locker and the bench can be burnt free
+## to use them. The flamethrower is laid down again when the gate is open.
+##   step 0  find the flamethrower        step 3  the power comes up
+##   step 1  burn the control box free    step 4  burn the gate free
+##   step 2  [E] at the control box
 
-## Where the flamethrower may lie (local x, z on the floor of the hall).
-const FINDS := [Vector3(9.0, 0, 37.0), Vector3(38.5, 0, 31.5), Vector3(8.5, 0, 8.5)]
+## Where the flamethrower may lie: up on the walkways (local).
+const FINDS := [Vector3(30.0, 4.2, 2.0), Vector3(15.0, 4.2, 21.5), Vector3(45.8, 4.2, 30.0)]
+## Where the canisters of fuel may lie (local, on the floor of the hall); two of them.
+const CANS := [Vector3(9.0, 0, 37.0), Vector3(38.5, 0, 31.5), Vector3(8.5, 0, 8.5), Vector3(42.0, 0, 6.0), Vector3(26.0, 0, 39.0)]
 ## The control box on a wall: local spot and which way its face looks (into the hall).
 const BOXES := [[Vector3(47.7, 1.4, 26.0), Vector3(-1, 0, 0)], [Vector3(0.3, 1.4, 14.0), Vector3(1, 0, 0)]]
-## Fuel in the borrowed flamethrower (shots of its stream: 0.06 s each), and how much a
-## refill from the canister by the table gives.
-const FUEL := 110
+## Fuel in the flamethrower as it is found, what a canister gives, and the most it holds
+## (shots of its stream: 0.06 s each).
+const START_FUEL := 20
+const CAN_FUEL := 70
+const FUEL := 160
+## Seconds the gate's power takes to come up once it is switched on.
+const POWER_SECONDS := 25.0
 ## Seconds of flame a growth takes to burn away.
-const GROWTH_HP := {"box": 1.6, "gate": 3.2}
+const GROWTH_HP := {"box": 1.6, "gate": 3.2, "station": 1.2}
 const GREEN := Color("3d6b22")
 const VEIN := Color("9cff4a")
 
+## The canisters of fuel: {at, node, taken}.
+var cans: Array = []
+## Fuel taken up before the flamethrower was found.
+var spare := 0
+var power := 0.0
+## The stations of the hall (weapon locker, bench) that are grown over.
+var overgrown: Array = []
 var find_at := Vector3.ZERO
 var box_at := Vector3.ZERO
 var box_face := Vector3.ZERO
 var gate_at := Vector3.ZERO
 var gate_in := Vector3.ZERO
 var thrower: Node3D
-var canister: Node3D
 var control: Node3D
 var control_lamp: MeshInstance3D
 ## The growths: name -> {node, hp, at, radius, burning, solid}.
@@ -39,7 +54,8 @@ func detail() -> String:
 
 func build() -> void:
 	var seed_value := absi(hash(str(piece.get("id", ""))))
-	find_at = floor_at(p(FINDS[seed_value % FINDS.size()].x, 0, FINDS[seed_value % FINDS.size()].z))
+	var find: Vector3 = FINDS[seed_value % FINDS.size()]
+	find_at = floor_at(p(find.x, find.y, find.z))
 	var box_pick: Array = BOXES[(seed_value / 3) % BOXES.size()]
 	box_at = p((box_pick[0] as Vector3).x, (box_pick[0] as Vector3).y, (box_pick[0] as Vector3).z)
 	box_face = box_pick[1]
@@ -58,8 +74,26 @@ func build() -> void:
 		gate_in = Vector3(-1, 0, 0)
 	_lay_table()
 	_lay_control()
-	growths["box"] = _growth(box_at + box_face * 0.25, Vector3(1.5, 1.7, 0.7), box_face, 7, false)
-	growths["gate"] = _growth(gate_at + gate_in * 0.35 + Vector3(0, 1.7, 0), Vector3(3.6, 3.6, 0.9), gate_in, 16, true)
+	growths["box"] = _growth(box_at + box_face * 0.25, Vector3(1.5, 1.7, 0.7), box_face, 7, false, GROWTH_HP.box)
+	growths["gate"] = _growth(gate_at + gate_in * 0.35 + Vector3(0, 1.7, 0), Vector3(3.6, 3.6, 0.9), gate_in, 16, true, GROWTH_HP.gate)
+	# Two canisters of fuel about the hall.
+	for k in range(2):
+		var spot: Vector3 = CANS[(seed_value / 7 + k * 2) % CANS.size()]
+		var at := floor_at(p(spot.x, 0, spot.z))
+		cans.append({"at": at, "node": _canister(at), "taken": false})
+	# The weapon locker and the bench of the hall, grown over: of no use until burnt free.
+	var size_of: Vector2 = piece.get("size", Vector2(48, 44))
+	var plan := Rect2(o.x, o.z, size_of.x, size_of.y)
+	var cabin_map: CabinMap = game.cabin
+	for station: Dictionary in cabin_map.stations:
+		var at: Vector3 = station.pos
+		if plan.has_point(Vector2(at.x, at.z)) and absf(at.y - o.y) < 2.0:
+			station["overgrown"] = true
+			overgrown.append(station)
+			var key := "station_%d" % overgrown.size()
+			var face := Vector3(0, 0, -1) if at.z > o.z + size_of.y * 0.5 else Vector3(0, 0, 1)
+			growths[key] = _growth(at + Vector3(0, 1.0, 0) + face * 0.2, Vector3(1.6, 2.0, 0.6), face, 8, false, GROWTH_HP.station)
+			growths[key]["station"] = station
 
 ## A potting table with the flamethrower on it and a canister of fuel beside it.
 func _lay_table() -> void:
@@ -84,13 +118,15 @@ func _lay_table() -> void:
 	cyl(thrower, Vector3(0.05, 0.02, 0.66), 0.04, 0.08, mat(Color("b0a07a"), 0.0, 0.3, 0.9), Vector3(PI * 0.5, 0, 0))
 	ball(thrower, Vector3(0.05, 0.02, 0.71), 0.018, mat(Color("4aa8ff"), 6.0))
 	lamp(thrower, Vector3(0, 0.4, 0.2), Color("ffb060"), 0.6, 2.6)
-	canister = Node3D.new()
-	canister.name = "Brennstoff"
-	table.add_child(canister)
-	canister.position = Vector3(1.2, 0.0, 0.1)
-	box(canister, Vector3(0, 0.3, 0), Vector3(0.34, 0.6, 0.22), mat(Color("b8241a"), 0.0, 0.5, 0.2))
-	cyl(canister, Vector3(0.1, 0.64, 0), 0.04, 0.08, mat(Color("222222")))
-	box(canister, Vector3(-0.04, 0.63, 0), Vector3(0.16, 0.04, 0.04), mat(Color("222222")))
+
+## A red canister of fuel standing on the floor.
+func _canister(at: Vector3) -> Node3D:
+	var can := stand(at, at + Vector3(0, 0, 1), "Brennstoff")
+	box(can, Vector3(0, 0.3, 0), Vector3(0.34, 0.6, 0.22), mat(Color("b8241a"), 0.0, 0.5, 0.2))
+	cyl(can, Vector3(0.1, 0.64, 0), 0.04, 0.08, mat(Color("222222")))
+	box(can, Vector3(-0.04, 0.63, 0), Vector3(0.16, 0.04, 0.04), mat(Color("222222")))
+	lamp(can, Vector3(0, 0.8, 0.2), Color("ff6a3a"), 0.4, 2.2)
+	return can
 
 ## The control box of the gate on a wall: dark until it is switched on.
 func _lay_control() -> void:
@@ -104,7 +140,7 @@ func _lay_control() -> void:
 
 ## A growth of tendrils and leaves over something, its face to `face`: `size` is how wide,
 ## tall and thick it is. `blocks`: it stops whoever wants through it (the gate).
-func _growth(at: Vector3, size: Vector3, face: Vector3, tendrils: int, blocks: bool) -> Dictionary:
+func _growth(at: Vector3, size: Vector3, face: Vector3, tendrils: int, blocks: bool, hp: float) -> Dictionary:
 	var node := stand(at, at + face, "Bewuchs")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(piece.get("id", ""))) + tendrils
@@ -133,7 +169,7 @@ func _growth(at: Vector3, size: Vector3, face: Vector3, tendrils: int, blocks: b
 	if blocks:
 		body = solid(node, Vector3.ZERO, Vector3(size.x, size.y, maxf(0.6, size.z)))
 	var fire := _fire(node, size)
-	return {"node": node, "hp": float(GROWTH_HP["gate" if blocks else "box"]), "full": float(GROWTH_HP["gate" if blocks else "box"]), "at": at, "radius": maxf(size.x, size.y) * 0.5, "solid": body, "fire": fire, "skin": skin, "burnt": false, "burning": 0.0}
+	return {"node": node, "hp": hp, "full": hp, "at": at, "radius": maxf(size.x, size.y) * 0.5, "solid": body, "fire": fire, "skin": skin, "burnt": false, "burning": 0.0}
 
 ## A tendril from `from` to `to`, bowed out by `bow` in its middle: short pieces of tube
 ## along the curve, thinner towards its tip. Returns the points it passes.
@@ -196,14 +232,33 @@ func _fire(parent: Node3D, size: Vector3) -> CPUParticles3D:
 
 func tick(delta: float) -> void:
 	_burn(delta)
+	# A burnt locker or bench can be used again.
+	for key: String in growths:
+		var growth: Dictionary = growths[key]
+		if growth.has("station") and bool(growth.burnt):
+			(growth.station as Dictionary).erase("overgrown")
 	match step:
 		1:
 			if bool(growths.box.burnt):
 				step = 2
 				squad("m2_locked")
 		3:
+			power = minf(1.0, power + delta / POWER_SECONDS)
+			if fmod(clock, 1.5) < delta:
+				game.sounds.play_at("beep", box_at, -8.0, 0.6 + power * 0.8)
+			if power >= 1.0:
+				step = 4
+				game.sounds.play_at("bolt", gate_at + Vector3(0, 2.0, 0), 4.0)
+				game.hud.announce("STROM DA", "Jetzt das zugewucherte Tor freibrennen.", 3.0)
+		4:
 			if bool(growths.gate.burnt):
 				solved = true
+	# (Run dry with growth left and no canister about: one more turns up.)
+	if lent and _fuel() < 6 and step in [1, 4] and cans.all(func(can: Dictionary) -> bool: return bool(can.taken)):
+		var spot: Vector3 = CANS[int(clock) % CANS.size()]
+		var at := floor_at(p(spot.x, 0, spot.z))
+		cans.append({"at": at, "node": _canister(at), "taken": false})
+		game.hud.announce("KEIN BRENNSTOFF", "Irgendwo im Biotop steht noch ein Kanister.", 3.0)
 
 ## Whatever growth stands in the stream of the flamethrower burns down; once it is gone,
 ## its flames die out and what is left of it is charred.
@@ -216,7 +271,7 @@ func _burn(delta: float) -> void:
 		var growth: Dictionary = growths[key]
 		if bool(growth.burnt):
 			continue
-		var wanted := (key == "box" and step == 1) or (key == "gate" and step == 3)
+		var wanted := (key == "box" and step == 1) or (key == "gate" and step == 4) or growth.has("station")
 		var to: Vector3 = (growth.at as Vector3) - eye
 		var hit := firing and to.length() < Survivor.FLAME_REACH + float(growth.radius) and to.normalized().dot(ahead) > 0.9 - float(growth.radius) * 0.04
 		if hit:
@@ -247,16 +302,17 @@ func goal() -> Vector3:
 	match step:
 		0:
 			return find_at
-		1, 2:
+		1, 2, 3:
 			return box_at - Vector3(0, 1.4, 0) + box_face * 0.6
-		3:
+		4:
 			return gate_at + gate_in * 1.5
 	return Vector3.INF
 
 func marks() -> Array:
 	var out: Array = []
-	if lent and _fuel() < 15 and step in [1, 3]:
-		out.append({"pos": find_at, "text": "BRENNSTOFF"})
+	for can: Dictionary in cans:
+		if not bool(can.taken):
+			out.append({"pos": can.at, "text": "BRENNSTOFF"})
 	if step <= 1:
 		out.append({"pos": gate_at + gate_in * 1.5, "text": "TOR"})
 	return out
@@ -265,49 +321,67 @@ func lines() -> Array[String]:
 	var out: Array[String] = []
 	match step:
 		0:
-			out.append("Den Flammenwerfer im Biotop finden")
+			out.append("Den Flammenwerfer auf den Stegen finden")
 		1:
 			out.append("Den Bewuchs an der Torsteuerung abbrennen")
 		2:
 			out.append("Die Torsteuerung einschalten")
 		3:
+			out.append("Der Strom fährt hoch  ·  %d %%" % int(power * 100.0))
+		4:
 			out.append("Das zugewucherte Tor freibrennen")
+	var left := cans.filter(func(can: Dictionary) -> bool: return not bool(can.taken)).size()
 	if lent:
-		out.append("Brennstoff:  %d %%" % int(100.0 * _fuel() / FUEL))
+		out.append("Brennstoff:  %d %%%s" % [int(100.0 * _fuel() / FUEL), "  ·  %d Kanister im Biotop" % left if left > 0 else ""])
+	elif spare > 0:
+		out.append("Brennstoff gesammelt:  %d %%" % int(100.0 * spare / FUEL))
+	if not overgrown.is_empty() and overgrown.any(func(station: Dictionary) -> bool: return station.has("overgrown")):
+		out.append("Waffenschrank zugewuchert  ·  freibrennen, um ihn zu nutzen")
 	return out
 
 func uses() -> Array:
 	var out: Array = []
 	if step == 0 and is_instance_valid(thrower):
 		out.append({"key": "take", "at": find_at, "node": thrower, "text": "[E] Flammenwerfer nehmen"})
-	if lent and step in [1, 2, 3] and _fuel() < FUEL and is_instance_valid(canister):
-		out.append({"key": "fill", "at": canister.global_position, "node": canister, "text": "[E] Flammenwerfer nachfüllen"})
+	for k in range(cans.size()):
+		var can: Dictionary = cans[k]
+		if not bool(can.taken) and (not lent or _fuel() < FUEL):
+			out.append({"key": "can_%d" % k, "at": can.at, "node": can.node, "text": "[E] Brennstoff aufnehmen"})
 	if step == 2:
 		out.append({"key": "switch", "at": box_at - Vector3(0, 1.4, 0) + box_face * 0.6, "node": control, "text": "[E] Torsteuerung einschalten"})
 	return out
 
 func act(key: String, _who: Node3D) -> bool:
 	var player: Survivor = game.player
+	if key.begins_with("can_"):
+		var can: Dictionary = cans[int(key.trim_prefix("can_"))]
+		can.taken = true
+		if is_instance_valid(can.node):
+			(can.node as Node).queue_free()
+		if lent:
+			var full := mini(FUEL, _fuel() + CAN_FUEL)
+			player.inventory["flamer"].ammo = full
+			if player.current_weapon == "flamer":
+				player.ammo = full
+		else:
+			spare = mini(FUEL, spare + CAN_FUEL)
+		game.sounds.play_sound("pickup")
+		return true
 	match key:
 		"take":
 			_lend()
 			thrower.queue_free()
 			step = 1
-			game.hud.announce("FLAMMENWERFER", "Wenig Brennstoff. Erst die Torsteuerung an der Wand freibrennen.", 3.5)
-			return true
-		"fill":
-			player.inventory["flamer"].ammo = FUEL
-			if player.current_weapon == "flamer":
-				player.ammo = FUEL
-			game.sounds.play_sound("pickup")
+			game.hud.announce("FLAMMENWERFER", "Fast leer - Brennstoffkanister liegen im Biotop. Erst die Torsteuerung an der Wand freibrennen.", 4.0)
 			return true
 		"switch":
-			(control_lamp.material_override as StandardMaterial3D).albedo_color = Color("5effa0")
-			(control_lamp.material_override as StandardMaterial3D).emission = Color("5effa0")
+			(control_lamp.material_override as StandardMaterial3D).albedo_color = Color("ffb02e")
+			(control_lamp.material_override as StandardMaterial3D).emission = Color("ffb02e")
 			game.sounds.play_at("click", box_at)
-			game.sounds.play_at("beep", gate_at + Vector3(0, 2.0, 0))
+			game.sounds.play_sound("wave")
 			step = 3
-			game.hud.announce("TORSTEUERUNG AN", "Jetzt das zugewucherte Tor freibrennen.", 3.0)
+			power = 0.0
+			game.hud.announce("TORSTEUERUNG AN", "Der Strom fährt hoch - das dauert. Haltet durch.", 3.0)
 			return true
 	return false
 
@@ -324,12 +398,14 @@ func _lend() -> void:
 	before = player.current_weapon
 	if player.inventory.has("flamer"):
 		had_own = (player.inventory["flamer"] as Dictionary).duplicate(true)
-	player.inventory["flamer"] = {"ammo": FUEL, "reserve": 0, "level": 0}
+	player.inventory["flamer"] = {"ammo": mini(FUEL, START_FUEL + spare), "reserve": 0, "level": 0}
+	spare = 0
 	player.equip_weapon("flamer")
 	lent = true
 
 ## The gate is open: the flamethrower is laid down again (or one's own is given back).
 func ended() -> void:
+	_free_stations()
 	if not lent:
 		return
 	lent = false
@@ -349,4 +425,10 @@ func ended() -> void:
 
 func clear() -> void:
 	ended()
+	_free_stations()
 	super.clear()
+
+## The stations of the hall are of use again whatever happened.
+func _free_stations() -> void:
+	for station: Dictionary in overgrown:
+		station.erase("overgrown")

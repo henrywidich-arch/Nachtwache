@@ -145,13 +145,10 @@ func _body_near(at: Vector3) -> Infected:
 # ---------------------------------------------------------------- what is shown and used
 
 func goal() -> Vector3:
+	# (Henry: the unit is not pointed out by a marker - it is on the map, and the key that
+	# shows the way makes each of them flash for a moment: see show_way.)
 	if step == 0:
-		var here: Vector3 = game.player.global_position
-		var best := Vector3.INF
-		for man: Infected in unit:
-			if is_instance_valid(man) and not man.dead and (best == Vector3.INF or here.distance_to(man.global_position) < here.distance_to(best)):
-				best = man.global_position
-		return best
+		return Vector3.INF
 	if not has_scanner:
 		return scanner_at
 	for man: Infected in unit:
@@ -196,6 +193,36 @@ func act(key: String, _who: Node3D) -> bool:
 			scan = 0.001
 			return true
 	return false
+
+## The key that lays the way on the ground: while the unit stands, each of its men flashes
+## instead - a light that blinks three times over him, seen through the walls.
+func show_way() -> bool:
+	if step != 0 or _alive() == 0:
+		return false
+	for man: Infected in unit:
+		if not is_instance_valid(man) or man.dead:
+			continue
+		var flash := Sprite3D.new()
+		var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		for y in range(32):
+			for x in range(32):
+				var r := Vector2(x - 15.5, y - 15.5).length() / 15.5
+				image.set_pixel(x, y, Color(1.0, 0.25, 0.2, clampf(1.0 - r, 0.0, 1.0) * (1.4 - r)))
+		flash.texture = ImageTexture.create_from_image(image)
+		flash.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		flash.no_depth_test = true
+		flash.shaded = false
+		flash.pixel_size = 0.03
+		flash.render_priority = 10
+		flash.position = Vector3(0, float(man.spec.get("height", 1.8)) * 0.6, 0)
+		man.add_child(flash)
+		var blink := flash.create_tween()
+		for k in range(3):
+			blink.tween_property(flash, "modulate:a", 1.0, 0.12)
+			blink.tween_property(flash, "modulate:a", 0.0, 0.33)
+		blink.tween_callback(flash.queue_free)
+	game.sounds.play_sound("beep", -4.0)
+	return true
 
 ## The dead stay till the night is over or left; their bars go.
 func clear() -> void:

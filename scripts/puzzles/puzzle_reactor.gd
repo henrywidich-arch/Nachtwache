@@ -97,7 +97,43 @@ func tick(delta: float) -> void:
 				_tint(node, false)
 				game.sounds.play_at("beep", basin_at + Vector3(0, 1.0, 0))
 	if rods.all(func(rod: Dictionary) -> bool: return str(rod.state) == "in"):
+		_cool_core()
 		solved = true
+
+## (Henry: once both rods are back in, the whole reactor turns blue.) Its glass glows cold
+## blue over the orange, and the lamps of the shaft round the core turn blue as well.
+func _cool_core() -> void:
+	var core := p(16.0, 0, 16.0)
+	var glow := StandardMaterial3D.new()
+	# (Thick enough to hide the orange glow inside the glass.)
+	glow.albedo_color = Color(0.3, 0.75, 1.0, 0.85)
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.emission_enabled = true
+	glow.emission = Color(0.35, 0.8, 1.0)
+	glow.emission_energy_multiplier = 2.2
+	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var shell := Node3D.new()
+	shell.name = "Kern_kalt"
+	add_child(shell)
+	shell.global_position = core
+	var sleeve := cyl(shell, Vector3(0, 6.5, 0), 3.35, 13.0, glow, Vector3.ZERO, 32)
+	sleeve.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Its heart, cold now: a column of blue light in place of the orange one.
+	var heart := cyl(sleeve, Vector3.ZERO, 2.9, 12.9, mat(Color(0.25, 0.7, 1.0), 3.0, 0.3), Vector3.ZERO, 24)
+	heart.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for y in [2.0, 6.5, 11.0]:
+		lamp(shell, Vector3(0, y, 0), COLD, 3.0, 14.0)
+	var fade := shell.create_tween()
+	sleeve.scale = Vector3(1.0, 0.02, 1.0)
+	fade.tween_property(sleeve, "scale", Vector3.ONE, 2.5)
+	for node in map.find_children("*", "Light3D", true, false):
+		var light := node as Light3D
+		var at := light.global_position
+		if Vector2(at.x - core.x, at.z - core.z).length() < 12.0 and at.y > o.y - 1.0 and at.y < o.y + 14.0 and light.light_color.r > light.light_color.b:
+			light.light_color = COLD.lerp(Color.WHITE, 0.15)
+	puff(core + Vector3(0, 2.0, 0), COLD, 60, 4.0, 1.6)
+	game.sounds.play_at("hiss", core, 6.0, 0.7)
 
 # ---------------------------------------------------------------- what is shown and used
 

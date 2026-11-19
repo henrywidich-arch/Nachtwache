@@ -1154,6 +1154,11 @@ func hive_needs_build() -> bool:
 func show_way() -> void:
 	if player.down:
 		return
+	# (v0.95) A riddle of a room may show something of its own instead (the strange unit
+	# of the cascade flashes).
+	var riddle: AreaPuzzle = hive.run.puzzle if hive.on and hive.run != null and is_instance_valid(hive.run.puzzle) else (sandbox.puzzle if sandbox.on and is_instance_valid(sandbox.puzzle) else null)
+	if riddle != null and not riddle.solved and riddle.show_way():
+		return
 	var from: Vector3 = player.global_position
 	var to: Vector3 = path_guide.pick_goal(from, markers())
 	if to == Vector3.INF:
@@ -2027,6 +2032,9 @@ func closest_station() -> Dictionary:
 	var best := {}
 	var best_distance := 2.1
 	for station in cabin.stations:
+		# (v0.95: grown over in the garden laboratory until burnt free - PuzzleGarden.)
+		if (station as Dictionary).has("overgrown"):
+			continue
 		var pos: Vector3 = station.pos
 		var distance := Vector2(player.position.x - pos.x, player.position.z - pos.z).length()
 		if distance < best_distance and absf(player.position.y - pos.y) < 1.5:

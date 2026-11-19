@@ -93,6 +93,11 @@ func uses() -> Array:
 func act(_key: String, _who: Node3D) -> bool:
 	return false
 
+## The key that lays the way on the ground was pressed: true if the riddle shows something
+## of its own instead (PuzzleCascade: its men flash).
+func show_way() -> bool:
+	return false
+
 ## The card that says what is to be done when the squad comes in.
 func detail() -> String:
 	return ""

@@ -25,6 +25,7 @@ func _shots(area: String, riddle: AreaPuzzle, tag: String) -> void:
 		spots.append([str(use.key), use.at])
 	if tag == "z":
 		spots.append(["out", riddle.point("out")])
+		spots.append(["middle", riddle.point("middle") + Vector3(0, 3.0, 0)])
 	for k in range(spots.size()):
 		var at: Vector3 = spots[k][1]
 		if at == Vector3.INF:
@@ -137,6 +138,8 @@ func _play(area: String) -> void:
 	if riddle.solved:
 		print("PUZZLE_OK %s in %d moves" % [area, steps])
 		if out_dir != "":
+			# (What the end sets going - the cold glow of the reactor - takes a moment.)
+			await create_timer(3.0).timeout
 			await _shots(area, riddle, "z")
 		riddle.finish()
 		if game.player.hands_busy != "":

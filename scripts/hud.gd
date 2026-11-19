@@ -66,6 +66,8 @@ var time_label: Label
 var supply_label: Label
 var health_label: Label
 var health_bar: ProgressBar
+## (v0.95) How far the test room's menu is scrolled down (kept while it is built again).
+var test_scroll := 0
 var armor_bar: ProgressBar
 var vest_icons: HBoxContainer
 var scoreboard: Control
@@ -1477,7 +1479,30 @@ func show_menu(mode: String) -> void:
 	column.position = Vector2(84, 30 if mode in ["skills", "shop", "bench", "test"] else 44)
 	column.size = Vector2(900 if wide else 660, 640)
 	column.add_theme_constant_override("separation", 2 if mode in ["main", "pause", "career"] else 6)
-	modal.add_child(column)
+	if mode == "test":
+		# (v0.95, Henry: the test room's menu could not be scrolled - what lay below the
+		# screen could not be reached.) It scrolls with the wheel, and keeps where it was
+		# when a chip builds it again.
+		var scroll := ScrollContainer.new()
+		scroll.name = "TestScroll"
+		scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		scroll.offset_left = 84
+		scroll.offset_top = 24
+		scroll.offset_right = -40
+		scroll.offset_bottom = -24
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		modal.add_child(scroll)
+		column.position = Vector2.ZERO
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(column)
+		var keep := test_scroll
+		scroll.scroll_ended.connect(func() -> void: test_scroll = scroll.scroll_vertical)
+		scroll.get_v_scroll_bar().value_changed.connect(func(value: float) -> void: test_scroll = int(value))
+		get_tree().create_timer(0.04, true).timeout.connect(func() -> void:
+			if is_instance_valid(scroll):
+				scroll.scroll_vertical = keep)
+	else:
+		modal.add_child(column)
 	if mode in ["shop", "bench"]:
 		column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		column.offset_left = 84
