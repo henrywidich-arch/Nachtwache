@@ -367,6 +367,18 @@ func _lay_areas() -> void:
 				_flat(poly, 0.02, "ground", Color(0.3, 0.23, 0.17))
 			"parking":
 				_flat(poly, 0.03, "asphalt", Color(0.34, 0.34, 0.35))
+				# (v0.96) The bays painted on it: rows of white lines, a lane between rows.
+				var box := Rect2(poly[0], Vector2.ZERO)
+				for point in poly:
+					box = box.expand(point)
+				var row := box.position.y + 1.0
+				while row + 5.0 < box.end.y:
+					var x := box.position.x + 1.0
+					while x < box.end.x - 1.0:
+						if Geometry2D.is_point_in_polygon(Vector2(x, row), poly) and Geometry2D.is_point_in_polygon(Vector2(x, row + 5.0), poly):
+							_part("plain", Vector3(x, 0.036, row + 2.5), Vector3(0.12, 0.008, 5.0), Color(0.82, 0.82, 0.8))
+						x += 2.6
+					row += 11.5
 			"area_highway_footway", "area_highway_path":
 				_flat(poly, 0.034, "cobble", Color(0.62, 0.6, 0.57))
 
@@ -568,6 +580,14 @@ func _lay_roads() -> void:
 			var turn := TAU * k / 3.0 + 0.4
 			_tree(Vector3(centre.x + cos(turn) * 7.0, 0.26, centre.y + sin(turn) * 7.0), random.randf_range(7.0, 9.0))
 		_round_solid(Vector3(centre.x, 0, centre.y), radius - 3.4, 0.6)
+		# (v0.96) Low shrubs and a ring of autumn flowers round the stone.
+		for k in range(14):
+			var turn := TAU * k / 14.0
+			var at := Vector3(centre.x + cos(turn) * (radius - 5.2), 0.26, centre.y + sin(turn) * (radius - 5.2))
+			batch.ellipsoid(mats["lawn"], at + Vector3(0, 0.35, 0), Vector3(0.7, 0.4, 0.7), _vary(Color(0.24, 0.36, 0.2), 0.04), Basis.IDENTITY, 8, 5)
+			for f in range(3):
+				var bloom := at + Vector3(random.randf_range(-0.9, 0.9), 0.15, random.randf_range(-0.9, 0.9))
+				batch.ellipsoid(mats["plain"], bloom, Vector3(0.12, 0.08, 0.12), [Color(0.85, 0.3, 0.15), Color(0.9, 0.75, 0.2), Color(0.6, 0.2, 0.5)][(k + f) % 3], Basis.IDENTITY, 6, 4)
 
 ## A bicycle painted on a cycle lane: two wheels and the frame, `way` along the lane.
 func _bike_sign(at: Vector2, way: Vector2, top: float) -> void:
@@ -656,6 +676,13 @@ func _lay_buildings() -> void:
 		if kind == "fire_station":
 			fire_poly = poly
 			continue
+		# (v0.96) The shops of the street: a glass front to the car park, a canopy over the
+		# door, a band in the shop's colour; the garden centre has glasshouses (aerial photo).
+		if kind == "retail":
+			_shop_shell(poly, tall, str(entry.name))
+			if str(entry.name) != "":
+				_sign(poly, str(entry.name).to_upper(), tall)
+			continue
 		_house_shell(poly, tall, roof, wall_color, roof_color, kind in ["retail", "fire_station"] or str(entry.name) != "")
 		if number == "13d":
 			_garage_doors(poly)
@@ -663,6 +690,86 @@ func _lay_buildings() -> void:
 			_sign(poly, str(entry.name).to_upper(), tall)
 		elif number != "" and str(entry.street) != "":
 			_house_number(poly, number)
+
+## The colour band of each shop (made-up names, see tools/make_appenweier.js).
+const SHOP_COLOURS := {"Drogerie Hellwig": Color(0.1, 0.45, 0.6), "Frischmarkt Krone": Color(0.95, 0.75, 0.1), "Gärtnerei Lindenhof": Color(0.2, 0.5, 0.25)}
+
+## A shop nobody enters: walls of grey metal panels, a dark attic band in its colour, on
+## the side to the street (or the car park) a glass front with mullions and a canopy, lit
+## from within at night; flat roof with plant on it. The garden centre gets glasshouses.
+func _shop_shell(poly: PackedVector2Array, tall: float, title: String) -> void:
+	var n := poly.size()
+	var colour: Color = SHOP_COLOURS.get(title, Color(0.6, 0.15, 0.12))
+	var front := _street_side(poly)
+	for i in range(n):
+		var p := poly[i]
+		var q := poly[(i + 1) % n]
+		var out := _outward(poly, i)
+		var long := p.distance_to(q)
+		_face(p, q, 0.0, tall, out, "cladding", _vary(Color(0.8, 0.81, 0.82), 0.01))
+		_face(p + out * 0.03, q + out * 0.03, 0.0, 0.4, out, "beton", Color(0.5, 0.5, 0.5))
+		_face(p + out * 0.04, q + out * 0.04, tall - 0.7, tall + 0.5, out, "plain", Color(0.24, 0.25, 0.27))
+		_face(p + out * 0.05, q + out * 0.05, tall - 0.55, tall - 0.3, out, "plain", colour)
+		if i != front or long < 6.0:
+			# A service door now and then.
+			if long > 12.0:
+				var door := p.lerp(q, 0.8) + out * 0.04
+				var yaw := atan2(-(q - p).y, (q - p).x)
+				batch.box(mats["plate"], Vector3(door.x, 1.1, door.y), Vector3(1.2, 2.2, 0.05), Color(0.5, 0.52, 0.54), Basis(Vector3.UP, yaw))
+			continue
+		# The glass front over the middle of the side, its mullions, the canopy.
+		var a := p.lerp(q, 0.18) + out * 0.05
+		var b := p.lerp(q, 0.82) + out * 0.05
+		var step := (b - a).normalized()
+		var yaw := atan2(-step.y, step.x)
+		var glass_long := a.distance_to(b)
+		var mid := (a + b) * 0.5
+		_glow_box(Vector3(mid.x, 1.6, mid.y), Vector3(glass_long, 2.9, 0.04), Color("dfeeff"), 1.6, Basis(Vector3.UP, yaw))
+		for k in range(int(glass_long / 1.6) + 1):
+			var at := a + step * k * glass_long / int(glass_long / 1.6) + out * 0.03
+			batch.box(mats["metal"], Vector3(at.x, 1.6, at.y), Vector3(0.08, 3.0, 0.08), Color(0.3, 0.32, 0.34), Basis(Vector3.UP, yaw))
+		batch.box(mats["metal"], Vector3(mid.x, 3.1, mid.y) + Vector3(out.x, 0, out.y) * 0.03, Vector3(glass_long, 0.1, 0.1), Color(0.3, 0.32, 0.34), Basis(Vector3.UP, yaw))
+		var porch := mid + out * 1.6
+		batch.box(mats["plate"], Vector3(porch.x, 3.3, porch.y), Vector3(6.0, 0.2, 3.2), Color(0.85, 0.86, 0.86), Basis(Vector3.UP, yaw))
+		batch.box(mats["plain"], Vector3(porch.x, 3.18, porch.y), Vector3(6.0, 0.04, 3.2), colour, Basis(Vector3.UP, yaw))
+		for s in [-1.0, 1.0]:
+			var post: Vector2 = porch + step * s * 2.8 + out * 1.4
+			batch.cylinder(mats["metal"], Vector3(post.x, 0, post.y), 0.08, 0.08, 3.2, Color(0.35, 0.36, 0.38), 8)
+			_round_solid(Vector3(post.x, 0, post.y), 0.1, 3.2)
+		_light(Vector3(porch.x, 3.0, porch.y), Color("eef4ff"), 1.2, 10.0, false, 0.0, 0.5, 90.0)
+	_flat(poly, tall + 0.02, "beton", Color(0.4, 0.4, 0.41))
+	# Plant on the roof.
+	var middle := _centroid(poly)
+	_part("metal", Vector3(middle.x, tall + 0.6, middle.y), Vector3(3.0, 1.2, 1.8), Color(0.6, 0.62, 0.62))
+	_part("metal", Vector3(middle.x + 4.0, tall + 0.4, middle.y + 2.0), Vector3(1.4, 0.8, 1.4), Color(0.55, 0.57, 0.58))
+	_solid_footprint(poly, tall + 0.5)
+	if title.begins_with("Gärtnerei"):
+		_glasshouses(poly, tall)
+
+## Rows of glasshouses beside the garden centre (white frames, glass ridges).
+func _glasshouses(poly: PackedVector2Array, tall: float) -> void:
+	var box := Rect2(poly[0], Vector2.ZERO)
+	for point in poly:
+		box = box.expand(point)
+	var glass := Color(0.75, 0.85, 0.85)
+	# (East of the shop, between it and the track.)
+	var x := box.end.x + 3.0
+	var row := 0
+	while row < 4:
+		var z0 := box.position.y + 6.0
+		var z1 := box.end.y - 2.0
+		var span := 7.0
+		for s in [0.0, span]:
+			_part("plain", Vector3(x + s, 1.3, (z0 + z1) * 0.5), Vector3(0.06, 2.6, z1 - z0), Color(0.92, 0.92, 0.9))
+		batch.quad(mats["pane"], Vector3(x, 2.6, z0), Vector3(x, 2.6, z1), Vector3(x + span * 0.5, 3.9, z1), Vector3(x + span * 0.5, 3.9, z0), glass)
+		batch.quad(mats["pane"], Vector3(x + span, 2.6, z1), Vector3(x + span, 2.6, z0), Vector3(x + span * 0.5, 3.9, z0), Vector3(x + span * 0.5, 3.9, z1), glass)
+		_part("plain", Vector3(x + span * 0.5, 3.92, (z0 + z1) * 0.5), Vector3(0.08, 0.08, z1 - z0), Color(0.92, 0.92, 0.9))
+		for z in range(int(z0), int(z1), 3):
+			_part("plain", Vector3(x + span * 0.5, 2.6, z), Vector3(span, 0.05, 0.05), Color(0.92, 0.92, 0.9))
+		_part("pane", Vector3(x + span * 0.5, 1.3, z0), Vector3(span, 2.6, 0.02), glass)
+		_solid(Vector3(x + span * 0.5, 1.6, (z0 + z1) * 0.5), Vector3(span, 3.2, z1 - z0))
+		x += span + 0.6
+		row += 1
 
 ## Walls, windows, a roof and a body for a building nobody enters.
 func _house_shell(poly: PackedVector2Array, tall: float, roof: String, wall_color: Color, roof_color: Color, shop: bool) -> void:
