@@ -20,14 +20,14 @@ const SELF_PATH := "res://scripts/appenweier_map.gd"
 const DATA := "res://data/appenweier.json"
 const OPENING := "Appenweier, Sander Straße. Haltet das Haus 13a und den Torbau – sie kommen über die Felder, die Straße und vom Kreisverkehr."
 ## Top of the house's walls, the walls of the works, where its flat roof lies.
-const EAVES := 3.6
+const EAVES := 4.3
 const WORKS_TOP := 6.8
 const HOUSE := Rect2(-10, -10.5, 20, 21)
 const WORKS := Rect2(-30, -12.6, 20, 23.2)
 const ROOM_TALL := 2.6
 const PITCH := 30.0
 ## (v0.96) The roof of 13a: low, the ridge east-west (Henry's photos of 2026-09-29).
-const HOUSE_PITCH := 22.0
+const HOUSE_PITCH := 20.0
 ## How far the outside walls of 13a stand beyond the edges of its rooms (the skin's depth;
 ## measured with tools/wall_probe.gd).
 const FACE := 0.25
@@ -520,6 +520,8 @@ func _scrub(poly: PackedVector2Array) -> void:
 		var wide := random.randf_range(0.8, 1.8)
 		batch.ellipsoid(mats["lawn"], Vector3(spot.x, wide * 0.4, spot.y), Vector3(wide, wide * 0.7, wide), _vary(Color(0.24, 0.32, 0.19), 0.04), Basis.IDENTITY, 7, 4)
 
+## (v0.96) The red cycle lanes of the Sander Straße begin at the lights by the fire station.
+const RED_LANES_FROM := -39.0
 const ROAD_TOP := {"primary": 0.05, "unclassified": 0.046, "residential": 0.044, "service": 0.04, "track": 0.038, "footway": 0.036, "path": 0.036}
 
 func _lay_roads() -> void:
@@ -540,6 +542,12 @@ func _lay_roads() -> void:
 		# (v0.96) The Sander Straße goes on west, under the railway bridge.
 		if str(road.name) == "Sander Straße" and _v2(points[points.size() - 1]).is_equal_approx(Vector2(-107.9, 47.6)):
 			points = points + [[-130.0, 49.0], [-160.0, 50.0], [-230.0, 51.5]]
+			# (Where the red lanes end, at the lights by the fire station.)
+			for i in range(points.size() - 1):
+				if _v2(points[i]).x > RED_LANES_FROM and _v2(points[i + 1]).x < RED_LANES_FROM:
+					var cut := _v2(points[i]).lerp(_v2(points[i + 1]), (_v2(points[i]).x - RED_LANES_FROM) / (_v2(points[i]).x - _v2(points[i + 1]).x))
+					points.insert(i + 1, [cut.x, cut.y])
+					break
 		# (v0.96) The service way from the works' yard ran on through 13c's garden to the drive:
 		# it ends before the works now and turns down to the street.
 		if kind == "service" and points.size() > 3 and _v2(points[0]).is_equal_approx(Vector2(-62.4, 26.3)):
@@ -556,7 +564,18 @@ func _lay_roads() -> void:
 			# Sander Straße.
 			if kind in ["primary", "unclassified"] and not bool(road.ring) and wide >= 5.5:
 				_dashes(p, q, top)
-				if str(road.name) == "Sander Straße":
+				if str(road.name) == "Sander Straße" and minf(p.x, q.x) < RED_LANES_FROM - 0.5:
+					# (v0.96, Street View) West of the fire station's lights the street has no red
+					# lanes, only dashed white lines along its edges (the cycle path runs apart).
+					var edge := Vector2(-(q - p).y, (q - p).x).normalized() * (wide * 0.5 - 0.35)
+					for s in [-1.0, 1.0]:
+						var long_edge := p.distance_to(q)
+						var step_edge := (q - p) / long_edge
+						var at_edge := 0.5
+						while at_edge + 1.5 < long_edge:
+							_along("plain", p + step_edge * at_edge + edge * s, p + step_edge * (at_edge + 1.5) + edge * s, 0.12, top - 0.01, top + 0.006, Color(0.85, 0.85, 0.8))
+							at_edge += 3.0
+				elif str(road.name) == "Sander Straße":
 					var side := Vector2(-(q - p).y, (q - p).x).normalized() * (wide * 0.5 - 0.9)
 					for s in [-1.0, 1.0]:
 						_along("asphalt", p + side * s, q + side * s, 1.2, top - 0.02, top + 0.004, Color(0.55, 0.16, 0.13))
@@ -1282,18 +1301,18 @@ func _lay_yard() -> void:
 	_solid(Vector3(3.0, 0.6, -23.2), Vector3(24.0, 1.2, 0.1))
 	# The east wall: dark below, white above with its band of painted tiles, a grey cap.
 	var wall_x := 15.2
-	_part("plaster", Vector3(wall_x, 0.5, -17.1), Vector3(0.25, 1.0, 12.2), Color(0.28, 0.31, 0.34))
-	_part("plaster", Vector3(wall_x, 1.35, -17.1), Vector3(0.25, 0.7, 12.2), Color(0.94, 0.94, 0.92))
-	for k in range(30):
-		_part("plain", Vector3(wall_x - 0.135, 1.4, -11.3 - k * 0.4), Vector3(0.01, 0.3, 0.32), [Color(0.2, 0.35, 0.65), Color(0.95, 0.85, 0.3), Color(0.3, 0.55, 0.4)][k % 3])
-	_part("plain", Vector3(wall_x, 1.74, -17.1), Vector3(0.32, 0.08, 12.3), Color(0.3, 0.4, 0.5))
-	_solid(Vector3(wall_x, 0.9, -17.1), Vector3(0.25, 1.8, 12.2))
+	_part("plaster", Vector3(wall_x, 0.5, -17.8), Vector3(0.25, 1.0, 10.8), Color(0.28, 0.31, 0.34))
+	_part("plaster", Vector3(wall_x, 1.35, -17.8), Vector3(0.25, 0.7, 10.8), Color(0.94, 0.94, 0.92))
+	for k in range(26):
+		_part("plain", Vector3(wall_x - 0.135, 1.4, -12.7 - k * 0.4), Vector3(0.01, 0.3, 0.32), [Color(0.2, 0.35, 0.65), Color(0.95, 0.85, 0.3), Color(0.3, 0.55, 0.4)][k % 3])
+	_part("plain", Vector3(wall_x, 1.74, -17.8), Vector3(0.32, 0.08, 10.9), Color(0.3, 0.4, 0.5))
+	_solid(Vector3(wall_x, 0.9, -17.8), Vector3(0.25, 1.8, 10.8))
 	# A small white garden shed in the corner.
 	_prop("plaster", Vector3(12.8, 1.15, -21.2), Vector3(2.6, 2.3, 2.4), Color(0.93, 0.93, 0.9))
 	_part("slate", Vector3(12.8, 2.38, -21.2), Vector3(3.0, 0.16, 2.8), Color(0.3, 0.28, 0.26))
 	_part("plain", Vector3(12.8, 1.0, -19.98), Vector3(0.85, 1.95, 0.04), Color(0.95, 0.95, 0.95))
 	# Garden lanterns along the house, red geraniums in pots beside them.
-	for x in [-6.0, -1.5, 11.5]:
+	for x in [-6.0, -1.5, 8.6]:
 		_part("metal", Vector3(x, 0.45, -11.2), Vector3(0.12, 0.9, 0.12), Color(0.1, 0.1, 0.1))
 		_glow_box(Vector3(x, 0.95, -11.2), Vector3(0.16, 0.2, 0.16), Color("ffd08a"), 4.0)
 		batch.cylinder(mats["plain"], Vector3(x + 0.5, 0, -11.25), 0.18, 0.22, 0.3, Color(0.55, 0.3, 0.2), 10)
@@ -1445,7 +1464,7 @@ func _fire_station_shell(poly: PackedVector2Array, tall: float) -> void:
 
 ## Where the drive runs (its middle), the double garage, the house No. 13 and its wings.
 const DRIVE_X := 17.4
-const GARAGE_13A := Rect2(10.7, -10.8, 9.2, 7.6)
+const GARAGE_13A := Rect2(10.7, -12.2, 8.6, 7.4)
 const NEIGHBOUR := Rect2(21.6, -12.8, 12.4, 12.2)
 const NEIGHBOUR_WING := Rect2(34.0, -12.8, 7.3, 16.7)
 const NEIGHBOUR_ANNEX := Rect2(27.8, -0.6, 6.2, 4.5)
@@ -1724,10 +1743,10 @@ func _lay_garage() -> void:
 	_part("shutter", Vector3(12.25, 2.12, front - 1.2), Vector3(2.3, 0.05, 2.2), Color(0.85, 0.85, 0.84))
 	_part("betonfloor", Vector3(12.25, 0.02, g.get_center().y), Vector3(2.4, 0.04, g.size.y - 0.4), Color(0.55, 0.55, 0.53))
 	# Right: the sectional door.
-	_part("shutter", Vector3(17.0, 1.08, front - 0.2), Vector3(4.9, 2.16, 0.06), Color(0.82, 0.83, 0.82))
+	_part("shutter", Vector3(16.85, 1.08, front - 0.2), Vector3(4.5, 2.16, 0.06), Color(0.82, 0.83, 0.82))
 	for k in range(4):
-		_part("plain", Vector3(17.0, 0.54 * (k + 1), front - 0.16), Vector3(4.9, 0.025, 0.02), Color(0.62, 0.63, 0.62))
-	_part("metal", Vector3(19.0, 1.0, front - 0.15), Vector3(0.05, 0.12, 0.04), Color(0.2, 0.2, 0.2))
+		_part("plain", Vector3(16.85, 0.54 * (k + 1), front - 0.16), Vector3(4.5, 0.025, 0.02), Color(0.62, 0.63, 0.62))
+	_part("metal", Vector3(18.7, 1.0, front - 0.15), Vector3(0.05, 0.12, 0.04), Color(0.2, 0.2, 0.2))
 	_picture("garage_hund.png", Vector3(13.95, 0.62, front + 0.005), Vector2(0.42, 0.68), Vector3(0, 0, 1))
 	# The roof: a red edge all round, the panels on the right.
 	_part("beton", Vector3(g.get_center().x, tall + 0.05, g.get_center().y), Vector3(g.size.x + 0.3, 0.1, g.size.y + 0.3), Color(0.4, 0.4, 0.4))
@@ -1758,7 +1777,7 @@ func _lay_number_13() -> void:
 	var white := Color(0.94, 0.93, 0.9)
 	var roof := Color(0.29, 0.2, 0.16)
 	var main := NEIGHBOUR
-	var tall := 4.9
+	var tall := 5.6
 	_rough_block(main, tall, white)
 	var poly := PackedVector2Array([main.position, Vector2(main.end.x, main.position.y), main.end, Vector2(main.position.x, main.end.y)])
 	var keep_pitch := 38.0
@@ -1774,7 +1793,7 @@ func _lay_number_13() -> void:
 	for spec in [[-9.8, 3.4, 1.4], [-4.0, 3.4, 1.2], [-6.6, 1.3, 1.0]]:
 		_part("plain", Vector3(west, spec[1], spec[0]), Vector3(0.05, 1.2, spec[2]), Color(0.07, 0.08, 0.1))
 		_part("plain", Vector3(west - 0.01, spec[1] - 0.66, spec[0]), Vector3(0.1, 0.06, spec[2] + 0.15), Color(0.9, 0.9, 0.9))
-	var deck := 5.15
+	var deck := 5.85
 	_part("beton", Vector3(west - 0.7, deck, -7.6), Vector3(1.4, 0.18, 6.4), Color(0.75, 0.75, 0.74))
 	_part("cladding", Vector3(west - 1.38, deck + 0.55, -7.6), Vector3(0.06, 0.95, 6.4), Color(0.62, 0.65, 0.68))
 	for z in [-10.78, -4.42]:
@@ -1914,7 +1933,10 @@ func _lay_street_furniture() -> void:
 	fair.outline_size = 0
 	_solid(banner + Vector3(0, 1.0, 0), Vector3(3.3, 2.0, 0.1))
 	# Maize west of the fire station too, between the drive and the railway.
-	var field := PackedVector2Array([Vector2(-79.5, 57.0), Vector2(-51.0, 56.0), Vector2(-49.0, 100.0), Vector2(-73.5, 100.0)])
+	# (Set back behind a row of trees along the cycle path, as on Street View.)
+	for k in range(5):
+		_lime(Vector3(-56.0 - k * 8.5, 0, 58.2 + random.randf_range(-0.6, 0.6)), random.randf_range(8.5, 11.0))
+	var field := PackedVector2Array([Vector2(-79.5, 66.0), Vector2(-51.0, 65.0), Vector2(-49.0, 100.0), Vector2(-73.5, 100.0)])
 	_flat(field, 0.016, "ground", Color(0.46, 0.38, 0.27))
 	_maize(field)
 
@@ -2204,9 +2226,13 @@ func _dress_gable() -> void:
 	var east := Vector3(1, 0, 0)
 	var slope := tan(deg_to_rad(HOUSE_PITCH))
 	var half := HOUSE.size.y * 0.5 + FACE
-	_picture("wandbild_mitte.png", Vector3(wall, 4.55, 3.0), Vector2(4.2, 1.97), east)
-	_picture("wandbild_ziegen.png", Vector3(wall, 3.02, 8.2), Vector2(3.6, 1.39), east)
-	_picture("wandbild_rechts.png", Vector3(wall, 3.45, -5.0), Vector2(1.8, 2.06), east)
+	_picture("wandbild_mitte.png", Vector3(wall, 3.98, 4.2), Vector2(4.4, 2.07), east)
+	_picture("wandbild_ziegen.png", Vector3(wall, 3.3, 8.4), Vector2(4.0, 1.54), east)
+	_picture("wandbild_rechts.png", Vector3(wall, 3.6, -6.6), Vector2(2.2, 2.5), east)
+	# The round window high in the gable, with its painted ring.
+	var oculus := Vector3(wall, EAVES + half * slope * 0.72, 0.0)
+	batch.cylinder(mats["plaster"], oculus, 0.42, 0.42, 0.03, Color(0.78, 0.64, 0.42), 20, Basis(Vector3(0, 0, 1), -PI / 2))
+	batch.cylinder(mats["plain"], oculus + Vector3(0.01, 0, 0), 0.3, 0.3, 0.03, Color(0.1, 0.11, 0.13), 20, Basis(Vector3(0, 0, 1), -PI / 2))
 	_picture("schild_13a.png", Vector3(wall, 1.75, 9.72), Vector2(0.95, 0.9), east)
 	# The frieze along both rakes (left of the ridge as seen from the yard is south) and
 	# under the eaves of the south wall.
@@ -2246,8 +2272,8 @@ func _dress_gable() -> void:
 		_glow_ball(Vector3(wall + 0.5 + random.randf_range(-0.3, 0.3), 0.7 + random.randf_range(0.0, 0.35), 6.3 + random.randf_range(-0.35, 0.35)), 0.06, Color(0.85, 0.15, 0.12), 0.3)
 	_part("metal", Vector3(wall + 0.35, 0.55, 8.8), Vector3(0.45, 0.06, 1.9), Color(0.72, 0.72, 0.72), Vector3(0, 0, 62))
 	# A painted plate high on the right.
-	batch.cylinder(mats["plain"], Vector3(wall, 4.6, -7.4), 0.45, 0.45, 0.05, Color(0.55, 0.7, 0.85), 18, Basis(Vector3(0, 0, 1), -PI / 2))
-	batch.cylinder(mats["plain"], Vector3(wall + 0.01, 4.6, -7.4), 0.33, 0.33, 0.05, Color(0.92, 0.92, 0.9), 18, Basis(Vector3(0, 0, 1), -PI / 2))
+	batch.cylinder(mats["plain"], Vector3(wall, 4.85, -7.6), 0.45, 0.45, 0.05, Color(0.55, 0.7, 0.85), 18, Basis(Vector3(0, 0, 1), -PI / 2))
+	batch.cylinder(mats["plain"], Vector3(wall + 0.01, 4.85, -7.6), 0.33, 0.33, 0.05, Color(0.92, 0.92, 0.9), 18, Basis(Vector3(0, 0, 1), -PI / 2))
 	# Downpipes at the corners.
 	for z in [half + 0.08, -half - 0.08]:
 		batch.cylinder(mats["metal"], Vector3(wall + 0.1, 0.0, z), 0.05, 0.05, EAVES - 0.1, Color(0.78, 0.79, 0.8), 8)
