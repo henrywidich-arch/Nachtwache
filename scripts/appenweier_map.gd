@@ -2092,6 +2092,23 @@ func _lay_street_side() -> void:
 	_part("plain", board, Vector3(0.9, 1.15, 0.03), Color(0.95, 0.95, 0.94))
 	var names := lettering("Sanderstraße\n13 · 13a · 13c", board + Vector3(0, 0.1, 0.03), 26, Color("33475a"))
 	names.outline_size = 0
+	# The letterboxes on their post beside the board, one for each house.
+	var boxes := Vector3(DRIVE_X - 1.6, 0, FENCE_Z + 0.4)
+	_part("metal", boxes + Vector3(0, 0.6, 0), Vector3(0.08, 1.2, 0.08), Color(0.3, 0.3, 0.32))
+	for k in range(3):
+		_part("metal", boxes + Vector3(-0.42 + k * 0.42, 1.25, 0), Vector3(0.38, 0.32, 0.26), [Color(0.2, 0.22, 0.24), Color(0.85, 0.85, 0.83), Color(0.2, 0.22, 0.24)][k])
+		_part("plain", boxes + Vector3(-0.42 + k * 0.42, 1.32, 0.135), Vector3(0.26, 0.02, 0.01), Color(0.05, 0.05, 0.05))
+	_solid(boxes + Vector3(0, 0.7, 0), Vector3(1.3, 1.4, 0.3))
+	# The bins of 13c by its gable to the lane, a stack of tyres beside them.
+	for k in range(4):
+		var bin := Vector3(-2.4 + k * 0.75, 0, 14.15)
+		var colour: Color = [Color(0.08, 0.08, 0.09), Color(0.15, 0.3, 0.6), Color(0.85, 0.7, 0.12), Color(0.35, 0.22, 0.12)][k]
+		_part("plain", bin + Vector3(0, 0.5, 0), Vector3(0.6, 1.0, 0.7), colour)
+		_part("plain", bin + Vector3(0, 1.03, -0.02), Vector3(0.64, 0.06, 0.76), colour.darkened(0.15))
+		_solid(bin + Vector3(0, 0.5, 0), Vector3(0.6, 1.0, 0.7))
+	for k in range(4):
+		batch.cylinder(mats["rubber"], Vector3(2.6, 0.02 + k * 0.22, 14.3), 0.34, 0.34, 0.2, Color(0.06, 0.06, 0.06), 14)
+	_round_solid(Vector3(2.6, 0, 14.3), 0.35, 0.9)
 	# The cabinets right of the drive.
 	_prop("plaster", Vector3(DRIVE_X + 3.6, 0.65, 35.2), Vector3(1.5, 1.3, 0.55), Color(0.58, 0.63, 0.54))
 	for k in range(5):
