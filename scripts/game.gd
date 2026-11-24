@@ -2879,8 +2879,8 @@ func finish(victory: bool) -> void:
 	# What the night was worth to the trees of abilities.
 	var after := Skills.experience(profile.totals)
 	last_gain = {"xp": after - before, "level": Skills.level_of(after), "raised": Skills.level_of(after) - Skills.level_of(before)}
-	# A won mission may give a crate, opened in the menu (KISTEN): seldom on the easy
-	# levels, always on the hard ones (Rewards.earn).
+	# A won mission gives a crate, opened in the menu (KISTEN): (v0.95) on every level,
+	# the plain one on the easy levels, the good ones on the hard (Rewards.earn).
 	# (v0.88) In the second mission the night's length makes the win worth more
 	# (Rewards.earn_night); the endless night has given its crates while it ran.
 	if victory and hive.on:

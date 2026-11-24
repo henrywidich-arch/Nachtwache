@@ -24,7 +24,7 @@ static var spinning := false
 static func crates(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 	var game: Node3D = hud.game
 	var rewards: Rewards = game.rewards
-	UI.header(hud, column, "KISTEN", "SCHWER UND ALBTRAUM: JEDER SIEG EINE KISTE, BELOHNUNGEN FÜR 1, 3 ODER 7 TAGE, GANZ SELTEN EIN SKIN FÜR IMMER  ·  LEICHT UND NORMAL: SELTEN, NUR 1 TAG", "main")
+	UI.header(hud, column, "KISTEN", "JEDER SIEG EINE KISTE  ·  SCHWER UND ALBTRAUM: BELOHNUNGEN FÜR 1, 3 ODER 7 TAGE, GANZ SELTEN EIN SKIN FÜR IMMER  ·  LEICHT UND NORMAL: NUR 1 TAG, NIE FÜR IMMER", "main")
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 24)
 	column.add_child(top)
@@ -404,7 +404,7 @@ static func _kinds(rewards: Rewards) -> String:
 ## What the crates can give: every skin with its picture, rarity, weapon, boost and the
 ## levels whose crates have it, how often each comes, and the gear.
 static func pool(hud: SurvivalHUD, column: VBoxContainer) -> Control:
-	UI.header(hud, column, "WAS DRIN SEIN KANN", "SCHWER UND ALBTRAUM: ALLES, FÜR 1, 3 ODER 7 TAGE  ·  SKINS GANZ SELTEN DAUERHAFT (SCHWER 1 %, ALBTRAUM 3 %)  ·  LEICHT UND NORMAL: KEINE LEGENDÄREN SKINS, NUR 1 TAG", "crates")
+	UI.header(hud, column, "WAS DRIN SEIN KANN", "SCHWER UND ALBTRAUM: ALLES, FÜR 1, 3 ODER 7 TAGE  ·  SKINS GANZ SELTEN DAUERHAFT (SCHWER 1 %, ALBTRAUM 3 %)  ·  LEICHT UND NORMAL: KEINE LEGENDÄREN SKINS, NUR 1 TAG, NIE DAUERHAFT", "crates")
 	var total := 0.0
 	for entry: Array in Rewards.pool("hard"):
 		total += float(entry[1])

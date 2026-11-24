@@ -32,7 +32,7 @@ static func run(v: Node, game: Node3D) -> void:
 		days[int(drawn.days)] = int(days.get(int(drawn.days), 0)) + 1
 	v.expect(int(counts.get("legendary", 0)) < int(counts.get("epic", 0)) and int(counts.get("gear", 0)) > 600 and int(days.get(7, 0)) < int(days.get(3, 0)) and int(days.get(3, 0)) < int(days.get(1, 0)),
 		"Legendary skins are rarer than epic ones; 7 days rarer than 3, 3 rarer than 1 (%s, %s)" % [str(counts), str(days)])
-	# --- kinds of crate: seldom and plain on the easy levels, the good ones on the hard
+	# --- kinds of crate: (v0.95) every win gives one; plain on the easy levels, the good ones on the hard
 	var tiers := Rewards.new()
 	tiers.stored = false
 	var easy_won := 0
@@ -47,8 +47,12 @@ static func run(v: Node, game: Node3D) -> void:
 	var long_days := 0
 	for i in range(1000):
 		long_days += int(int(Rewards.draw(rng, "nightmare").days) > 1)
-	v.expect(easy_won > 50 and easy_won < 160 and plain_ok and hard_always and best_first and long_days > 500,
-		"EASY and NORMAL seldom give a crate and it holds only one-day things without legendaries; SCHWER and ALBTRAUM always give one, the best opens first, ALBTRAUM's last longer (%d of 1000 on easy, %d long)" % [easy_won, long_days])
+	var normal_won := 0
+	for i in range(200):
+		normal_won += int(tiers.earn("normal", rng))
+	var plain_tier: bool = int(tiers.stock.plain) == easy_won + normal_won and int(tiers.stock.hard) == 1 and int(tiers.stock.nightmare) == 1
+	v.expect(easy_won == 1000 and normal_won == 200 and plain_tier and plain_ok and hard_always and best_first and long_days > 500,
+		"(v0.95) Every win gives a crate on every level: EASY and NORMAL the plain one, holding only one-day things without legendaries; SCHWER and ALBTRAUM the good ones, the best opens first, ALBTRAUM's last longer (%d of 1000 on easy, %d of 200 on normal, %d long)" % [easy_won, normal_won, long_days])
 	# --- time
 	rewards.owned.clear()
 	rewards.waiting.clear()

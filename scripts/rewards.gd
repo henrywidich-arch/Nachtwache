@@ -241,7 +241,10 @@ func add(id: String, days: int) -> void:
 ## legendary skin; SCHWER always gives a crate with everything for 1, 3 or 7 days, and
 ## ALBTRAUM a crate whose prizes last longer. (v0.88) That one is a special crate: it
 ## gives two prizes (prizes), the second shown under the first.
-const CRATE_CHANCE := {"easy": 0.1, "normal": 0.2, "hard": 1.0, "nightmare": 1.0}
+## (v0.95, Henry) Every won mission gives a crate now, on every level: LEICHT and NORMAL the
+## plain one (temporary skins and gear for a day, no legendaries, never a skin for good),
+## SCHWER and ALBTRAUM the good ones - only they can hold a skin for good (FOREVER_CHANCE).
+const CRATE_CHANCE := {"easy": 1.0, "normal": 1.0, "hard": 1.0, "nightmare": 1.0}
 const TIER_OF := {"easy": "plain", "normal": "plain", "hard": "hard", "nightmare": "nightmare"}
 const TIERS := {
 	"plain": {"label": "EINFACHE KISTE", "durations": [[1, 1]], "legendary": false},
@@ -329,7 +332,7 @@ static func length_words(length: String) -> String:
 			return "5 Areale  ·  sichere Kiste, eine Stufe besser (Albtraum: zwei)"
 		"max":
 			return "6 Areale  ·  zwei Kisten, eine Stufe besser (Albtraum: drei)"
-	return "3–4 Areale  ·  doppelte Kistenchance"
+	return "3–4 Areale  ·  Kiste wie gewohnt"
 
 ## Tiers in words: "2× ALBTRAUM-KISTE, 1× SCHWERE KISTE".
 static func tiers_words(tiers: Array) -> String:

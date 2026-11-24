@@ -23,6 +23,14 @@
         ]
       },
       {
+        "title": "Kisten auf jedem Schwierigkeitsgrad",
+        "items": [
+          "Jeder gewonnene Einsatz gibt jetzt eine Kiste, auch auf LEICHT und NORMAL (bisher nur in 10 bzw. 20 % der Siege). Dort ist es die einfache Kiste mit Skins und Ausrüstung für einen Tag.",
+          "Skins für immer gibt es weiterhin nur aus den Kisten von SCHWER und ALBTRAUM (1 % bzw. 3 %).",
+          "Rundenlänge MITTEL auf Karte 2 heißt jetzt „Kiste wie gewohnt“, weil eine Kiste ohnehin sicher ist."
+        ]
+      },
+      {
         "title": "Ziele und Markierungen",
         "items": [
           "Der Zielmarker zeigt nicht mehr auf Schalter, die schon umgelegt sind.",
