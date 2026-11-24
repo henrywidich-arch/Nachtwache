@@ -1168,45 +1168,82 @@ func _lay_yard() -> void:
 	# (v0.96) Gravel only before the works now (the Bergheimers' yard); the lane, 13c and the
 	# drive are laid by _lay_drive.
 	_part("gravel", Vector3(-18.5, 0.01, 21.15), Vector3(17.0, 0.04, 20.7), Color(0.62, 0.6, 0.55))
-	# The garden (north of the music room) with its picket fence.
-	_part("lawn", Vector3(3.0, 0.014, -19.0), Vector3(24, 0.03, 17), Color(0.34, 0.46, 0.28))
-	_part("cobble", Vector3(5.0, 0.03, -13.4), Vector3(10, 0.05, 5.2), Color(0.56, 0.56, 0.54))
-	for x in [0.4, 9.6]:
-		for z in [-11.4, -15.4]:
-			_part("panelwood", Vector3(x, 1.25, z), Vector3(0.14, 2.5, 0.14), Color(0.45, 0.33, 0.22))
-			_solid(Vector3(x, 1.25, z), Vector3(0.14, 2.5, 0.14))
-	for z in [-11.4, -13.4, -15.4]:
-		_part("panelwood", Vector3(5.0, 2.55, z), Vector3(9.8, 0.14, 0.12), Color(0.45, 0.33, 0.22))
-	for x in range(6):
-		_part("panelwood", Vector3(0.5 + x * 1.8, 2.66, -13.4), Vector3(0.1, 0.1, 4.6), Color(0.42, 0.31, 0.2))
-	# The grill and the table under the pergola.
-	_part("metal", Vector3(1.6, 0.5, -14.2), Vector3(1.4, 1.0, 0.7), Color(0.12, 0.12, 0.13))
-	_part("metal", Vector3(1.6, 1.15, -14.2), Vector3(1.4, 0.3, 0.7), Color(0.16, 0.16, 0.17))
-	_solid(Vector3(1.6, 0.6, -14.2), Vector3(1.4, 1.2, 0.7))
-	_table(Vector3(6.0, 0, -13.2), Vector3(2.0, 0.76, 1.0), Color(0.45, 0.33, 0.22))
-	for x in [5.3, 6.7]:
-		_chair(Vector3(x, 0, -12.4), PI, Color(0.3, 0.3, 0.3))
-		_chair(Vector3(x, 0, -14.0), 0.0, Color(0.3, 0.3, 0.3))
-	# The stone basin on its gravel ring, the bench, the shed at the back.
-	batch.cylinder(mats["gravel"], Vector3(4.0, 0.0, -21.0), 2.6, 2.6, 0.05, Color(0.66, 0.64, 0.6), 20)
-	batch.cylinder(mats["stonewall"], Vector3(4.0, 0.0, -21.0), 1.2, 1.1, 0.6, Color(0.62, 0.6, 0.56), 16)
-	batch.cylinder(mats["water"], Vector3(4.0, 0.52, -21.0), 1.0, 1.0, 0.02, Color.WHITE, 16)
-	batch.cylinder(mats["stonewall"], Vector3(4.0, 0.0, -21.0), 0.25, 0.2, 1.2, Color(0.62, 0.6, 0.56), 10)
-	_round_solid(Vector3(4.0, 0, -21.0), 1.2, 0.7)
-	_part("panelwood", Vector3(8.5, 0.45, -24.0), Vector3(2.2, 0.08, 0.5), Color(0.45, 0.33, 0.22))
-	_part("stonewall", Vector3(8.5, 0.2, -24.0), Vector3(1.8, 0.4, 0.35), Color(0.6, 0.58, 0.55))
-	_prop("plaster", Vector3(12.5, 1.2, -24.5), Vector3(3.0, 2.4, 2.6), Color(0.92, 0.92, 0.9))
-	_part("slate", Vector3(12.5, 2.5, -24.5), Vector3(3.4, 0.2, 3.0), Color(0.3, 0.17, 0.13))
-	_part("panelwood", Vector3(12.5, 1.0, -23.18), Vector3(0.9, 2.0, 0.04), Color(0.4, 0.42, 0.45))
-	for x in range(-9, 16):
-		_part("panelwood", Vector3(x + 0.5, 0.5, -27.5), Vector3(0.09, 1.0, 0.04), Color(0.86, 0.84, 0.78))
-	_part("panelwood", Vector3(3.5, 0.75, -27.52), Vector3(25.0, 0.08, 0.03), Color(0.86, 0.84, 0.78))
-	_solid(Vector3(3.5, 0.5, -27.5), Vector3(25.0, 1.0, 0.1))
-	# Garden lanterns along the house.
-	for x in [-6.0, 1.0, 11.5]:
+	# (v0.96, after the owner's video) The garden north of the music room, closed in: the
+	# covered terrace on grey pavers with the table under its blue cloth, the steel grill,
+	# the banana in its blue pot and a dark screen; the lawn with the stone trough on its
+	# ring of stones; the weathered picket fence at the back (the lane runs behind it), the
+	# wall with its band of painted tiles to the east; lanterns and geraniums by the house.
+	_part("lawn", Vector3(3.0, 0.014, -17.0), Vector3(24, 0.03, 12.4), Color(0.36, 0.46, 0.26))
+	_part("betonfloor", Vector3(4.6, 0.03, -13.3), Vector3(10.8, 0.05, 5.0), Color(0.6, 0.6, 0.58))
+	for x in range(-9, 0):
+		_part("betonfloor", Vector3(x + 0.5, 0.035, -11.5), Vector3(0.96, 0.05, 1.3), Color(0.62, 0.62, 0.6))
+	var wood := Color(0.5, 0.36, 0.22)
+	for x in [-0.4, 4.6, 9.6]:
+		_part("panelwood", Vector3(x, 1.25, -15.6), Vector3(0.16, 2.5, 0.16), wood)
+		_solid(Vector3(x, 1.25, -15.6), Vector3(0.16, 2.5, 0.16))
+	_part("panelwood", Vector3(4.6, 2.55, -15.6), Vector3(10.4, 0.18, 0.14), wood)
+	for x in range(7):
+		_rod(Vector3(-0.4 + x * 1.67, 2.95, -10.8), Vector3(-0.4 + x * 1.67, 2.6, -15.9), Vector2(0.08, 0.14), wood)
+	_rod(Vector3(4.6, 3.02, -10.8), Vector3(4.6, 2.68, -15.9), Vector2(10.6, 0.04), Color(0.42, 0.4, 0.38), "plate")
+	# The table with its blue cloth and the dark chairs; the grill; the banana; the screen.
+	_table(Vector3(6.4, 0, -12.9), Vector3(2.0, 0.76, 1.0), Color(0.3, 0.3, 0.32))
+	_part("cloth", Vector3(6.4, 0.79, -12.9), Vector3(2.1, 0.02, 1.1), Color(0.2, 0.36, 0.62))
+	for x in [5.7, 7.1]:
+		_chair(Vector3(x, 0, -12.1), PI, Color(0.12, 0.12, 0.13))
+		_chair(Vector3(x, 0, -13.7), 0.0, Color(0.12, 0.12, 0.13))
+	_part("steel", Vector3(2.2, 0.48, -13.6), Vector3(1.5, 0.96, 0.65), Color(0.68, 0.7, 0.72))
+	_part("steel", Vector3(2.2, 1.12, -13.75), Vector3(1.3, 0.34, 0.55), Color(0.6, 0.62, 0.64), Vector3(-15, 0, 0))
+	_part("metal", Vector3(1.4, 0.95, -13.6), Vector3(0.6, 0.04, 0.5), Color(0.2, 0.2, 0.2))
+	_solid(Vector3(2.2, 0.6, -13.6), Vector3(1.5, 1.2, 0.7))
+	_prop("plate", Vector3(10.3, 0.9, -13.2), Vector3(0.06, 1.8, 3.6), Color(0.22, 0.24, 0.26))
+	var pot := Vector3(9.0, 0, -15.0)
+	batch.cylinder(mats["plain"], pot, 0.3, 0.38, 0.55, Color(0.12, 0.26, 0.6), 14)
+	_round_solid(pot, 0.4, 0.6)
+	batch.cylinder(mats["lawn"], pot + Vector3(0, 0.55, 0), 0.07, 0.05, 1.1, Color(0.4, 0.5, 0.25), 8)
+	for k in range(6):
+		var turn := k * TAU / 6.0
+		batch.ellipsoid(mats["lawn"], pot + Vector3(cos(turn) * 0.55, 1.75 + (k % 2) * 0.2, sin(turn) * 0.55), Vector3(0.65, 0.04, 0.2), Color(0.35, 0.6, 0.25), Basis(Vector3.UP, -turn) * Basis(Vector3(0, 0, 1), 0.5), 8, 3)
+	# The stone trough on its ring of stones in the lawn.
+	batch.cylinder(mats["gravel"], Vector3(4.0, 0.0, -19.6), 2.2, 2.2, 0.05, Color(0.62, 0.6, 0.56), 20)
+	for k in range(16):
+		var turn := k * TAU / 16.0
+		batch.ellipsoid(mats["stonewall"], Vector3(4.0 + cos(turn) * 2.2, 0.06, -19.6 + sin(turn) * 2.2), Vector3(0.2, 0.09, 0.16), _vary(Color(0.66, 0.64, 0.6), 0.05), Basis.IDENTITY, 6, 4)
+	batch.ellipsoid(mats["stonewall"], Vector3(4.0, 0.45, -19.6), Vector3(1.1, 0.55, 0.6), Color(0.58, 0.52, 0.46), Basis(Vector3.UP, 0.4), 12, 8)
+	batch.ellipsoid(mats["water"], Vector3(4.0, 0.92, -19.6), Vector3(0.75, 0.04, 0.35), Color.WHITE, Basis(Vector3.UP, 0.4), 10, 3)
+	_round_solid(Vector3(4.0, 0, -19.6), 1.1, 0.9)
+	_part("panelwood", Vector3(-3.0, 0.45, -22.4), Vector3(2.0, 0.08, 0.5), Color(0.62, 0.52, 0.38))
+	_part("panelwood", Vector3(-3.0, 0.8, -22.62), Vector3(2.0, 0.5, 0.06), Color(0.62, 0.52, 0.38))
+	for x in [-3.9, -2.1]:
+		_part("panelwood", Vector3(x, 0.22, -22.4), Vector3(0.08, 0.44, 0.45), Color(0.55, 0.46, 0.34))
+	_solid(Vector3(-3.0, 0.45, -22.4), Vector3(2.0, 0.9, 0.6))
+	# The weathered picket fence at the back.
+	var picket := Color(0.62, 0.58, 0.52)
+	for x in range(-9, 15):
+		for k in range(3):
+			_part("panelwood", Vector3(x + 0.17 + k * 0.33, 0.55 + (k % 2) * 0.05, -23.2), Vector3(0.08, 1.1 + (k % 2) * 0.1, 0.03), _vary(picket, 0.04))
+	for y in [0.3, 0.85]:
+		_part("panelwood", Vector3(3.0, y, -23.24), Vector3(24.0, 0.07, 0.04), picket.darkened(0.2))
+	_solid(Vector3(3.0, 0.6, -23.2), Vector3(24.0, 1.2, 0.1))
+	# The east wall: dark below, white above with its band of painted tiles, a grey cap.
+	var wall_x := 15.2
+	_part("plaster", Vector3(wall_x, 0.5, -17.1), Vector3(0.25, 1.0, 12.2), Color(0.28, 0.31, 0.34))
+	_part("plaster", Vector3(wall_x, 1.35, -17.1), Vector3(0.25, 0.7, 12.2), Color(0.94, 0.94, 0.92))
+	for k in range(30):
+		_part("plain", Vector3(wall_x - 0.135, 1.4, -11.3 - k * 0.4), Vector3(0.01, 0.3, 0.32), [Color(0.2, 0.35, 0.65), Color(0.95, 0.85, 0.3), Color(0.3, 0.55, 0.4)][k % 3])
+	_part("plain", Vector3(wall_x, 1.74, -17.1), Vector3(0.32, 0.08, 12.3), Color(0.3, 0.4, 0.5))
+	_solid(Vector3(wall_x, 0.9, -17.1), Vector3(0.25, 1.8, 12.2))
+	# A small white garden shed in the corner.
+	_prop("plaster", Vector3(12.8, 1.15, -21.2), Vector3(2.6, 2.3, 2.4), Color(0.93, 0.93, 0.9))
+	_part("slate", Vector3(12.8, 2.38, -21.2), Vector3(3.0, 0.16, 2.8), Color(0.3, 0.28, 0.26))
+	_part("plain", Vector3(12.8, 1.0, -19.98), Vector3(0.85, 1.95, 0.04), Color(0.95, 0.95, 0.95))
+	# Garden lanterns along the house, red geraniums in pots beside them.
+	for x in [-6.0, -1.5, 11.5]:
 		_part("metal", Vector3(x, 0.45, -11.2), Vector3(0.12, 0.9, 0.12), Color(0.1, 0.1, 0.1))
 		_glow_box(Vector3(x, 0.95, -11.2), Vector3(0.16, 0.2, 0.16), Color("ffd08a"), 4.0)
-	_light(Vector3(5.0, 2.3, -13.0), Color("ffcf90"), 1.2, 9.0, false, 0.05, 0.6, 80.0)
+		batch.cylinder(mats["plain"], Vector3(x + 0.5, 0, -11.25), 0.18, 0.22, 0.3, Color(0.55, 0.3, 0.2), 10)
+		for f in range(5):
+			_glow_ball(Vector3(x + 0.5 + random.randf_range(-0.15, 0.15), 0.42 + random.randf_range(0.0, 0.12), -11.25 + random.randf_range(-0.15, 0.15)), 0.06, Color(0.85, 0.12, 0.12), 0.3)
+	_light(Vector3(4.6, 2.3, -13.0), Color("ffcf90"), 1.2, 9.0, false, 0.05, 0.6, 80.0)
 	# (The front door and its canopy: _dress_gable.) Lamps on the walls over the gravel: the yard is where the night is fought.
 	for spot in [Vector3(-5.0, 2.9, 10.98), Vector3(1.5, 2.9, 10.98), Vector3(-25.0, 3.4, 10.95)]:
 		_wall_lamp(spot, Vector3(0, 0, 1), Color("ffd29a"), 1.4, 10.0, 0.02)
