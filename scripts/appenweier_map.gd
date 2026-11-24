@@ -308,6 +308,7 @@ func _lay_town() -> void:
 	_lay_fire_station()
 	_lay_neighbours()
 	_lay_street_trees()
+	_lay_street_furniture()
 	_lay_cars()
 	_plant_maize()
 	_shared_dice()
@@ -1096,7 +1097,7 @@ func _lay_fire_station() -> void:
 	_hedge(Vector2(-38.0, 70.6), Vector2(-26.0, 70.0), 0.8, 0.9, Color(0.22, 0.32, 0.18))
 	_hedge(Vector2(-19.0, 65.6), Vector2(-5.0, 65.2), 0.8, 0.9, Color(0.22, 0.32, 0.18))
 	for spot in [Vector2(-35.5, 59.0), Vector2(-29.0, 64.5), Vector2(-31.0, 56.8), Vector2(-17.0, 59.5), Vector2(-9.5, 61.0), Vector2(-12.5, 56.5)]:
-		_named_tree("Oak_B", Vector3(spot.x, 0, spot.y), random.randf_range(9.0, 12.0), Color(0.52, 0.58, 0.4), 0.3)
+		_lime(Vector3(spot.x, 0, spot.y), random.randf_range(9.0, 12.0))
 	# A big stone on the island (as in the photos), and the flag of the flea market.
 	_part("stonewall", Vector3(-33.0, 0.5, 68.6), Vector3(1.6, 1.0, 1.1), Color(0.6, 0.58, 0.55), Vector3(0, 20, 4))
 	_solid(Vector3(-33.0, 0.5, 68.6), Vector3(1.6, 1.0, 1.1))
@@ -1319,6 +1320,11 @@ func _named_tree(look: String, pos: Vector3, tall: float, tint: Color = TREE_TIN
 	_model(FOREST + look + ".gltf", pos, random.randf() * TAU, {"height": tall, "solid": false, "tint": tint, "far": 220.0, "shadows": true})
 	if trunk > 0.0:
 		_round_solid(pos, trunk, 3.0)
+
+## A lime tree: the oak model twice, turned against itself, for a fuller crown.
+func _lime(pos: Vector3, tall: float) -> void:
+	_named_tree("Oak_B", pos, tall, Color(0.56, 0.62, 0.4), 0.3)
+	_named_tree("Oak_B", pos + Vector3(0.3, 0, -0.2), tall * 0.9, Color(0.52, 0.6, 0.38), 0.0)
 
 ## Everything around 13a that the photos show (see the head of this section).
 func _lay_neighbours() -> void:
@@ -1554,12 +1560,65 @@ func _lay_number_13() -> void:
 	# Ivy round the foot of the spruce.
 	batch.cylinder(mats["lawn"], Vector3(20.8, 0.0, 1.4), 2.4, 2.2, 0.12, Color(0.2, 0.32, 0.16), 14)
 
+## (v0.96) What stands along the street in the photos: the traffic lights where the fire
+## station's drive comes out (masts with arms over the lanes, the crossing), the danger sign
+## "slippery when wet" by the drive of 13a, red-and-white posts and give-way signs on the
+## islands of the fire station's drive, manhole covers in the sidewalk.
+func _lay_street_furniture() -> void:
+	_chunk("Street")
+	var grey := Color(0.58, 0.6, 0.6)
+	# The crossing at the fire station's west drive (x about -37): lights on both sides.
+	var at := -37.5
+	for side in [[38.6, 1.0], [46.0, -1.0]]:
+		var reach: float = side[1]
+		var foot := Vector3(at + (2.0 if reach > 0.0 else -2.0), 0, float(side[0]))
+		batch.cylinder(mats["metal"], foot, 0.11, 0.09, 6.0, grey, 10)
+		_round_solid(foot, 0.14, 6.0)
+		_rod(foot + Vector3(0, 5.6, 0), foot + Vector3(0, 6.1, reach * 4.6), Vector2(0.1, 0.1), grey, "metal")
+		for head: Vector3 in [foot + Vector3(0, 5.3, reach * 4.4), foot + Vector3(0.0, 3.0, reach * 0.2)]:
+			_part("plain", head, Vector3(0.32, 0.95, 0.3), Color(0.08, 0.08, 0.09))
+			_glow_ball(head + Vector3(0.0, -0.3, -reach * 0.16), 0.09, Color("39ff7a"), 4.0)
+			_glow_ball(head + Vector3(0.0, 0.3, -reach * 0.16), 0.08, Color(0.25, 0.05, 0.05), 0.6)
+		_part("plate", foot + Vector3(0, 1.1, 0), Vector3(0.25, 0.35, 0.2), Color(0.85, 0.82, 0.2))
+	# The dashed crossing for cycles and walkers, the stop lines.
+	for k in range(7):
+		_part("plain", Vector3(at - 1.2, 0.058, 39.6 + k * 0.85), Vector3(0.5, 0.01, 0.5), Color(0.86, 0.86, 0.82))
+		_part("plain", Vector3(at + 1.2, 0.058, 39.6 + k * 0.85), Vector3(0.5, 0.01, 0.5), Color(0.86, 0.86, 0.82))
+	_part("plain", Vector3(at + 3.6, 0.058, 40.6), Vector3(0.35, 0.01, 2.8), Color(0.86, 0.86, 0.82))
+	_part("plain", Vector3(at - 3.6, 0.058, 44.2), Vector3(0.35, 0.01, 2.8), Color(0.86, 0.86, 0.82))
+	# The danger sign by the drive, with its plate below.
+	var sign_foot := Vector3(DRIVE_X - 5.0, 0, WALK_Z.y - 0.4)
+	batch.cylinder(mats["metal"], sign_foot, 0.04, 0.04, 2.9, grey, 8)
+	_round_solid(sign_foot, 0.06, 2.9)
+	var top := sign_foot + Vector3(0, 2.75, 0.05)
+	_quad_out(top + Vector3(-0.45, -0.38, 0), top + Vector3(0.45, -0.38, 0), top + Vector3(0.0, 0.4, 0), top + Vector3(0.0, 0.4, 0), Vector3(0, 0, 1), "plain", Color(0.75, 0.1, 0.08))
+	_quad_out(top + Vector3(-0.32, -0.29, 0.01), top + Vector3(0.32, -0.29, 0.01), top + Vector3(0.0, 0.26, 0.01), top + Vector3(0.0, 0.26, 0.01), Vector3(0, 0, 1), "plain", Color(0.96, 0.96, 0.95))
+	var mark := lettering("!", top + Vector3(0, -0.08, 0.03), 60, Color("111111"))
+	mark.outline_size = 0
+	_part("plain", sign_foot + Vector3(0, 2.05, 0.04), Vector3(0.55, 0.3, 0.02), Color(0.96, 0.96, 0.95))
+	var words := lettering("bei Nässe\nRutschgefahr", sign_foot + Vector3(0, 2.05, 0.06), 12, Color("111111"))
+	words.outline_size = 0
+	# Red-and-white posts and give-way signs on the noses of the fire station's islands.
+	for spot: Vector3 in [Vector3(-38.6, 0, 50.2), Vector3(-25.6, 0, 50.4), Vector3(-19.2, 0, 50.0)]:
+		batch.cylinder(mats["plain"], spot, 0.09, 0.09, 1.1, Color(0.95, 0.95, 0.95), 10)
+		for k in range(3):
+			batch.cylinder(mats["plain"], spot + Vector3(0, 0.12 + k * 0.32, 0), 0.095, 0.095, 0.14, Color(0.8, 0.1, 0.08), 10)
+		_round_solid(spot, 0.12, 1.1)
+		var post := spot + Vector3(0.4, 0, 0.0)
+		batch.cylinder(mats["metal"], post, 0.035, 0.035, 2.3, grey, 8)
+		var head := post + Vector3(0, 2.2, 0.05)
+		_quad_out(head + Vector3(-0.4, 0.3, 0), head + Vector3(0.4, 0.3, 0), head + Vector3(0, -0.4, 0), head + Vector3(0, -0.4, 0), Vector3(0, 0, 1), "plain", Color(0.8, 0.1, 0.08))
+		_quad_out(head + Vector3(-0.27, 0.21, 0.01), head + Vector3(0.27, 0.21, 0.01), head + Vector3(0, -0.26, 0.01), head + Vector3(0, -0.26, 0.01), Vector3(0, 0, 1), "plain", Color(0.96, 0.96, 0.95))
+	# Manhole covers in the sidewalk and in the drive's mouth.
+	for spot: Vector3 in [Vector3(DRIVE_X - 1.0, 0.06, 37.4), Vector3(DRIVE_X + 2.6, 0.065, 38.2), Vector3(-6.0, 0.058, 36.8), Vector3(30.0, 0.058, 37.0)]:
+		batch.cylinder(mats["metal"], spot, 0.32, 0.32, 0.015, Color(0.2, 0.2, 0.2), 14)
+
 ## (v0.96) The lime trees between the street and the maize on the south side (Henry's
 ## photos from the drive), and on the green before the fire station.
 func _lay_street_trees() -> void:
 	var x := 9.5
 	while x < 80.0:
-		_named_tree("Oak_B", Vector3(x + random.randf_range(-1.0, 1.0), 0, 50.2 + random.randf_range(-0.4, 0.4)), random.randf_range(9.5, 11.5), Color(0.58, 0.62, 0.4), 0.3)
+		_lime(Vector3(x + random.randf_range(-1.0, 1.0), 0, 50.2 + random.randf_range(-0.4, 0.4)), random.randf_range(9.5, 11.5))
 		x += random.randf_range(10.0, 13.0)
 	# Along the railway embankment by the bridge, both sides of the street.
 	for spot in [Vector2(-82.0, 30.0), Vector2(-86.0, 24.0), Vector2(-84.0, 58.0), Vector2(-88.0, 64.0), Vector2(-118.0, 28.0), Vector2(-121.0, 60.0)]:
@@ -2067,6 +2126,18 @@ func _dress_works() -> void:
 	# Ammunition and first aid for whoever holds the hall.
 	_station("ammo", "MUNITION", "60", Vector3(-29.4, 0, 2.4), 0.0, Color("84d4c2"))
 	_station("health", "ERSTE HILFE", "100", Vector3(-29.4, 0, 5.4), 0.0, Color("f5b68e"))
+	# (v0.96, Street View) The hall's gate: a blue-violet sectional door, half up, in a frame.
+	var face := WORKS.end.y + 0.27
+	_part("shutter", Vector3(-23.5, 3.75, face), Vector3(4.4, 0.9, 0.06), Color(0.4, 0.42, 0.68))
+	for x in [-25.75, -21.25]:
+		_part("metal", Vector3(x, 2.1, face), Vector3(0.12, 4.3, 0.08), Color(0.36, 0.38, 0.4))
+	_part("metal", Vector3(-23.5, 4.28, face), Vector3(4.6, 0.12, 0.08), Color(0.36, 0.38, 0.4))
+	# And the blue side door of 13a by the works, with its little roof and step.
+	var wall := HOUSE.end.y + FACE + 0.012
+	_part("plate", Vector3(-9.2, 1.05, wall), Vector3(0.95, 2.1, 0.03), Color(0.16, 0.3, 0.62))
+	_part("metal", Vector3(-8.9, 1.0, wall + 0.03), Vector3(0.05, 0.12, 0.04), Color(0.75, 0.75, 0.72))
+	_part("plate", Vector3(-9.2, 2.35, wall + 0.4), Vector3(1.4, 0.06, 0.8), Color(0.8, 0.8, 0.8), Vector3(8, 0, 0))
+	_part("granite", Vector3(-9.2, 0.08, wall + 0.4), Vector3(1.3, 0.16, 0.7), Color(0.6, 0.58, 0.56))
 
 # ---------------------------------------------------------------- after the build
 

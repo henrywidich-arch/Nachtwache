@@ -61,8 +61,9 @@ func _run() -> void:
 		camera.fov = 57.0
 		camera.cull_mask = 1
 		game.add_child(camera)
-		camera.global_position = Vector3(18.0, 6.5, 34.0)
-		camera.look_at(Vector3(-4.0, 2.5, 6.0))
+		# (v0.96) Over the drive at the painted gable, the garage and the spruce.
+		camera.global_position = Vector3(16.8, 6.0, 23.0)
+		camera.look_at(Vector3(8.0, 2.4, 0.5))
 		camera.current = true
 		for i in range(8):
 			await process_frame
