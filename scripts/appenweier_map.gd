@@ -591,6 +591,24 @@ func _lay_roads() -> void:
 						while at < long - 2.0:
 							_bike_sign(p.lerp(q, at / long) + side * s, (q - p).normalized() * s, top + 0.012)
 							at += 45.0
+	# (v0.96, the photos from the drive) The old asphalt of the Sander Straße: cracks sealed
+	# with black bitumen, a few patches of newer grey.
+	var cracks := RandomNumberGenerator.new()
+	cracks.seed = 4413
+	for k in range(34):
+		var at := Vector2(cracks.randf_range(-45.0, 90.0), cracks.randf_range(39.6, 45.6))
+		_town_chunk(at, "R")
+		var heading := cracks.randf() * TAU
+		for s in range(cracks.randi_range(3, 7)):
+			heading += cracks.randf_range(-0.7, 0.7)
+			var next := at + Vector2(cos(heading), sin(heading)) * cracks.randf_range(0.5, 1.3)
+			if next.y < 39.4 or next.y > 45.8:
+				break
+			_along("plain", at, next, 0.05, 0.051, 0.0575, Color(0.13, 0.13, 0.14))
+			at = next
+	for k in range(7):
+		var at := Vector2(cracks.randf_range(-40.0, 85.0), cracks.randf_range(40.5, 44.5))
+		_part("asphalt", Vector3(at.x, 0.052, at.y), Vector3(cracks.randf_range(1.2, 3.5), 0.006, cracks.randf_range(0.8, 1.8)), Color(0.24, 0.24, 0.25), Vector3(0, cracks.randf_range(-20, 20), 0))
 	var ring: Dictionary = town.get("roundabout", {})
 	if not ring.is_empty():
 		var centre := _v2(ring.centre)
