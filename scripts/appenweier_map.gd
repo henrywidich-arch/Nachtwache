@@ -658,9 +658,10 @@ func _lay_buildings() -> void:
 		var area := absf(_poly_area(poly))
 		if kind == "yes" and str(entry.name) == "" and (number == "13b" or (number == "" and area > 300.0)) and _centroid(poly).x < 0.0:
 			_town_chunk(_centroid(poly), "B")
-			_hall_shell(poly, 6.6 if area > 600.0 else 5.4)
+			_hall_shell(poly, 6.6 if area > 600.0 else (4.9 if number == "13b" else 5.4))
 			if number == "13b":
 				_house_number(poly, number)
+				_office_front(poly)
 			continue
 		var wall_color: Color = WALL_COLORS[index % WALL_COLORS.size()]
 		var roof_color: Color = ROOF_COLORS[index % ROOF_COLORS.size()]
@@ -765,6 +766,30 @@ func _hall_shell(poly: PackedVector2Array, tall: float) -> void:
 			x += 1.1
 		z += 3.2
 	_solid_footprint(poly, tall + 0.5)
+
+## (Street View) The works' office towards the street: two storeys of windows framed in
+## blue, two big banners of gates between them, a glass door.
+func _office_front(poly: PackedVector2Array) -> void:
+	var i := _street_side(poly)
+	var p := poly[i]
+	var q := poly[(i + 1) % poly.size()]
+	var out := _outward(poly, i)
+	var long := p.distance_to(q)
+	var step := (q - p) / long
+	var turn := Basis(Vector3.UP, atan2(-step.y, step.x))
+	var o3 := Vector3(out.x, 0, out.y)
+	for k in range(4):
+		var at := p + step * (long * (0.15 + k * 0.23)) + out * 0.06
+		for y: float in [1.5, 3.9]:
+			batch.box(mats["plain"], Vector3(at.x, y, at.y), Vector3(1.9, 1.5, 0.04), Color(0.2, 0.32, 0.6), turn)
+			batch.box(mats["plain"], Vector3(at.x, y, at.y) + o3 * 0.02, Vector3(1.7, 1.3, 0.03), Color(0.12, 0.15, 0.2), turn)
+	for k in range(2):
+		var at := p + step * (long * (0.26 + k * 0.46)) + out * 0.1
+		batch.box(mats["plain"], Vector3(at.x, 2.9, at.y), Vector3(1.6, 2.6, 0.03), Color(0.95, 0.93, 0.9), turn)
+		batch.box(mats["plain"], Vector3(at.x, 3.85, at.y) + o3 * 0.02, Vector3(1.4, 0.5, 0.02), Color(0.75, 0.15, 0.12), turn)
+		batch.box(mats["plain"], Vector3(at.x, 2.5, at.y) + o3 * 0.02, Vector3(1.3, 1.2, 0.02), Color(0.55, 0.5, 0.45), turn)
+	var door := p + step * (long * 0.5) + out * 0.06
+	_glow_box(Vector3(door.x, 1.1, door.y), Vector3(1.6, 2.2, 0.03), Color("cfe0ef"), 1.0, turn)
 
 ## The colour band of each shop (made-up names, see tools/make_appenweier.js).
 const SHOP_COLOURS := {"Drogerie Hellwig": Color(0.1, 0.45, 0.6), "Frischmarkt Krone": Color(0.95, 0.75, 0.1), "Gärtnerei Lindenhof": Color(0.2, 0.5, 0.25)}
@@ -1194,6 +1219,10 @@ func _lay_cars() -> void:
 	_car(Vector3(-5.6, 0, 12.7), 0.0, Color(0.68, 0.1, 0.08), 5.9, 2.6)
 	_car(Vector3(-16.0, 0, 17.5), PI / 2, Color(0.82, 0.82, 0.8), 4.6)
 	_car(Vector3(-23.5, 0, 18.5), PI / 2 - 0.08, Color(0.5, 0.06, 0.06), 4.4)
+	# (Street View) More cars of the works' staff and customers before its halls.
+	_car(Vector3(-26.0, 0, 23.5), PI / 2 + 0.04, Color(0.55, 0.57, 0.6), 4.5)
+	_car(Vector3(-13.6, 0, 22.0), PI / 2 - 0.05, Color(0.9, 0.9, 0.88), 4.6)
+	_car(Vector3(-11.2, 0, 22.3), PI / 2, Color(0.12, 0.13, 0.16), 4.4)
 	_car(Vector3(38.0, 0, 44.5), 0.35, Color(0.18, 0.28, 0.6))
 	# (v0.96) The small white car parked in Im See by the hedge (Street View), and the
 	# lamps along that street.
