@@ -1613,8 +1613,9 @@ func _lay_drive() -> void:
 	# Where it meets the street it widens like a funnel.
 	_flat(PackedVector2Array([Vector2(DRIVE_X - 1.9, 34.0), Vector2(DRIVE_X + 1.9, 34.0), Vector2(DRIVE_X + 3.4, 38.7), Vector2(DRIVE_X - 3.2, 38.7)]), 0.06, "asphalt", Color(0.4, 0.4, 0.4))
 	# The yard: hexagonal grey pavers before the gable and the garage.
-	_part("cobble", Vector3(15.6, 0.04, 3.2), Vector3(10.6, 0.05, 12.8), Color(0.56, 0.55, 0.53))
-	_part("cobble", Vector3(16.0, 0.042, -3.0), Vector3(10.0, 0.05, 1.6), Color(0.52, 0.51, 0.49))
+	# (Pavers before the garage and the door; gravel where the cars stand by the gable.)
+	_part("cobble", Vector3(15.6, 0.04, 0.2), Vector3(10.6, 0.05, 10.0), Color(0.5, 0.5, 0.49))
+	_part("gravel", Vector3(15.6, 0.038, 7.4), Vector3(10.6, 0.05, 4.4), Color(0.66, 0.64, 0.6))
 	# The lane between 13a and 13c (where the cars stand), and the lawn of 13c.
 	_part("gravel", Vector3(2.7, 0.03, 12.55), Vector3(25.4, 0.05, 4.1), Color(0.62, 0.6, 0.55))
 	_part("lawn", Vector3(2.5, 0.016, 23.9), Vector3(25.6, 0.03, 18.6), Color(0.38, 0.44, 0.27))
@@ -1644,7 +1645,7 @@ func _lay_bungalow() -> void:
 		_face(p + out * 0.03, q + out * 0.03, 0.0, 0.3, out, "beton", Color(0.55, 0.55, 0.53))
 		# Corner boards.
 		_rod(Vector3(p.x + out.x * 0.04, 0.0, p.y + out.y * 0.04), Vector3(p.x + out.x * 0.04, tall, p.y + out.y * 0.04), Vector2(0.14, 0.14), Color(0.96, 0.96, 0.95), "plain")
-	_gable_roof(poly, tall, white, Color(0.74, 0.36, 0.2))
+	_gable_roof(poly, tall, white, Color(0.78, 0.44, 0.26))
 	_solid_footprint(poly, tall + 1.8)
 	# The side to the drive (east): the blue door with the white star, its little roof, a
 	# window with its shutter half down, the window of the gable to the lane.
@@ -1936,9 +1937,9 @@ func _lay_street_furniture() -> void:
 	# (Set back behind a row of trees along the cycle path, as on Street View.)
 	for k in range(5):
 		_lime(Vector3(-56.0 - k * 8.5, 0, 58.2 + random.randf_range(-0.6, 0.6)), random.randf_range(8.5, 11.0))
-	var field := PackedVector2Array([Vector2(-79.5, 66.0), Vector2(-51.0, 65.0), Vector2(-49.0, 100.0), Vector2(-73.5, 100.0)])
-	_flat(field, 0.016, "ground", Color(0.46, 0.38, 0.27))
-	_maize(field)
+	# Behind them rough meadow with a few trees (Street View shows no field here).
+	for k in range(7):
+		_named_tree(["Oak_B", "Birch_A"][k % 2], Vector3(-58.0 - random.randf_range(0, 22), 0, 68.0 + random.randf_range(0, 30)), random.randf_range(8.0, 12.0), Color(0.48, 0.55, 0.4), 0.3)
 
 ## (v0.96, the aerial photo) Behind the works, towards the railway, the gate maker's yard:
 ## gravel, stacks of gate panels under tarpaulins, pallets, containers, and the yellow tower
@@ -2283,8 +2284,10 @@ func _dress_gable() -> void:
 	var south := HOUSE.end.y + FACE + 0.012
 	for z in [8.2, -0.5, -5.4]:
 		_window_surround(Vector3(wall, 0, z), east)
+	# (The long south wall has plain white frames: only the shutter boxes.)
 	for x in [4.6, 7.6, -1.6, 1.4, -7.0]:
-		_window_surround(Vector3(x, 0, south), Vector3(0, 0, 1))
+		_part("shutter", Vector3(x, 2.05, south + 0.035), Vector3(1.18, 0.2, 0.05), Color(0.75, 0.72, 0.66))
+		_part("plain", Vector3(x, 0.84, south + 0.04), Vector3(1.4, 0.06, 0.12), Color(0.9, 0.9, 0.88))
 
 ## A painted band round a window of 13a (1.2 m wide, from 0.95 to 2.15 m) and its shutter box.
 func _window_surround(at: Vector3, out: Vector3) -> void:
