@@ -525,8 +525,8 @@ func _lay_roads() -> void:
 			wide = minf(wide, 2.2)
 		var points: Array = road.points
 		# (v0.96) The Sander Straße goes on west, under the railway bridge.
-		if str(road.name) == "Sander Straße" and _v2(points[points.size() - 1]).is_equal_approx(Vector2(-58.1, 43.1)):
-			points = points + [[-100.0, 44.4], [-150.0, 45.6], [-230.0, 47.2]]
+		if str(road.name) == "Sander Straße" and _v2(points[points.size() - 1]).is_equal_approx(Vector2(-107.9, 47.6)):
+			points = points + [[-130.0, 49.0], [-160.0, 50.0], [-230.0, 51.5]]
 		# (v0.96) The service way from the works' yard ran on through 13c's garden to the drive:
 		# it ends before the works now and turns down to the street.
 		if kind == "service" and points.size() > 3 and _v2(points[0]).is_equal_approx(Vector2(-62.4, 26.3)):
@@ -1624,14 +1624,14 @@ func _lay_street_furniture() -> void:
 		batch.cylinder(mats["metal"], spot, 0.32, 0.32, 0.015, Color(0.2, 0.2, 0.2), 14)
 	# West of the fire station the path for cycles and walkers leaves the street and runs
 	# on its own under the railway bridge, a strip of grass and a hedge between (Street View).
-	var path := [Vector2(-46.0, 47.6), Vector2(-60.0, 49.6), Vector2(-100.0, 50.6), Vector2(-150.0, 51.0)]
+	var path := [Vector2(-46.0, 47.6), Vector2(-60.0, 51.0), Vector2(-100.0, 53.0), Vector2(-150.0, 55.2)]
 	for i in range(path.size() - 1):
 		var p: Vector2 = path[i]
 		var q: Vector2 = path[i + 1]
 		_along("asphalt", p, q, 2.6, 0.0, 0.05, Color(0.4, 0.4, 0.41))
 		if i > 0 and absf((p.x + q.x) * 0.5 - RAIL_CROSSING.x) > 30.0:
 			_hedge(p + Vector2(0, -1.8), q + Vector2(0, -1.8), 0.8, 1.1, Color(0.22, 0.33, 0.18))
-	for spot: Vector3 in [Vector3(-60.5, 0, 49.6), Vector3(-88.0, 0, 50.3)]:
+	for spot: Vector3 in [Vector3(-60.5, 0, 51.0), Vector3(-88.0, 0, 52.4)]:
 		batch.cylinder(mats["plain"], spot, 0.09, 0.09, 1.1, Color(0.95, 0.95, 0.95), 10)
 		for k in range(3):
 			batch.cylinder(mats["plain"], spot + Vector3(0, 0.12 + k * 0.32, 0), 0.095, 0.095, 0.14, Color(0.8, 0.1, 0.08), 10)
