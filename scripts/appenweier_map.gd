@@ -548,6 +548,12 @@ func _lay_roads() -> void:
 					var side := Vector2(-(q - p).y, (q - p).x).normalized() * (wide * 0.5 - 0.9)
 					for s in [-1.0, 1.0]:
 						_along("asphalt", p + side * s, q + side * s, 1.2, top - 0.02, top + 0.004, Color(0.55, 0.16, 0.13))
+						# (v0.96) The white bicycles painted on the lanes, every 45 m or so.
+						var long := p.distance_to(q)
+						var at := 12.0
+						while at < long - 2.0:
+							_bike_sign(p.lerp(q, at / long) + side * s, (q - p).normalized() * s, top + 0.012)
+							at += 45.0
 	var ring: Dictionary = town.get("roundabout", {})
 	if not ring.is_empty():
 		var centre := _v2(ring.centre)
@@ -562,6 +568,22 @@ func _lay_roads() -> void:
 			var turn := TAU * k / 3.0 + 0.4
 			_tree(Vector3(centre.x + cos(turn) * 7.0, 0.26, centre.y + sin(turn) * 7.0), random.randf_range(7.0, 9.0))
 		_round_solid(Vector3(centre.x, 0, centre.y), radius - 3.4, 0.6)
+
+## A bicycle painted on a cycle lane: two wheels and the frame, `way` along the lane.
+func _bike_sign(at: Vector2, way: Vector2, top: float) -> void:
+	var white := Color(0.88, 0.88, 0.85)
+	var red := Color(0.55, 0.16, 0.13)
+	for k in [-1.0, 1.0]:
+		var wheel: Vector2 = at + way * float(k) * 0.42
+		batch.cylinder(mats["plain"], Vector3(wheel.x, top - 0.004, wheel.y), 0.24, 0.24, 0.004, white, 16)
+		batch.cylinder(mats["plain"], Vector3(wheel.x, top - 0.002, wheel.y), 0.19, 0.19, 0.004, red, 16)
+	for bar in [[Vector2(-0.42, 0.0), Vector2(0.0, 0.18)], [Vector2(0.0, 0.18), Vector2(0.42, 0.0)], [Vector2(-0.1, 0.24), Vector2(0.18, 0.24)], [Vector2(0.0, 0.18), Vector2(-0.12, 0.3)]]:
+		var a: Vector2 = bar[0]
+		var b: Vector2 = bar[1]
+		var side := Vector2(-way.y, way.x)
+		var pa := at + way * a.x + side * a.y
+		var pb := at + way * b.x + side * b.y
+		_along("plain", pa, pb, 0.05, top - 0.002, top + 0.003, white)
 
 func _dashes(p: Vector2, q: Vector2, top: float) -> void:
 	var span := q - p
@@ -848,8 +870,9 @@ func _street_lamp(pos: Vector3) -> void:
 	batch.cylinder(mats["metal"], pos, 0.1, 0.07, 6.2, Color("4a4f52"), 8)
 	_part("metal", pos + Vector3(0.6, 6.15, 0), Vector3(1.3, 0.1, 0.18), Color("4a4f52"))
 	_part("metal", pos + Vector3(1.2, 6.05, 0), Vector3(0.55, 0.12, 0.26), Color("2c3033"))
-	_glow_box(pos + Vector3(1.2, 5.98, 0), Vector3(0.45, 0.03, 0.2), Color("ffc27a"), 5.0)
-	var lamp := _spot(pos + Vector3(1.2, 5.9, 0), Vector3.DOWN, Color("ffb866"), 9.0, 15.0, 70.0, 0.02, 1.4, 110.0)
+	# (v0.96) The lamps along the Sander Straße are LED panels: a cooler, whiter light.
+	_glow_box(pos + Vector3(1.2, 5.98, 0), Vector3(0.45, 0.03, 0.2), Color("fff1dc"), 5.0)
+	var lamp := _spot(pos + Vector3(1.2, 5.9, 0), Vector3.DOWN, Color("ffe4c4"), 9.0, 15.0, 70.0, 0.02, 1.4, 110.0)
 	lamp.spot_attenuation = 0.8
 	_round_solid(pos, 0.14, 6.2)
 
@@ -1406,7 +1429,7 @@ func _lay_bungalow() -> void:
 	var step := (q - p).normalized()
 	var yaw := atan2(-step.y, step.x)
 	var door := p.lerp(q, 0.36) + out * 0.04
-	batch.box(mats["plate"], Vector3(door.x, 1.05, door.y), Vector3(1.0, 2.1, 0.05), Color(0.12, 0.24, 0.55), Basis(Vector3.UP, yaw))
+	batch.box(mats["plaster"], Vector3(door.x, 1.05, door.y), Vector3(1.0, 2.1, 0.05), Color(0.2, 0.36, 0.72), Basis(Vector3.UP, yaw))
 	var star := lettering("✶", Vector3(door.x + out.x * 0.03, 1.35, door.y + out.y * 0.03), 120, Color("f0f0f0"))
 	star.rotation.y = atan2(out.x, out.y)
 	_part("plate", Vector3(door.x + out.x * 0.35, 2.35, door.y + out.y * 0.35), Vector3(1.5, 0.06, 0.8), Color(0.85, 0.85, 0.84), Vector3(0, rad_to_deg(yaw), -8))
@@ -1437,6 +1460,17 @@ func _lay_bungalow() -> void:
 		_bush(spot, random.randf_range(1.6, 2.4), Color(0.3, 0.4, 0.22))
 	# Garden edging of the bed before the door, round the young tree.
 	batch.cylinder(mats["ground"], Vector3(7.4, 0.0, 18.2), 1.4, 1.4, 0.05, Color(0.3, 0.24, 0.18), 16)
+	# The narrow path of slabs from the drive to the door, and the bed along the house
+	# with its edging stones (photo from the drive).
+	var from := Vector2(4.9, 21.5)
+	var to := Vector2(DRIVE_X - 1.9, 19.0)
+	var steps := int(from.distance_to(to) / 0.75)
+	for k in range(steps + 1):
+		var at := from.lerp(to, float(k) / steps) + Vector2(0, sin(k * 0.5) * 0.4)
+		batch.box(mats["beton"], Vector3(at.x, 0.03, at.y), Vector3(0.62, 0.05, 0.5), Color(0.66, 0.65, 0.62), Basis(Vector3.UP, random.randf_range(-0.12, 0.12)))
+	_part("ground", Vector3(5.1, 0.02, 17.6), Vector3(0.9, 0.04, 5.6), Color(0.28, 0.22, 0.16))
+	for k in range(14):
+		batch.ellipsoid(mats["stonewall"], Vector3(5.6, 0.06, 15.0 + k * 0.4), Vector3(0.14, 0.08, 0.12), _vary(Color(0.66, 0.64, 0.6), 0.05), Basis.IDENTITY, 6, 4)
 
 ## The street fence of 13c and the Bergheimers: anthracite double-bar mats with green
 ## screening strips, the white board with the names at the drive.
@@ -1633,6 +1667,19 @@ func _lay_street_furniture() -> void:
 		var head := post + Vector3(0, 2.2, 0.05)
 		_quad_out(head + Vector3(-0.4, 0.3, 0), head + Vector3(0.4, 0.3, 0), head + Vector3(0, -0.4, 0), head + Vector3(0, -0.4, 0), Vector3(0, 0, 1), "plain", Color(0.8, 0.1, 0.08))
 		_quad_out(head + Vector3(-0.27, 0.21, 0.01), head + Vector3(0.27, 0.21, 0.01), head + Vector3(0, -0.26, 0.01), head + Vector3(0, -0.26, 0.01), Vector3(0, 0, 1), "plain", Color(0.96, 0.96, 0.95))
+	# No stopping at the fire station's drive, with the plate "Feuerwehrzufahrt".
+	for spot: Vector3 in [Vector3(-23.6, 0, 52.2), Vector3(-40.4, 0, 52.4)]:
+		batch.cylinder(mats["metal"], spot, 0.035, 0.035, 2.6, grey, 8)
+		_round_solid(spot, 0.06, 2.6)
+		var disc := Basis(Vector3.RIGHT, PI / 2)
+		batch.cylinder(mats["plain"], spot + Vector3(0, 2.35, -0.03), 0.32, 0.32, 0.02, Color(0.8, 0.1, 0.08), 18, disc)
+		batch.cylinder(mats["plain"], spot + Vector3(0, 2.35, -0.045), 0.25, 0.25, 0.02, Color(0.12, 0.3, 0.65), 18, disc)
+		for turn in [PI / 4, -PI / 4]:
+			batch.box(mats["plain"], spot + Vector3(0, 2.35, -0.06), Vector3(0.5, 0.06, 0.01), Color(0.8, 0.1, 0.08), Basis(Vector3(0, 0, 1), turn))
+		_part("plain", spot + Vector3(0, 1.9, -0.04), Vector3(0.5, 0.22, 0.02), Color(0.96, 0.96, 0.95))
+		var plate := lettering("Feuerwehr-\nzufahrt", spot + Vector3(0, 1.9, -0.06), 10, Color("111111"))
+		plate.rotation.y = PI
+		plate.outline_size = 0
 	# Manhole covers in the sidewalk and in the drive's mouth.
 	for spot: Vector3 in [Vector3(DRIVE_X - 1.0, 0.06, 37.4), Vector3(DRIVE_X + 2.6, 0.065, 38.2), Vector3(-6.0, 0.058, 36.8), Vector3(30.0, 0.058, 37.0)]:
 		batch.cylinder(mats["metal"], spot, 0.32, 0.32, 0.015, Color(0.2, 0.2, 0.2), 14)
