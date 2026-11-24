@@ -1713,7 +1713,11 @@ func _house_window(at: Vector3, out: Vector3, wide: float, high: float) -> void:
 	var yaw := atan2(out.x, out.z)
 	var turn := Basis(Vector3.UP, yaw)
 	batch.box(mats["plain"], at + out * 0.02, Vector3(wide + 0.16, high + 0.16, 0.04), Color(0.93, 0.93, 0.92), turn)
-	batch.box(mats["plain"], at + out * 0.04, Vector3(wide, high, 0.03), Color(0.07, 0.08, 0.1), turn)
+	# (Now and then a room behind it with the light still on.)
+	if random.randf() < 0.25:
+		_glow_box(at + out * 0.04, Vector3(wide, high, 0.03), Color("ffcf8f"), 2.0, turn)
+	else:
+		batch.box(mats["plain"], at + out * 0.04, Vector3(wide, high, 0.03), Color(0.07, 0.08, 0.1), turn)
 	var down := random.randf_range(0.15, 0.6)
 	batch.box(mats["shutter"], at + out * 0.06 + Vector3(0, high * 0.5 - high * down * 0.5, 0), Vector3(wide, high * down, 0.03), Color(0.62, 0.6, 0.56), turn)
 	batch.box(mats["plain"], at + out * 0.08 + Vector3(0, -high * 0.5 - 0.06, 0), Vector3(wide + 0.2, 0.05, 0.14), Color(0.85, 0.85, 0.84), turn)
