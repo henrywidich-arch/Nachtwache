@@ -309,6 +309,7 @@ func _lay_town() -> void:
 	_lay_neighbours()
 	_lay_street_trees()
 	_lay_street_furniture()
+	_lay_works_yard()
 	_lay_cars()
 	_plant_maize()
 	_shared_dice()
@@ -1650,6 +1651,50 @@ func _lay_street_furniture() -> void:
 	var field := PackedVector2Array([Vector2(-79.5, 57.0), Vector2(-51.0, 56.0), Vector2(-49.0, 100.0), Vector2(-73.5, 100.0)])
 	_flat(field, 0.016, "ground", Color(0.46, 0.38, 0.27))
 	_maize(field)
+
+## (v0.96, the aerial photo) Behind the works, towards the railway, the gate maker's yard:
+## gravel, stacks of gate panels under tarpaulins, pallets, containers, and the yellow tower
+## crane that is seen from the whole street.
+func _lay_works_yard() -> void:
+	_chunk("WorksYard")
+	_flat(PackedVector2Array([Vector2(-88.0, -17.0), Vector2(-31.0, -17.0), Vector2(-31.0, -24.0), Vector2(-88.0, -24.5)]), 0.03, "gravel", Color(0.6, 0.58, 0.53))
+	_flat(PackedVector2Array([Vector2(-88.0, -27.5), Vector2(-40.0, -27.0), Vector2(-40.0, -44.0), Vector2(-86.0, -44.0)]), 0.03, "gravel", Color(0.58, 0.56, 0.51))
+	for k in range(7):
+		var at := Vector3(-80.0 + k * 5.5, 0, -31.0 + (k % 2) * 6.0)
+		var high := random.randf_range(0.8, 1.6)
+		_prop("shutter", at + Vector3(0, high * 0.5, 0), Vector3(4.2, high, 1.3), [Color(0.85, 0.85, 0.83), Color(0.35, 0.37, 0.4), Color(0.55, 0.36, 0.22)][k % 3])
+		_part("cloth", at + Vector3(0, high + 0.05, 0), Vector3(4.3, 0.1, 1.4), Color(0.2, 0.32, 0.5))
+	for k in range(5):
+		_prop("panelwood", Vector3(-58.0 + k * 1.4, 0.4, -40.0), Vector3(1.2, 0.8, 1.0), Color(0.6, 0.48, 0.32))
+	_prop("plate", Vector3(-46.0, 1.3, -38.0), Vector3(6.0, 2.6, 2.4), Color(0.2, 0.36, 0.55))
+	_prop("plate", Vector3(-46.0, 1.3, -34.6), Vector3(6.0, 2.6, 2.4), Color(0.62, 0.22, 0.16))
+	# The tower crane: a lattice mast, the cab, the jib over the yard, its counterweight.
+	var foot := Vector3(-78.0, 0, -38.0)
+	var yellow := Color(0.92, 0.72, 0.12)
+	var high := 24.0
+	_prop("beton", foot + Vector3(0, 0.5, 0), Vector3(4.0, 1.0, 4.0), Color(0.6, 0.6, 0.58))
+	var corners := [Vector3(-0.8, 0, -0.8), Vector3(0.8, 0, -0.8), Vector3(0.8, 0, 0.8), Vector3(-0.8, 0, 0.8)]
+	for c: Vector3 in corners:
+		_part("metal", foot + c + Vector3(0, high * 0.5, 0), Vector3(0.12, high, 0.12), yellow)
+	var y := 1.0
+	while y < high:
+		for i in range(4):
+			var a: Vector3 = corners[i]
+			var b: Vector3 = corners[(i + 1) % 4]
+			_rod(foot + a + Vector3(0, y, 0), foot + b + Vector3(0, y + 2.0, 0), Vector2(0.06, 0.06), yellow, "metal")
+		y += 2.0
+	_solid(foot + Vector3(0, high * 0.5, 0), Vector3(1.8, high, 1.8))
+	_part("plate", foot + Vector3(1.4, high + 0.9, 0), Vector3(1.8, 1.8, 1.6), Color(0.85, 0.85, 0.82))
+	var jib := Vector3(0.8, 0, 0.6).normalized()
+	_rod(foot + Vector3(0, high + 2.2, 0) - jib * 8.0, foot + Vector3(0, high + 2.2, 0) + jib * 28.0, Vector2(1.0, 1.0), yellow, "metal")
+	_part("beton", foot + Vector3(0, high + 1.3, 0) - jib * 7.0, Vector3(2.0, 1.6, 2.0), Color(0.55, 0.55, 0.55))
+	_part("metal", foot + Vector3(0, high + 4.2, 0), Vector3(0.5, 4.0, 0.5), yellow)
+	for end in [jib * 20.0, -jib * 7.0]:
+		_rod(foot + Vector3(0, high + 6.0, 0), foot + Vector3(0, high + 2.7, 0) + end, Vector2(0.05, 0.05), Color(0.3, 0.3, 0.3), "metal")
+	var hook := foot + jib * 18.0
+	_rod(hook + Vector3(0, high + 1.7, 0), hook + Vector3(0, 9.0, 0), Vector2(0.03, 0.03), Color(0.25, 0.25, 0.25), "metal")
+	_part("metal", hook + Vector3(0, 8.8, 0), Vector3(0.5, 0.5, 0.3), Color(0.9, 0.6, 0.1))
+	_glow_ball(foot + Vector3(0, high + 6.3, 0), 0.14, Color("ff3020"), 5.0)
 
 ## (v0.96) The lime trees between the street and the maize on the south side (Henry's
 ## photos from the drive), and on the green before the fire station.
