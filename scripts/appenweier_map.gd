@@ -1120,6 +1120,12 @@ func _lay_cars() -> void:
 	_car(Vector3(-16.0, 0, 17.5), PI / 2, Color(0.82, 0.82, 0.8), 4.6)
 	_car(Vector3(-23.5, 0, 18.5), PI / 2 - 0.08, Color(0.5, 0.06, 0.06), 4.4)
 	_car(Vector3(38.0, 0, 44.5), 0.35, Color(0.18, 0.28, 0.6))
+	# (v0.96) The small white car parked in Im See by the hedge (Street View), and the
+	# lamps along that street.
+	_car(Vector3(56.3, 0, -1.1), 0.81, Color(0.92, 0.92, 0.9), 3.6)
+	for spot in [Vector3(52.4, 0, 11.3), Vector3(67.2, 0, -4.2)]:
+		_town_chunk(Vector2(spot.x, spot.z), "L")
+		_street_lamp(spot)
 	_car(Vector3(118.0, 0, 41.0), PI + 0.2, Color(0.7, 0.7, 0.68))
 	var placed := 0
 	for entry in town.get("areas", []):
