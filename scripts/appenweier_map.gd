@@ -1303,6 +1303,16 @@ func _bush(pos: Vector3, size: float, color: Color, high: float = -1.0, solid: b
 	if solid:
 		_round_solid(pos, size * 0.4, tall)
 
+## An arborvitae: a slim dark column of foliage, pointed at the top.
+func _thuja(pos: Vector3, tall: float) -> void:
+	var color := Color(0.14, 0.24, 0.12)
+	var count := 11
+	for k in range(count):
+		var t := (k + 0.5) / count
+		var wide := lerpf(0.8, 0.15, t * t) * (1.0 + random.randf_range(-0.06, 0.06))
+		batch.ellipsoid(mats["lawn"], pos + Vector3(random.randf_range(-0.05, 0.05), tall * t, random.randf_range(-0.05, 0.05)), Vector3(wide, tall / count * 1.6, wide), _vary(color.lightened(t * 0.08), 0.02), Basis(Vector3.UP, random.randf() * TAU), 9, 5)
+	_round_solid(pos, 0.5, tall)
+
 ## A clipped hedge from `p` to `q`: green, a little uneven along its top.
 func _hedge(p: Vector2, q: Vector2, wide: float, high: float, color: Color) -> void:
 	var long := p.distance_to(q)
@@ -1353,7 +1363,7 @@ func _lay_drive() -> void:
 	for side in [-0.75, 0.75]:
 		_part("gravel", Vector3(DRIVE_X + side, 0.062, 21.75), Vector3(0.45, 0.01, 24.5), Color(0.62, 0.6, 0.56))
 	# Where it meets the street it widens like a funnel.
-	_flat(PackedVector2Array([Vector2(DRIVE_X - 1.9, 34.0), Vector2(DRIVE_X + 1.9, 34.0), Vector2(DRIVE_X + 3.4, 38.7), Vector2(DRIVE_X - 3.2, 38.7)]), 0.06, "gravel", Color(0.72, 0.7, 0.66))
+	_flat(PackedVector2Array([Vector2(DRIVE_X - 1.9, 34.0), Vector2(DRIVE_X + 1.9, 34.0), Vector2(DRIVE_X + 3.4, 38.7), Vector2(DRIVE_X - 3.2, 38.7)]), 0.06, "asphalt", Color(0.4, 0.4, 0.4))
 	# The yard: hexagonal grey pavers before the gable and the garage.
 	_part("cobble", Vector3(15.6, 0.04, 3.2), Vector3(10.6, 0.05, 12.8), Color(0.56, 0.55, 0.53))
 	_part("cobble", Vector3(16.0, 0.042, -3.0), Vector3(10.0, 0.05, 1.6), Color(0.52, 0.51, 0.49))
@@ -1441,13 +1451,16 @@ func _street_fence(p: Vector2, q: Vector2, high: float, screened: bool) -> void:
 		var y := 0.1 + row * (high - 0.15) / 4.0
 		_along("metal", p, q, 0.05, y, y + 0.05, post)
 	if screened:
+		# The green strips are woven through the mesh; a band of bare mesh above them.
 		for band in range(4):
-			var y0 := 0.15 + band * (high - 0.3) / 4.0
-			_along("plaster", p, q, 0.025, y0, y0 + (high - 0.3) / 4.0 - 0.06, Color(0.2, 0.45, 0.38) if band % 2 == 0 else Color(0.17, 0.41, 0.34))
-	else:
-		for k in range(int(long / 0.2)):
-			var at := p.lerp(q, (k + 0.5) / int(long / 0.2))
-			_part("metal", Vector3(at.x, high * 0.5, at.y), Vector3(0.02, high - 0.1, 0.02), post)
+			var y0 := 0.12 + band * (high - 0.5) / 4.0
+			_along("plaster", p, q, 0.025, y0, y0 + (high - 0.5) / 4.0 - 0.05, Color(0.2, 0.45, 0.38) if band % 2 == 0 else Color(0.17, 0.41, 0.34))
+	# The upright wires of the double-bar mats, every 20 cm.
+	var wires := int(long / 0.2)
+	var offset := Vector2(-(q - p).y, (q - p).x).normalized() * 0.03
+	for k in range(wires):
+		var at := p.lerp(q, (k + 0.5) / wires) + offset
+		_part("metal", Vector3(at.x, high * 0.5, at.y), Vector3(0.018, high - 0.1, 0.018), post)
 	_solid(Vector3((p.x + q.x) * 0.5, high * 0.5, (p.y + q.y) * 0.5), Vector3(long, high, 0.08), true, atan2(-(q - p).y, (q - p).x))
 
 ## The double garage across the end of the yard: white, a flat roof with a red edge and
@@ -1789,6 +1802,9 @@ func _lay_neighbours_garden() -> void:
 			_bush(Vector3(DRIVE_X + 3.0 + random.randf_range(-0.4, 0.6), 0, z), random.randf_range(2.4, 3.4), Color(0.27, 0.38, 0.2), random.randf_range(2.6, 3.6))
 		z += random.randf_range(3.0, 4.2)
 	_bush(Vector3(21.6, 0, 33.6), 3.2, Color(0.16, 0.3, 0.14), 2.8)
+	# Dark arborvitae beside the drive near the street (the photo from the gate).
+	for spot in [Vector3(19.9, 0, 31.6), Vector3(20.4, 0, 28.9), Vector3(20.1, 0, 25.8)]:
+		_thuja(spot, random.randf_range(4.2, 5.6))
 	_bush(Vector3(24.5, 0, 31.2), 2.6, Color(0.2, 0.32, 0.16), 2.4)
 	for spot in [Vector3(33.0, 0, 7.2), Vector3(38.5, 0, 9.0), Vector3(36.0, 0, 14.5)]:
 		_bush(spot, random.randf_range(2.4, 3.2), Color(0.28, 0.38, 0.22), random.randf_range(2.6, 3.4))
@@ -1958,6 +1974,24 @@ func _dress_gable() -> void:
 	for z in [half + 0.08, -half - 0.08]:
 		batch.cylinder(mats["metal"], Vector3(wall + 0.1, 0.0, z), 0.05, 0.05, EAVES - 0.1, Color(0.78, 0.79, 0.8), 8)
 	batch.cylinder(mats["metal"], Vector3(-2.0, 0.0, half + 0.1), 0.05, 0.05, EAVES - 0.1, Color(0.78, 0.79, 0.8), 8)
+	# The painted surrounds of the windows (a salmon-brown band, as in the photos) and the
+	# shutter boxes over them, on the gable and the south wall.
+	var south := HOUSE.end.y + FACE + 0.012
+	for z in [8.2, -0.5, -5.4]:
+		_window_surround(Vector3(wall, 0, z), east)
+	for x in [4.6, 7.6, -1.6, 1.4, -7.0]:
+		_window_surround(Vector3(x, 0, south), Vector3(0, 0, 1))
+
+## A painted band round a window of 13a (1.2 m wide, from 0.95 to 2.15 m) and its shutter box.
+func _window_surround(at: Vector3, out: Vector3) -> void:
+	var turn := Basis(Vector3.UP, atan2(out.x, out.z))
+	var band := Color(0.74, 0.5, 0.42)
+	var side := Vector3.UP.cross(out).normalized()
+	for s in [-1.0, 1.0]:
+		batch.box(mats["plaster"], at + side * s * 0.68 + Vector3(0, 1.55, 0) + out * 0.015, Vector3(0.14, 1.5, 0.03), band, turn)
+	batch.box(mats["plaster"], at + Vector3(0, 2.29, 0) + out * 0.015, Vector3(1.5, 0.14, 0.03), band, turn)
+	batch.box(mats["plaster"], at + Vector3(0, 0.84, 0) + out * 0.04, Vector3(1.5, 0.08, 0.12), Color(0.82, 0.8, 0.76), turn)
+	batch.box(mats["shutter"], at + Vector3(0, 2.05, 0) + out * 0.035, Vector3(1.18, 0.2, 0.05), Color(0.75, 0.72, 0.66), turn)
 
 func _with(base: Dictionary, extra: Dictionary) -> Dictionary:
 	var out := base.duplicate(true)
