@@ -503,10 +503,16 @@ func _plant_maize() -> void:
 			var node := MultiMeshInstance3D.new()
 			node.name = "Maize_%d_%d_%d" % [tile.x, tile.y, kind]
 			node.multimesh = many
-			node.visibility_range_end = 150.0
-			node.visibility_range_end_margin = 10.0
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			node.visibility_range_end = 220.0
+			node.visibility_range_end_margin = 20.0
+			# (Their shadows only up close: a copy of the nearer tiles casts them, see below.)
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
+			var shade := MultiMeshInstance3D.new()
+			shade.multimesh = many
+			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			shade.visibility_range_end = 70.0
+			add_child(shade)
 
 func _scrub(poly: PackedVector2Array) -> void:
 	var box := Rect2(poly[0], Vector2.ZERO)
