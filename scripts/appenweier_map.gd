@@ -913,7 +913,7 @@ func _lay_rails() -> void:
 				_quad_out(at - s3 * base, at + s3 * base, at + top + s3 * RAIL_CREST, at + top - s3 * RAIL_CREST, face, "beton", Color(0.66, 0.65, 0.62))
 				# Wing walls along the street on either side.
 				for s in [-1.0, 1.0]:
-					_rod(at + s3 * s * (RAIL_CREST + 0.2) + Vector3(0, 0, 0), at + s3 * s * (base + 2.0), Vector2(0.5, 1.6), Color(0.62, 0.61, 0.58), "beton")
+					_rod(at + s3 * s * (RAIL_CREST + 0.2) + Vector3(0, 0.55, 0), at + s3 * s * (base + 1.0) + Vector3(0, 0.55, 0), Vector2(0.4, 1.1), Color(0.62, 0.61, 0.58), "beton")
 			# A body nobody climbs.
 			var mid := (a3 + b3) * 0.5
 			_solid(mid + Vector3(0, RAIL_TOP * 0.5, 0), Vector3((base + RAIL_CREST) * 1.0, RAIL_TOP, a.distance_to(b) + 0.2), true, atan2(-way.y, way.x) + PI / 2)
@@ -1549,7 +1549,17 @@ func _lay_number_13() -> void:
 	_part("beton", Vector3(annex.get_center().x, 2.85, annex.get_center().y), Vector3(annex.size.x + 0.3, 0.12, annex.size.y + 0.3), Color(0.42, 0.42, 0.42))
 	_solid(Vector3(annex.get_center().x, 1.45, annex.get_center().y), Vector3(annex.size.x, 2.9, annex.size.y))
 	for x in [29.5, 32.3]:
-		_part("plain", Vector3(x, 1.5, annex.end.y + 0.03), Vector3(1.2, 1.2, 0.05), Color(0.07, 0.08, 0.1))
+		_house_window(Vector3(x, 1.5, annex.end.y), Vector3(0, 0, 1), 1.2, 1.2)
+	# Windows all round the house and the wing: white frames, the shutters part way down.
+	for x in [23.6, 27.0, 30.4]:
+		for y in [1.4, 3.6]:
+			_house_window(Vector3(x, y, main.position.y), Vector3(0, 0, -1), 1.1, 1.2)
+	for x in [24.0, 32.0]:
+		_house_window(Vector3(x, 3.6, main.end.y), Vector3(0, 0, 1), 1.1, 1.2)
+	for z in [-10.5, -7.0, -3.5]:
+		_house_window(Vector3(wing.end.x, 1.5, z), Vector3(1, 0, 0), 1.1, 1.2)
+	for z in [-2.0, 1.8]:
+		_house_window(Vector3(wing.end.x, 1.5, z), Vector3(1, 0, 0), 1.1, 1.2)
 	# Its trees: the blue spruce at the corner of the yard (Henry's marker), a pine, a
 	# thuja, the big laurel and rhododendron along the path.
 	_named_tree("Fir_2", Vector3(21.4, 0, 0.9), 15.0, Color(0.34, 0.44, 0.46), 0.45)
@@ -1612,6 +1622,34 @@ func _lay_street_furniture() -> void:
 	# Manhole covers in the sidewalk and in the drive's mouth.
 	for spot: Vector3 in [Vector3(DRIVE_X - 1.0, 0.06, 37.4), Vector3(DRIVE_X + 2.6, 0.065, 38.2), Vector3(-6.0, 0.058, 36.8), Vector3(30.0, 0.058, 37.0)]:
 		batch.cylinder(mats["metal"], spot, 0.32, 0.32, 0.015, Color(0.2, 0.2, 0.2), 14)
+	# West of the fire station the path for cycles and walkers leaves the street and runs
+	# on its own under the railway bridge, a strip of grass and a hedge between (Street View).
+	var path := [Vector2(-46.0, 47.6), Vector2(-60.0, 49.6), Vector2(-100.0, 50.6), Vector2(-150.0, 51.0)]
+	for i in range(path.size() - 1):
+		var p: Vector2 = path[i]
+		var q: Vector2 = path[i + 1]
+		_along("asphalt", p, q, 2.6, 0.0, 0.05, Color(0.4, 0.4, 0.41))
+		if i > 0 and absf((p.x + q.x) * 0.5 - RAIL_CROSSING.x) > 30.0:
+			_hedge(p + Vector2(0, -1.8), q + Vector2(0, -1.8), 0.8, 1.1, Color(0.22, 0.33, 0.18))
+	for spot: Vector3 in [Vector3(-60.5, 0, 49.6), Vector3(-88.0, 0, 50.3)]:
+		batch.cylinder(mats["plain"], spot, 0.09, 0.09, 1.1, Color(0.95, 0.95, 0.95), 10)
+		for k in range(3):
+			batch.cylinder(mats["plain"], spot + Vector3(0, 0.12 + k * 0.32, 0), 0.095, 0.095, 0.14, Color(0.8, 0.1, 0.08), 10)
+		_round_solid(spot, 0.12, 1.1)
+	# The banner of the flea market on the fire station's lawn.
+	var banner := Vector3(-9.0, 0, 63.0)
+	for x in [-1.6, 1.6]:
+		_part("metal", banner + Vector3(x, 0.9, 0), Vector3(0.06, 1.8, 0.06), Color(0.7, 0.7, 0.7))
+	_part("plain", banner + Vector3(0, 1.15, 0), Vector3(3.2, 1.3, 0.03), Color(0.95, 0.93, 0.86))
+	_part("plain", banner + Vector3(-0.8, 1.15, -0.02), Vector3(1.4, 1.1, 0.01), Color(0.72, 0.45, 0.25))
+	var fair := lettering("FLOHMARKT\nSa · 8–14 Uhr", banner + Vector3(0.65, 1.2, -0.04), 30, Color("8a1a12"))
+	fair.rotation.y = PI
+	fair.outline_size = 0
+	_solid(banner + Vector3(0, 1.0, 0), Vector3(3.3, 2.0, 0.1))
+	# Maize west of the fire station too, between the drive and the railway.
+	var field := PackedVector2Array([Vector2(-79.5, 57.0), Vector2(-51.0, 56.0), Vector2(-49.0, 100.0), Vector2(-73.5, 100.0)])
+	_flat(field, 0.016, "ground", Color(0.46, 0.38, 0.27))
+	_maize(field)
 
 ## (v0.96) The lime trees between the street and the maize on the south side (Henry's
 ## photos from the drive), and on the green before the fire station.
@@ -1623,6 +1661,17 @@ func _lay_street_trees() -> void:
 	# Along the railway embankment by the bridge, both sides of the street.
 	for spot in [Vector2(-82.0, 30.0), Vector2(-86.0, 24.0), Vector2(-84.0, 58.0), Vector2(-88.0, 64.0), Vector2(-118.0, 28.0), Vector2(-121.0, 60.0)]:
 		_named_tree(["Oak_B", "Birch_A"][random.randi() % 2], Vector3(spot.x, 0, spot.y), random.randf_range(9.0, 13.0), Color(0.48, 0.55, 0.4), 0.3)
+
+## A window in a wall that looks along `out`: dark glass, a white frame and sill, the grey
+## roller shutter part way down.
+func _house_window(at: Vector3, out: Vector3, wide: float, high: float) -> void:
+	var yaw := atan2(out.x, out.z)
+	var turn := Basis(Vector3.UP, yaw)
+	batch.box(mats["plain"], at + out * 0.02, Vector3(wide + 0.16, high + 0.16, 0.04), Color(0.93, 0.93, 0.92), turn)
+	batch.box(mats["plain"], at + out * 0.04, Vector3(wide, high, 0.03), Color(0.07, 0.08, 0.1), turn)
+	var down := random.randf_range(0.15, 0.6)
+	batch.box(mats["shutter"], at + out * 0.06 + Vector3(0, high * 0.5 - high * down * 0.5, 0), Vector3(wide, high * down, 0.03), Color(0.62, 0.6, 0.56), turn)
+	batch.box(mats["plain"], at + out * 0.08 + Vector3(0, -high * 0.5 - 0.06, 0), Vector3(wide + 0.2, 0.05, 0.14), Color(0.85, 0.85, 0.84), turn)
 
 ## Walls in rough white plaster, a dark plinth.
 func _rough_block(box: Rect2, tall: float, color: Color) -> void:
@@ -1672,7 +1721,7 @@ func _lay_neighbours_garden() -> void:
 		var bed := Vector3(27.5 + k * 2.6, 0.0, 12.0)
 		_part("ground", bed + Vector3(0, 0.08, 0), Vector3(1.4, 0.16, 5.0), Color(0.3, 0.23, 0.17))
 		for row in range(6):
-			batch.ellipsoid(mats["lawn"], bed + Vector3(random.randf_range(-0.35, 0.35), 0.35, -2.1 + row * 0.85), Vector3(0.32, 0.25, 0.32), _vary(Color(0.3, 0.4, 0.34), 0.04), Basis.IDENTITY, 7, 4)
+			batch.ellipsoid(mats["lawn"], bed + Vector3(random.randf_range(-0.3, 0.3), 0.3, -2.1 + row * 0.85), Vector3(0.2, 0.15, 0.2), _vary(Color(0.3, 0.4, 0.34), 0.04), Basis.IDENTITY, 7, 4)
 		_part("panelwood", bed + Vector3(0.75, 0.6, 2.2), Vector3(0.04, 1.2, 0.04), Color(0.6, 0.5, 0.34))
 	# The white frame (a bean arch) as in the photo from the yard.
 	var frame := Vector3(26.5, 0, 7.5)
