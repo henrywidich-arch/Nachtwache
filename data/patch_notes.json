@@ -4,6 +4,14 @@
     "title": "Rätsel in den Räumen, der neue Hai, Tokio lebt",
     "sections": [
       {
+        "title": "Testraum: Appenweier und der Planer",
+        "items": [
+          "Im Testmenü (F1) steht auf der Seite WELT ganz oben „APPENWEIER · DORT SPAWNEN“: Der Testraum läuft dann auf der dritten Karte, mit eigenen Sprungzielen (Haus 13a, Sander Straße, Torbau, Garten, Feuerwehr, Markt, Kreisverkehr) und „Zurück zum Hof“.",
+          "Neu: der Planer (F3, nur im Testraum). P setzt einen Punkt mit eigenem Text dort, wo man hinsieht; L auf einen Punkt und dann L auf das Ziel zieht einen Pfeil (mit Text, wahlweise ohne Spitze); U ändert den Text des anvisierten Punkts oder Pfeils, Entf zweimal löscht ihn.",
+          "Alles wird sofort im Spielordner unter planung/appenweier.json gespeichert und ist beim nächsten Start wieder da. F4 speichert die Karte von oben mit allen Punkten, Pfeilen, Koordinatengitter und Maßstab (planung/appenweier_draufsicht.png und eine Nahaufnahme um die Punkte)."
+        ]
+      },
+      {
         "title": "Jeder dieser Räume hat jetzt sein eigenes Rätsel",
         "items": [
           "Gartenlabor: Der Ausgang ist zugewuchert. Irgendwo im Biotop liegt ein Flammenwerfer mit wenig Brennstoff (am Tisch daneben lässt er sich nachfüllen). Erst die zugewachsene Torsteuerung an der Wand freibrennen und einschalten, dann das Tor selbst freibrennen. Danach wird der Flammenwerfer wieder abgelegt.",

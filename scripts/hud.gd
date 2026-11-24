@@ -43,7 +43,8 @@ const KEY_HELP := [
 	[["throw_heal"], "Heilgranate"], [["place_claymore"], "Mine legen"], [["place_medpack"], "Medpack hinlegen"],
 	[["squad_follow"], "Team: folgen"], [["squad_hold"], "Team: halten"], [["squad_free"], "Team: frei"],
 	[["next_wave"], "Nächste Runde (halten; auch F)"], [["pause"], "Pause"], [["fullscreen"], "Vollbild (auch Alt+Enter)"],
-	[["test_menu"], "Testmenü (nur im Testraum)"], [["skip_round"], "Runde überspringen (nur allein)"]
+	[["test_menu"], "Testmenü (nur im Testraum)"], [["skip_round"], "Runde überspringen (nur allein)"],
+	[["plan_toggle"], "Planer an/aus (nur im Testraum)"], [["plan_point", "plan_line", "plan_edit", "plan_delete", "plan_shot"], "Planer: Punkt · Pfeil · Text ändern · Löschen · Draufsicht"]
 ]
 ## What a throwable is called in the line of its group.
 const THROW_WORDS := {"grenade": "FRAG", "flashbang": "BLEND", "molotov": "BRAND", "heal": "HEIL", "claymore": "MINE", "medpack": "MED"}
@@ -1794,6 +1795,19 @@ func _test_voices(column: VBoxContainer, room: Sandbox) -> void:
 	column.add_child(scroll)
 
 func _test_world(column: VBoxContainer, room: Sandbox) -> void:
+	# (v0.96) The third map, first on the page: stand on it, and plan on it (scripts/plan_board.gd).
+	var in_town := room.visit_id == Sandbox.APPENWEIER_VISIT
+	var town: Array = [_chip("APPENWEIER  ·  DORT SPAWNEN", _test_do.bind("visit", Sandbox.APPENWEIER_VISIT), in_town, 300)]
+	town[0].name = "AppenweierVisitButton"
+	if in_town:
+		var planner: Node = game.planner
+		town.append(_chip("PLANER (F3)  ·  %s" % ("AN" if planner.active else "AUS"), _test_do.bind("plan"), planner.active, 230))
+		town.append(_chip("DRAUFSICHT SPEICHERN (F4)", _test_do.bind("plan_shot"), false, 270))
+		town.append(_chip("PLANUNGSORDNER ÖFFNEN", _test_do.bind("plan_folder"), false, 250))
+		town.append(_chip("ZURÜCK ZUM HOF", _test_do.bind("farm"), false, 200))
+	_test_row(column, "MAP 3  ·  APPENWEIER", town)
+	if in_town:
+		_text(column, "Planer: P setzt einen Punkt mit Text, wo du hinsiehst · L, dann L auf das Ziel: ein Pfeil · U ändert, Entf (zweimal) löscht, was du anvisierst.\n%s – gespeichert in planung/appenweier.json." % game.planner._count(game.planner.plan), 13)
 	var light: Array = [_chip("TAGESLICHT  ·  %s" % ("AN" if room.daylight else "AUS"), _test_set.bind("daylight", not room.daylight), room.daylight, 230)]
 	for pace in Sandbox.SLOW:
 		light.append(_chip("TEMPO  %d %%" % int(round(float(pace) * 100.0)), _test_set.bind("slow", pace), is_equal_approx(room.slow, float(pace)), 150))
@@ -1804,7 +1818,7 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 		_chip("HUD & WAFFE AUSBLENDEN  ·  %s" % ("AN" if room.bare else "AUS"), _test_set.bind("bare", not room.bare), room.bare, 300)])
 	_text(column, "Mit ausgeblendetem HUD bringt F1 das Menü und alles andere zurück.", 13)
 	var places: Array = []
-	for entry in Sandbox.PLACES:
+	for entry in (Sandbox.TOWN_PLACES if in_town else Sandbox.PLACES):
 		places.append(_chip(str(entry[0]), _test_do.bind("jump", str(entry[1])), false, 150))
 	_test_row(column, "HINSPRINGEN", places)
 	# (v0.95) The rooms with a riddle of their own (AreaPuzzle), each to play through - high
@@ -1962,6 +1976,18 @@ func _test_do(what: String, arg: String = "") -> void:
 			game.resume_run()
 			room.flash()
 			return
+		# (v0.96) The planner on the third map.
+		"plan":
+			game.resume_run()
+			game.planner.set_active(not game.planner.active)
+			return
+		"plan_shot":
+			game.resume_run()
+			game.planner.shoot()
+			return
+		"plan_folder":
+			game.planner.save()
+			OS.shell_open(ProjectSettings.globalize_path(game.planner.base()))
 	show_menu("test")
 
 ## What the test room is playing right now, on its page of voices.

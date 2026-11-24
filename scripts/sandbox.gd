@@ -28,6 +28,9 @@ const SPEAKERS := [["phantom", "PHANTOM"], ["havoc", "HAVOC"], ["ghost", "GHOST"
 ## Places to jump to: [name on the button, point of the map (CabinMap.points), a step
 ## aside so that nobody lands inside a table].
 const PLACES := [["HOF", "yard_south"], ["HALLE", "hall"], ["OBERGESCHOSS", "gallery"], ["LABOR", "lab"], ["LANDEPLATZ", "landing"], ["SCHEUNE", "barn"]]
+## (v0.96) The test room on the third map (Appenweier, game.start_run), and its places.
+const APPENWEIER_VISIT := "appenweier"
+const TOWN_PLACES := [["HOF VOR 13A", "yard_south"], ["HAUS 13A", "hall"], ["SANDER STRASSE", "street"], ["TORBAU", "works"], ["GARTEN", "garden"], ["FEUERWEHR", "fire_station"], ["MARKT", "market"], ["KREISVERKEHR", "roundabout"]]
 ## How far in front of the survivor enemies are put, and how far apart.
 const GAP := 8.0
 const APART := 1.7
@@ -635,6 +638,9 @@ func visit_spot(def: String) -> Array:
 	return []
 
 func _place_visit() -> void:
+	if visit_id == APPENWEIER_VISIT:
+		game.hud.announce("TESTRAUM  ·  APPENWEIER", "Die dritte Karte, ohne Runde. F3: Planer – Punkte mit Text und Pfeile setzen, alles wird gespeichert. F1: Menü – auf der Seite WELT zu den Orten der Karte und zurück zum Hof.", 9)
+		return
 	var map := game.cabin as HiveMap
 	if map == null:
 		return

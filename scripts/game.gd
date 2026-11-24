@@ -288,6 +288,9 @@ var hold_marker: MeshInstance3D
 var escorted: Teammate
 ## The test room (see Sandbox): a match without rounds for trying things out.
 var sandbox: Sandbox
+## (v0.96) The test room's planner (F3): markers and arrows on a map, kept in planung/.
+const PLAN_BOARD := preload("res://scripts/plan_board.gd")
+var planner: Node
 ## The second mission (see HiveDirector), and the two maps: the farm, and the villa with
 ## what lies under it (built when it is first asked for, kept from then on). Only the one
 ## that is played on is in the world.
@@ -383,6 +386,10 @@ func _ready() -> void:
 	sandbox.name = "Sandbox"
 	sandbox.game = self
 	add_child(sandbox)
+	planner = PLAN_BOARD.new()
+	planner.name = "Planner"
+	planner.set("game", self)
+	add_child(planner)
 	hive = HiveDirector.new()
 	hive.name = "Hive"
 	hive.game = self
@@ -738,7 +745,8 @@ const BINDINGS := {
 	"weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4],
 	"throw_grenade": [KEY_G], "throw_flash": [KEY_T], "throw_molotov": [KEY_H], "throw_heal": [KEY_J], "place_claymore": [KEY_B], "place_medpack": [KEY_K],
 	"squad_follow": [KEY_5], "squad_hold": [KEY_6, KEY_X], "squad_free": [KEY_7],
-	"next_wave": [KEY_N], "scoreboard": [KEY_TAB], "pause": [KEY_ESCAPE], "fullscreen": [KEY_F11], "test_menu": [KEY_F1], "skip_round": [KEY_F2]
+	"next_wave": [KEY_N], "scoreboard": [KEY_TAB], "pause": [KEY_ESCAPE], "fullscreen": [KEY_F11], "test_menu": [KEY_F1], "skip_round": [KEY_F2],
+	"plan_toggle": [KEY_F3], "plan_point": [KEY_P], "plan_line": [KEY_L], "plan_edit": [KEY_U], "plan_delete": [KEY_DELETE], "plan_shot": [KEY_F4]
 }
 ## What a key is called where its name on the keyboard is not what OS.get_keycode_string says.
 const KEY_NAMES := {KEY_SPACE: "Leertaste", KEY_ESCAPE: "Esc", KEY_SHIFT: "Shift"}
@@ -991,10 +999,12 @@ func start_run(test: bool = false) -> void:
 	var second: bool = (net.match_mission == 2 if net.joined else profile.mission == 2) and not test
 	# The test room on the map of the second mission: every area of its random part, to
 	# walk through alone (Sandbox.visit).
-	var visit: bool = sandbox.on and sandbox.visit_id != ""
+	# (v0.96) Or the test room on the third map, Appenweier (F1, page WELT).
+	var town_visit: bool = sandbox.on and sandbox.visit_id == Sandbox.APPENWEIER_VISIT
+	var visit: bool = sandbox.on and sandbox.visit_id != "" and not town_visit
 	# The third map: Appenweier (scripts/appenweier_map.gd), rounds like on the farm.
 	var third: bool = (net.match_mission == 3 if net.joined else profile.mission == 3) and not test
-	if third:
+	if third or town_visit:
 		APPENWEIER.enter(self)
 	else:
 		use_map(second or visit, ((HiveLayout.showcase() if visit_night.is_empty() else visit_night) if visit else (net.match_night if second and net.joined else {})))
@@ -1026,7 +1036,7 @@ func start_run(test: bool = false) -> void:
 		if not net.joined:
 			mission.prepare()
 			# (The tasks of the farm need the farm: in Appenweier every round is a plain one.)
-			if third:
+			if third or town_visit:
 				mission.plain()
 			plan_operators()
 	for station in cabin.stations:
