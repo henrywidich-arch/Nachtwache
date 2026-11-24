@@ -634,6 +634,15 @@ func _lay_buildings() -> void:
 		var kind := str(entry.kind)
 		var levels := int(entry.levels)
 		var number := str(entry.number)
+		# (v0.96, aerial photo) The big unnamed buildings by the works are its halls: grey
+		# ribbed metal, sectional doors, rows of solar panels on the flat roofs.
+		var area := absf(_poly_area(poly))
+		if kind == "yes" and str(entry.name) == "" and (number == "13b" or (number == "" and area > 300.0)) and _centroid(poly).x < 0.0:
+			_town_chunk(_centroid(poly), "B")
+			_hall_shell(poly, 6.6 if area > 600.0 else 5.4)
+			if number == "13b":
+				_house_number(poly, number)
+			continue
 		var wall_color: Color = WALL_COLORS[index % WALL_COLORS.size()]
 		var roof_color: Color = ROOF_COLORS[index % ROOF_COLORS.size()]
 		var tall := 6.0
@@ -690,6 +699,53 @@ func _lay_buildings() -> void:
 			_sign(poly, str(entry.name).to_upper(), tall)
 		elif number != "" and str(entry.street) != "":
 			_house_number(poly, number)
+
+func _poly_area(poly: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in range(poly.size()):
+		var p := poly[i]
+		var q := poly[(i + 1) % poly.size()]
+		sum += p.x * q.y - q.x * p.y
+	return sum * 0.5
+
+## A hall of the gate maker: grey ribbed metal, a blue band under the roof edge, sectional
+## doors in blue-grey on the side to the street, a few windows high up, solar panels in rows.
+func _hall_shell(poly: PackedVector2Array, tall: float) -> void:
+	var n := poly.size()
+	var front := _street_side(poly)
+	for i in range(n):
+		var p := poly[i]
+		var q := poly[(i + 1) % n]
+		var out := _outward(poly, i)
+		var long := p.distance_to(q)
+		_face(p, q, 0.0, tall, out, "cladding", _vary(Color(0.78, 0.8, 0.82), 0.012))
+		_face(p + out * 0.03, q + out * 0.03, 0.0, 0.35, out, "beton", Color(0.5, 0.5, 0.5))
+		_face(p + out * 0.04, q + out * 0.04, tall - 0.4, tall - 0.2, out, "plain", Color(0.18, 0.32, 0.55))
+		if long < 5.0:
+			continue
+		var step := (q - p) / long
+		var yaw := atan2(-step.y, step.x)
+		var count := floori(long / 6.0)
+		for k in range(count):
+			var at := p + step * ((k + 0.5) * long / count) + out * 0.05
+			if i == front and k % 2 == 0 and tall > 5.0:
+				batch.box(mats["shutter"], Vector3(at.x, 2.0, at.y), Vector3(4.0, 4.0, 0.06), Color(0.42, 0.45, 0.62), Basis(Vector3.UP, yaw))
+			else:
+				batch.box(mats["plain"], Vector3(at.x, tall - 1.4, at.y), Vector3(2.2, 0.8, 0.05), Color(0.12, 0.16, 0.2), Basis(Vector3.UP, yaw))
+	_flat(poly, tall + 0.02, "beton", Color(0.48, 0.48, 0.48))
+	# Solar panels in rows over the roof (inside the footprint only).
+	var box := Rect2(poly[0], Vector2.ZERO)
+	for point in poly:
+		box = box.expand(point)
+	var z := box.position.y + 2.0
+	while z < box.end.y - 2.0:
+		var x := box.position.x + 1.5
+		while x < box.end.x - 1.5:
+			if Geometry2D.is_point_in_polygon(Vector2(x, z), poly) and Geometry2D.is_point_in_polygon(Vector2(x + 1.0, z + 1.2), poly):
+				_part("plate", Vector3(x + 0.5, tall + 0.35, z + 0.6), Vector3(1.0, 0.04, 1.7), Color(0.1, 0.13, 0.24), Vector3(-15, 0, 0))
+			x += 1.1
+		z += 3.2
+	_solid_footprint(poly, tall + 0.5)
 
 ## The colour band of each shop (made-up names, see tools/make_appenweier.js).
 const SHOP_COLOURS := {"Drogerie Hellwig": Color(0.1, 0.45, 0.6), "Frischmarkt Krone": Color(0.95, 0.75, 0.1), "Gärtnerei Lindenhof": Color(0.2, 0.5, 0.25)}
@@ -1878,6 +1934,14 @@ func _lay_works_yard() -> void:
 		_prop("panelwood", Vector3(-58.0 + k * 1.4, 0.4, -40.0), Vector3(1.2, 0.8, 1.0), Color(0.6, 0.48, 0.32))
 	_prop("plate", Vector3(-46.0, 1.3, -38.0), Vector3(6.0, 2.6, 2.4), Color(0.2, 0.36, 0.55))
 	_prop("plate", Vector3(-46.0, 1.3, -34.6), Vector3(6.0, 2.6, 2.4), Color(0.62, 0.22, 0.16))
+	# Solar panels on the works' roof too (aerial photo).
+	var row := WORKS.position.y + 1.5
+	while row < WORKS.end.y - 2.0:
+		var col := WORKS.position.x + 1.0
+		while col < WORKS.end.x - 2.0:
+			_part("plate", Vector3(col + 0.5, WORKS_TOP + 0.6, row + 0.6), Vector3(1.0, 0.04, 1.7), Color(0.1, 0.13, 0.24), Vector3(-15, 0, 0))
+			col += 1.1
+		row += 3.2
 	# The tower crane: a lattice mast, the cab, the jib over the yard, its counterweight.
 	var foot := Vector3(-78.0, 0, -38.0)
 	var yellow := Color(0.92, 0.72, 0.12)
