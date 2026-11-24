@@ -2114,7 +2114,8 @@ func _lay_neighbours_garden() -> void:
 		else:
 			_bush(Vector3(DRIVE_X + 3.0 + random.randf_range(-0.4, 0.6), 0, z), random.randf_range(2.4, 3.4), Color(0.27, 0.38, 0.2), random.randf_range(2.6, 3.6))
 		z += random.randf_range(3.0, 4.2)
-	_bush(Vector3(21.6, 0, 33.6), 3.2, Color(0.16, 0.3, 0.14), 2.8)
+	# The big cherry laurel at the corner by the street (photo along the sidewalk).
+	_hedge(Vector2(20.6, 34.2), Vector2(26.5, 32.4), 1.6, 2.7, Color(0.13, 0.26, 0.11))
 	# Dark arborvitae beside the drive near the street (the photo from the gate).
 	for spot in [Vector3(19.9, 0, 31.6), Vector3(20.4, 0, 28.9), Vector3(20.1, 0, 25.8)]:
 		_thuja(spot, random.randf_range(4.2, 5.6))
