@@ -53,7 +53,8 @@ func _run() -> void:
 			_fail("no room " + id)
 			continue
 		var middle: Vector2 = (room.outer as Rect2).get_center()
-		var route: PackedVector3Array = map.call("path_between", Vector3(7.5, 0, 14.0), Vector3(middle.x, 0, middle.y))
+		# (v0.96) The front door is in the east gable now.
+		var route: PackedVector3Array = map.call("path_between", Vector3(13.0, 0, 4.3), Vector3(middle.x, 0, middle.y))
 		if route.size() < 2:
 			_fail("the room %s cannot be reached from the front door" % id)
 	# Let the night run: the first rounds, the infected on their way, the survivor kept
