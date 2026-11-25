@@ -952,6 +952,23 @@ func _house_shell(poly: PackedVector2Array, tall: float, roof: String, wall_colo
 	match roof:
 		"gable":
 			_gable_roof(poly, tall, wall_color, roof_color)
+			# (v0.96) A chimney through the roof, and the front door under a small canopy on
+			# the side to the street: the houses of the village, not boxes.
+			if not shop:
+				var middle := _centroid(poly)
+				var short_side := minf(poly[0].distance_to(poly[1]), poly[1].distance_to(poly[2]))
+				var rise := short_side * 0.5 * tan(deg_to_rad(PITCH))
+				_part("plaster", Vector3(middle.x + 1.2, tall + rise * 0.75, middle.y + 0.8), Vector3(0.6, rise * 0.9, 0.6), Color(0.55, 0.52, 0.5))
+				_part("metal", Vector3(middle.x + 1.2, tall + rise * 1.2 + 0.05, middle.y + 0.8), Vector3(0.7, 0.08, 0.7), Color(0.3, 0.3, 0.3))
+				var front := _street_side(poly)
+				var fp := poly[front]
+				var fq := poly[(front + 1) % n]
+				var fout := _outward(poly, front)
+				var door := fp.lerp(fq, 0.5) + fout * 0.04
+				var dyaw := atan2(-(fq - fp).y, (fq - fp).x)
+				batch.box(mats["panelwood"], Vector3(door.x, 1.05, door.y), Vector3(1.0, 2.1, 0.05), Color(0.38, 0.27, 0.18), Basis(Vector3.UP, dyaw))
+				batch.box(mats["plate"], Vector3(door.x + fout.x * 0.5, 2.4, door.y + fout.y * 0.5), Vector3(1.6, 0.06, 1.0), Color(0.8, 0.8, 0.78), Basis(Vector3.UP, dyaw))
+				_glow_ball(Vector3(door.x + fout.x * 0.12 + (fq - fp).normalized().x * 0.8, 1.9, door.y + fout.y * 0.12 + (fq - fp).normalized().y * 0.8), 0.09, Color("ffe0a8"), 3.0)
 		_:
 			_flat(poly, tall + 0.02, "beton", Color(0.36, 0.36, 0.37))
 			for i in range(n):
