@@ -1681,7 +1681,7 @@ func _named_tree(look: String, pos: Vector3, tall: float, tint: Color = TREE_TIN
 ## A lime tree: the oak model twice, turned against itself, for a fuller crown.
 func _lime(pos: Vector3, tall: float) -> void:
 	_named_tree("Oak_B", pos, tall, Color(0.56, 0.62, 0.4), 0.3)
-	_named_tree("Oak_B", pos + Vector3(0.3, 0, -0.2), tall * 0.9, Color(0.52, 0.6, 0.38), 0.0)
+	_named_tree("Oak_B", pos, tall * 0.9, Color(0.52, 0.6, 0.38), 0.0)
 
 ## Everything around 13a that the photos show (see the head of this section).
 func _lay_neighbours() -> void:
@@ -1762,7 +1762,7 @@ func _lay_bungalow() -> void:
 		var spot := p.lerp(q, at) + out * 0.04
 		# (The window beside the door is lit: somebody is at home.)
 		if at < 0.7:
-			_glow_box(Vector3(spot.x, 1.45, spot.y), Vector3(1.1, 1.1, 0.05), Color("ffd59a"), 2.2, Basis(Vector3.UP, yaw))
+			_glow_box(Vector3(spot.x, 1.45, spot.y), Vector3(1.1, 1.1, 0.05), Color("ffd59a"), 1.3, Basis(Vector3.UP, yaw))
 		else:
 			batch.box(mats["plain"], Vector3(spot.x, 1.45, spot.y), Vector3(1.1, 1.1, 0.05), Color(0.06, 0.07, 0.09), Basis(Vector3.UP, yaw))
 		batch.box(mats["shutter"], Vector3(spot.x + out.x * 0.02, 1.8, spot.y + out.y * 0.02), Vector3(1.1, 0.45, 0.05), Color(0.8, 0.8, 0.78), Basis(Vector3.UP, yaw))
@@ -1782,7 +1782,8 @@ func _lay_bungalow() -> void:
 	number.rotation.y = atan2(north_out.x, north_out.y)
 	batch.box(mats["plain"], Vector3(sign.x, 2.0, sign.y) - Vector3(north_out.x, 0, north_out.y) * 0.02, Vector3(0.62, 0.22, 0.03), Color(0.95, 0.92, 0.82), Basis(Vector3.UP, n_yaw))
 	# The lawn before it: the walnut tree, a young fruit tree, shrubs along the fence.
-	_named_tree("Oak_B", Vector3(10.0, 0, 21.5), 11.5, Color(0.5, 0.56, 0.42), 0.35)
+	# (The walnut has a big, full crown: two of the models turned against each other.)
+	_lime(Vector3(10.0, 0, 21.5), 12.0)
 	_named_tree("Birch_A", Vector3(7.4, 0, 18.2), 5.5, Color(0.52, 0.56, 0.44), 0.12)
 	for spot in [Vector3(-8.0, 0, 31.5), Vector3(-4.0, 0, 31.8), Vector3(5.5, 0, 31.4), Vector3(12.5, 0, 30.8), Vector3(8.8, 0, 26.5)]:
 		_bush(spot, random.randf_range(1.6, 2.4), Color(0.3, 0.4, 0.22))
