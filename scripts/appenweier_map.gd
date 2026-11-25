@@ -1491,10 +1491,10 @@ func _lay_fire_station() -> void:
 		var b: Vector3 = corners[(k + 1) % 4]
 		var middle := (a + b) * 0.5
 		if (b - a).cross(tip - a).dot(middle - foot) < 0.0:
-			batch.triangle(mats["slate"], a, tip, b, Color(0.3, 0.2, 0.16))
+			batch.triangle(mats["slate"], a, tip, b, Color(0.4, 0.22, 0.17))
 		else:
-			batch.triangle(mats["slate"], a, b, tip, Color(0.3, 0.2, 0.16))
-	_part("plain", foot + Vector3(0, high - 0.08, 0), Vector3(4.0, 0.16, 4.0), Color(0.3, 0.2, 0.16))
+			batch.triangle(mats["slate"], a, b, tip, Color(0.4, 0.22, 0.17))
+	_part("plain", foot + Vector3(0, high - 0.08, 0), Vector3(4.0, 0.16, 4.0), Color(0.4, 0.22, 0.17))
 	_part("metal", tip + Vector3(0, 1.4, 0), Vector3(0.05, 2.8, 0.05), Color(0.5, 0.5, 0.5))
 	_part("metal", tip + Vector3(0, 2.2, 0), Vector3(0.9, 0.04, 0.04), Color(0.5, 0.5, 0.5))
 	_glow_ball(tip + Vector3(0, 2.85, 0), 0.12, Color("ff2a1a"), 6.0)
@@ -1539,7 +1539,7 @@ func _fire_station_shell(poly: PackedVector2Array, tall: float) -> void:
 		var reach := 1.0 / maxf(0.45, bisect.dot(after))
 		outer.append(poly[i] + bisect * reach * 0.7)
 		inner.append(poly[i] - bisect * reach * 3.0)
-	var color := Color(0.3, 0.2, 0.16)
+	var color := Color(0.4, 0.22, 0.17)
 	for i in range(n):
 		var j := (i + 1) % n
 		var a := Vector3(outer[i].x, tall - 0.25, outer[i].y)
