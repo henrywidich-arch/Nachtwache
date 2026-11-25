@@ -2163,7 +2163,7 @@ func _steep_roof(box: Rect2, tall: float, rise: float, color: Color, wall: Color
 ## See that screens the garden behind (Henry's markers 5, 6 and 7).
 func _lay_neighbours_garden() -> void:
 	var meadow := PackedVector2Array([Vector2(19.6, 4.4), Vector2(41.5, 4.4), Vector2(43.0, 15.5), Vector2(26.4, 29.3), Vector2(19.6, 33.0)])
-	_flat(meadow, 0.018, "lawn", Color(0.42, 0.45, 0.28))
+	_flat(meadow, 0.018, "lawn", Color(0.48, 0.47, 0.3))
 	# Three beds of kale and leeks, stakes between them.
 	for k in range(3):
 		var bed := Vector3(27.5 + k * 2.6, 0.0, 12.0)
@@ -2196,6 +2196,36 @@ func _lay_neighbours_garden() -> void:
 	for spot in [Vector3(33.0, 0, 7.2), Vector3(38.5, 0, 9.0), Vector3(36.0, 0, 14.5)]:
 		_bush(spot, random.randf_range(2.4, 3.2), Color(0.28, 0.38, 0.22), random.randf_range(2.6, 3.4))
 	_named_tree("Birch_A", Vector3(31.5, 0, 17.5), 8.0, Color(0.5, 0.55, 0.42), 0.2)
+	# (After the photos from the drive the garden is much fuller:) more hazel, lilac and
+	# fruit bushes all over it, the kitchen garden fenced with posts and two wires.
+	var dense := RandomNumberGenerator.new()
+	dense.seed = 1313
+	var placed := 0
+	var tries := 0
+	while placed < 22 and tries < 400:
+		tries += 1
+		var spot := Vector2(dense.randf_range(21.5, 42.0), dense.randf_range(5.0, 31.0))
+		if not Geometry2D.is_point_in_polygon(spot, meadow):
+			continue
+		if Rect2(24.8, 5.8, 10.6, 10.6).has_point(spot):
+			continue
+		if dense.randf() < 0.35:
+			_named_tree(["Birch_A", "Oak_B"][dense.randi() % 2], Vector3(spot.x, 0, spot.y), dense.randf_range(3.8, 6.5), Color(0.48, 0.56, 0.4), 0.15)
+		else:
+			_bush(Vector3(spot.x, 0, spot.y), dense.randf_range(2.0, 3.4), Color(0.27, 0.37, 0.2), dense.randf_range(2.2, 3.6))
+		placed += 1
+	var posts := [Vector2(25.2, 6.2), Vector2(35.0, 6.2), Vector2(35.0, 16.0), Vector2(25.2, 16.0)]
+	for i in range(4):
+		var p0: Vector2 = posts[i]
+		var p1: Vector2 = posts[(i + 1) % 4]
+		var count := int(p0.distance_to(p1) / 2.4)
+		for k in range(count):
+			var at := p0.lerp(p1, float(k) / count)
+			_part("panelwood", Vector3(at.x, 0.65, at.y), Vector3(0.08, 1.3, 0.08), Color(0.5, 0.42, 0.3))
+		if i == 3:
+			continue
+		for y in [0.5, 1.1]:
+			_along("metal", p0, p1, 0.015, y, y + 0.015, Color(0.55, 0.55, 0.55))
 	# The stone wall with the clipped hedge along Im See (from the house to the north).
 	var p := Vector2(44.2, 9.0)
 	var q := Vector2(66.2, -18.3)
