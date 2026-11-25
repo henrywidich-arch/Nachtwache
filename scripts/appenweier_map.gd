@@ -637,7 +637,7 @@ func _lay_roads() -> void:
 		batch.cylinder(mats["granite"], Vector3(centre.x, 0, centre.y), radius - 3.4, radius - 3.4, 0.22, Color(0.7, 0.7, 0.68), 36)
 		batch.cylinder(mats["lawn"], Vector3(centre.x, 0, centre.y), radius - 3.8, radius - 3.8, 0.26, Color(0.32, 0.42, 0.26), 36)
 		# What stands in the middle: a big stone and three young trees.
-		_part("stonewall", Vector3(centre.x, 1.0, centre.y), Vector3(2.4, 2.0, 1.6), Color(0.6, 0.58, 0.54), Vector3(0, 30, 6))
+		batch.ellipsoid(mats["stonewall"], Vector3(centre.x, 1.1, centre.y), Vector3(1.3, 1.15, 0.9), Color(0.6, 0.58, 0.54), Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 0.1), 12, 8)
 		for k in range(3):
 			var turn := TAU * k / 3.0 + 0.4
 			_tree(Vector3(centre.x + cos(turn) * 7.0, 0.26, centre.y + sin(turn) * 7.0), random.randf_range(7.0, 9.0))
@@ -1445,7 +1445,8 @@ func _lay_fire_station() -> void:
 	for spot in [Vector2(-35.5, 59.0), Vector2(-29.0, 64.5), Vector2(-31.0, 56.8), Vector2(-17.0, 59.5), Vector2(-9.5, 61.0), Vector2(-12.5, 56.5)]:
 		_lime(Vector3(spot.x, 0, spot.y), random.randf_range(9.0, 12.0))
 	# A big stone on the island (as in the photos), and the flag of the flea market.
-	_part("stonewall", Vector3(-33.0, 0.5, 68.6), Vector3(1.6, 1.0, 1.1), Color(0.6, 0.58, 0.55), Vector3(0, 20, 4))
+	batch.ellipsoid(mats["stonewall"], Vector3(-33.0, 0.45, 68.6), Vector3(0.95, 0.6, 0.7), Color(0.6, 0.58, 0.55), Basis(Vector3.UP, 0.35), 10, 7)
+	batch.ellipsoid(mats["stonewall"], Vector3(-32.4, 0.3, 69.0), Vector3(0.5, 0.35, 0.45), Color(0.56, 0.54, 0.5), Basis(Vector3.UP, 1.2), 8, 5)
 	_solid(Vector3(-33.0, 0.5, 68.6), Vector3(1.6, 1.0, 1.1))
 	# The gates in the long side towards the street.
 	var p: Vector2 = FIRE_GATES[0]
