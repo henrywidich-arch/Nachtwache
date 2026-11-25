@@ -414,6 +414,25 @@ func _maize(poly: PackedVector2Array) -> void:
 				(maize_plants[tile] as Array).append(place)
 				x += random.randf_range(0.2, 0.32)
 		row += 0.78
+	# (v0.96, the photos) A seam of weeds and grass along the field's edges, greener and
+	# lower than the maize, with a few thistles and goldenrod in it.
+	for i in range(poly.size()):
+		var p := poly[i]
+		var q := poly[(i + 1) % poly.size()]
+		var long := p.distance_to(q)
+		var inward := -_outward(poly, i)
+		var at := 0.4
+		while at < long:
+			var spot := p.lerp(q, at / long) + inward * random.randf_range(-0.2, 0.3)
+			_town_chunk(spot, "M")
+			var tall := random.randf_range(0.5, 1.1)
+			# A tuft: a few blades of tall grass leaning out from one spot.
+			for blade in range(4):
+				var lean := Basis(Vector3.UP, random.randf() * TAU) * Basis(Vector3.RIGHT, random.randf_range(0.1, 0.45))
+				batch.ellipsoid(mats["lawn"], Vector3(spot.x, 0.0, spot.y) + lean * Vector3(0, tall * 0.5, 0), Vector3(0.06, tall * 0.5, 0.06), _vary(Color(0.58, 0.58, 0.32), 0.06), lean, 5, 3)
+			if random.randf() < 0.12:
+				_glow_ball(Vector3(spot.x, tall + 0.1, spot.y), 0.08, Color(0.9, 0.78, 0.2) if random.randf() < 0.6 else Color(0.6, 0.3, 0.6), 0.25)
+			at += random.randf_range(0.6, 1.1)
 
 ## The maize of the map, by 40 m tiles: transforms of single plants (see _maize, _plant_maize).
 var maize_plants: Dictionary = {}
@@ -1190,6 +1209,31 @@ func _lay_rails() -> void:
 			for t in TRACKS:
 				_rod(a3 + top + s3 * float(t) + Vector3(0, 5.9, 0), b3 + top + s3 * float(t) + Vector3(0, 5.9, 0), Vector2(0.03, 0.03), Color(0.2, 0.2, 0.2), "metal")
 	_lay_bridge(base)
+	_dress_embankment(base)
+
+## (v0.96, Street View) The embankment's slopes near the street are overgrown: bushes and
+## young trees on the lower half, tall dry grass, more of it the nearer the bridge.
+func _dress_embankment(base: float) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 9071
+	for k in range(110):
+		var z := dice.randf_range(-10.0, 105.0) if k < 80 else dice.randf_range(-40.0, 140.0)
+		if z > RAIL_OPEN.x - 2.0 and z < RAIL_OPEN.y + 2.0:
+			continue
+		var centre := _rail_at(z)
+		var line_a := _rail_at(z - 1.0)
+		var line_b := _rail_at(z + 1.0)
+		var way := (line_b - line_a).normalized()
+		var side := Vector2(-way.y, way.x) * (1.0 if k % 2 == 0 else -1.0)
+		# On the lower part of the slope, where it is 0 to 3 m high.
+		var off := dice.randf_range(base - 4.5, base - 0.5)
+		var spot := centre + side * off
+		var high := RAIL_TOP * clampf((base - off) / (base - RAIL_CREST), 0.0, 1.0)
+		var near := absf(z - RAIL_CROSSING.y) < 45.0
+		if dice.randf() < (0.35 if near else 0.15):
+			_named_tree("Birch_A", Vector3(spot.x, high - 0.2, spot.y), dice.randf_range(4.0, 7.0), Color(0.5, 0.56, 0.42), 0.0)
+		else:
+			_bush(Vector3(spot.x, high - 0.3, spot.y), dice.randf_range(2.2, 3.6), Color(0.28, 0.38, 0.2), -1.0, false)
 
 ## The bridge over the Sander Straße: a deep concrete deck on the two abutments, a light
 ## edge beam with a railing, dark and stained underneath.
@@ -1420,7 +1464,7 @@ func _lay_fire_station() -> void:
 		for row in range(2):
 			for col in range(4):
 				var at := a.lerp(b, (col + 0.5) / 4.0) + out * 0.07
-				batch.box(mats["plain"], Vector3(at.x, 2.55 + row * 0.62, at.y), Vector3(a.distance_to(b) / 4.0 - 0.14, 0.48, 0.03), Color(0.1, 0.12, 0.14), Basis(Vector3.UP, yaw))
+				batch.box(mats["plain"], Vector3(at.x, 2.55 + row * 0.62, at.y), Vector3(a.distance_to(b) / 4.0 - 0.14, 0.48, 0.03), Color(0.62, 0.68, 0.74), Basis(Vector3.UP, yaw))
 		batch.box(mats["plain"], Vector3(mid.x, 0.08, mid.y), Vector3(a.distance_to(b), 0.16, 0.04), Color(0.55, 0.06, 0.05), Basis(Vector3.UP, yaw))
 		_light(Vector3(mid.x + out.x * 1.5, 4.6, mid.y + out.y * 1.5), Color("fff0d0"), 1.0, 8.0, false, 0.0, 0.5, 90.0)
 	# White piers between the gates.
@@ -1715,7 +1759,11 @@ func _lay_bungalow() -> void:
 	_part("stonewall", Vector3(door.x + out.x * 0.45, 0.08, door.y + out.y * 0.45), Vector3(1.2, 0.16, 0.8), Color(0.62, 0.6, 0.57), Vector3(0, rad_to_deg(yaw), 0))
 	for at in [0.62, 0.86]:
 		var spot := p.lerp(q, at) + out * 0.04
-		batch.box(mats["plain"], Vector3(spot.x, 1.45, spot.y), Vector3(1.1, 1.1, 0.05), Color(0.06, 0.07, 0.09), Basis(Vector3.UP, yaw))
+		# (The window beside the door is lit: somebody is at home.)
+		if at < 0.7:
+			_glow_box(Vector3(spot.x, 1.45, spot.y), Vector3(1.1, 1.1, 0.05), Color("ffd59a"), 2.2, Basis(Vector3.UP, yaw))
+		else:
+			batch.box(mats["plain"], Vector3(spot.x, 1.45, spot.y), Vector3(1.1, 1.1, 0.05), Color(0.06, 0.07, 0.09), Basis(Vector3.UP, yaw))
 		batch.box(mats["shutter"], Vector3(spot.x + out.x * 0.02, 1.8, spot.y + out.y * 0.02), Vector3(1.1, 0.45, 0.05), Color(0.8, 0.8, 0.78), Basis(Vector3.UP, yaw))
 		batch.box(mats["plain"], Vector3(spot.x, 0.88, spot.y) + Vector3(out.x, 0, out.y) * 0.06, Vector3(1.2, 0.05, 0.12), Color(0.9, 0.9, 0.9), Basis(Vector3.UP, yaw))
 	# The gable to the lane (north): a small window framed in blue, the number between tiles.
