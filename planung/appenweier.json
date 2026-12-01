@@ -1,0 +1,109 @@
+{
+	"punkte": [
+		{
+			"id": 1.0,
+			"text": "weißes haus mit zaun, garten",
+			"x": 9.0,
+			"y": 0.0,
+			"z": 25.8,
+			"ort": "bei Sander Straße 13d (10 m)",
+			"erstellt": "2026-11-24 22:53:51"
+		},
+		{
+			"id": 2.0,
+			"text": "",
+			"x": 17.6,
+			"y": 0.0,
+			"z": 38.5,
+			"ort": "bei Sander Straße 13d (25 m)",
+			"erstellt": "2026-11-24 22:54:09"
+		},
+		{
+			"id": 3.0,
+			"text": "",
+			"x": 17.4,
+			"y": 0.0,
+			"z": 13.7,
+			"ort": "bei Sander Straße 13d (18 m)",
+			"erstellt": "2026-11-24 22:54:15"
+		},
+		{
+			"id": 4.0,
+			"text": "Nachbarhaus",
+			"x": 27.1,
+			"y": 0.0,
+			"z": 5.3,
+			"ort": "bei Sander Straße 13 (9 m)",
+			"erstellt": "2026-11-24 22:54:30"
+		},
+		{
+			"id": 5.0,
+			"text": "Garten",
+			"x": 25.3,
+			"y": 0.0,
+			"z": 15.6,
+			"ort": "bei Sander Straße 13 (19 m)",
+			"erstellt": "2026-11-24 22:54:36"
+		},
+		{
+			"id": 6.0,
+			"text": "",
+			"x": 47.4,
+			"y": 0.0,
+			"z": 5.9,
+			"ort": "bei Sander Straße 13 (19 m)",
+			"erstellt": "2026-11-24 22:55:20"
+		},
+		{
+			"id": 7.0,
+			"text": "",
+			"x": 64.6,
+			"y": 0.0,
+			"z": -15.9,
+			"ort": "Garten (61 m)",
+			"erstellt": "2026-11-24 22:55:24"
+		},
+		{
+			"id": 8,
+			"text": "irgendwo hier eingang",
+			"x": 10.3,
+			"y": 0.1,
+			"z": 1.0,
+			"ort": "bei Sander Straße 13a (10 m)",
+			"erstellt": "2026-11-24 23:02:57"
+		},
+		{
+			"id": 9,
+			"text": "irgendwo dort tanne",
+			"x": 21.4,
+			"y": 0.0,
+			"z": 0.9,
+			"ort": "bei Sander Straße 13 (10 m)",
+			"erstellt": "2026-11-24 23:03:06"
+		}
+	],
+	"linien": [
+		{
+			"id": 1.0,
+			"von": 2.0,
+			"nach": 3.0,
+			"text": "Einfahrt",
+			"pfeil": true,
+			"erstellt": "2026-11-24 22:54:18"
+		},
+		{
+			"id": 2.0,
+			"von": 6.0,
+			"nach": 7.0,
+			"text": "Steinmauer mit baum büschen als sichtschutz vom hinteren garten",
+			"pfeil": true,
+			"erstellt": "2026-11-24 22:55:51"
+		}
+	],
+	"karte": "appenweier",
+	"lage": "x: Meter nach Osten entlang der Sander Straße (Haus 13a bei x = 0, Feuerwehr bei x ≈ -28, Kreisverkehr bei x ≈ 272). z: Meter quer zur Straße (Haus 13a bei z = 0, Straße bei z ≈ 43, Garten und Felder hinter dem Haus bei z < 0). y: Höhe in Metern (0 = Boden).",
+	"naechster_punkt": 10,
+	"naechste_linie": 3.0,
+	"gespeichert": "2026-11-24 23:03:06",
+	"anleitung": "Gesetzt im Testraum mit dem Planer (F3). punkte: Marker mit Text und Lage; linien: von Punkt-id nach Punkt-id, pfeil = Pfeilspitze am Ziel. Bild von oben: appenweier_draufsicht.png (F4)."
+}
