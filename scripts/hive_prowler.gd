@@ -43,11 +43,16 @@ const TIGHT_RUN := 3.0
 const STAGE_QUIET := 12.0
 ## Seconds between two visits, picked anew each time, and by how much of that every
 ## visit made shortens the wait (down to GAP_LEAST of it).
-const GAP := Vector2(70.0, 140.0)
-const GAP_BOLDER := 0.08
-const GAP_LEAST := 0.6
-## The wait before its first visit, once the squad is inside the facility.
-const FIRST_GAP := Vector2(6.0, 20.0)
+## (v0.95, Henry: it came far too often - the gap was 70-140 s and shrank to 42 s.)
+const GAP := Vector2(150.0, 240.0)
+const GAP_BOLDER := 0.05
+const GAP_LEAST := 0.8
+## The wait before its first visit, once the squad is inside the facility, and when a
+## night is taken up again further down (a checkpoint).
+const FIRST_GAP := Vector2(25.0, 50.0)
+const RESUME_GAP := Vector2(60.0, 100.0)
+## Seconds until it tries again when it never got to the squad (a door shut between them).
+const MISSED_RETURN := Vector2(60.0, 90.0)
 ## Its call is heard this many seconds before it is there.
 const CALL_LEAD := Vector2(2.2, 3.4)
 ## How far from the squad it comes out of the dark, and how far off it runs to.
@@ -73,12 +78,12 @@ const END_SPITS := 4
 ## Nearer than this to the survivor it has to have come for a visit to count as one.
 const REACHED := 10.0
 ## Seconds until it comes again after it left a squad that sat somewhere tight.
-const LURK_RETURN := Vector2(35.0, 55.0)
+const LURK_RETURN := Vector2(90.0, 130.0)
 ## However a visit ended, it rests at least this long before its next call (Henry: driven
 ## off, it was back ten seconds later when the squad walked into the next section):
 ## x after a visit, y after one on which the squad drove it off by force. A new stage
 ## does not cut this short, and neither does the last fight in the hall (HALL_REST).
-const REST := Vector2(45.0, 80.0)
+const REST := Vector2(120.0, 180.0)
 const HALL_REST := 35.0
 ## The mutated look - bigger, its back all spikes (ProwlerVisual.LOOKS.prowler_elite) -
 ## is kept for the last fight, the one in which it can die: on its visits before that it
@@ -162,7 +167,7 @@ func begin(from: String) -> void:
 	told_command = behind > 0
 	shown = behind > 0
 	shown_fed = fed(visits, false)
-	wait_left = randf_range(FIRST_GAP.x, FIRST_GAP.y) if behind <= 0 else randf_range(15.0, 40.0)
+	wait_left = randf_range(FIRST_GAP.x, FIRST_GAP.y) if behind <= 0 else randf_range(RESUME_GAP.x, RESUME_GAP.y)
 
 func end() -> void:
 	beast = null
@@ -445,7 +450,7 @@ func _close(hurt: bool, died: bool) -> void:
 			wait_left = randf_range(LURK_RETURN.x, LURK_RETURN.y)
 		elif nearest > REACHED and not hurt:
 			# It never got to them (a door shut between them): that was no visit, and it tries again soon.
-			wait_left = randf_range(20.0, 35.0)
+			wait_left = randf_range(MISSED_RETURN.x, MISSED_RETURN.y)
 		else:
 			visits += 1
 			if hurt:

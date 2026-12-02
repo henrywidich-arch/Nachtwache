@@ -144,7 +144,9 @@
       {
         "title": "Prowler",
         "items": [
-          "Der Prowler braucht nach jedem Besuch eine Pause, bevor er wiederkommt: mindestens 45 Sekunden, wenn ihr ihn vertrieben habt mindestens 80. Ein neuer Abschnitt verkürzt das nicht mehr, und auch der letzte Kampf in der Halle wartet diese Pause ab. Vorher kam er manchmal schon nach etwa 10 Sekunden zurück."
+          "Der Prowler braucht nach jedem Besuch eine lange Pause, bevor er wiederkommt: mindestens 2 Minuten, wenn ihr ihn vertrieben habt mindestens 3. Ein neuer Abschnitt verkürzt das nicht mehr. Vorher kam er manchmal schon nach etwa 10 Sekunden zurück.",
+          "Der Prowler kommt insgesamt deutlich seltener: Zwischen zwei Besuchen liegen meist zweieinhalb bis vier Minuten statt gut ein bis zwei, und auch nach vielen Besuchen nie weniger als zwei Minuten (vorher zuletzt nur noch etwa 40 Sekunden). Hat er euch in einer Enge nicht erreicht oder ist wieder abgezogen, kommt er erst nach anderthalb bis zwei Minuten wieder statt nach einer halben.",
+          "Sein erster Auftritt in der Anlage lässt sich etwas mehr Zeit, und nach einem Checkpoint dauert es eine bis anderthalb Minuten bis zu seinem ersten Besuch. Der letzte Kampf in der Halle bleibt, wie er ist."
         ]
       },
       {
