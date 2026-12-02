@@ -44,9 +44,10 @@ const STAGE_QUIET := 12.0
 ## Seconds between two visits, picked anew each time, and by how much of that every
 ## visit made shortens the wait (down to GAP_LEAST of it).
 ## (v0.95, Henry: it came far too often - the gap was 70-140 s and shrank to 42 s.)
-const GAP := Vector2(150.0, 240.0)
-const GAP_BOLDER := 0.05
-const GAP_LEAST := 0.8
+## (Then Henry: at least four minutes between two visits, whatever happened - see REST.)
+const GAP := Vector2(270.0, 360.0)
+const GAP_BOLDER := 0.04
+const GAP_LEAST := 0.9
 ## The wait before its first visit, once the squad is inside the facility, and when a
 ## night is taken up again further down (a checkpoint).
 const FIRST_GAP := Vector2(25.0, 50.0)
@@ -83,7 +84,7 @@ const LURK_RETURN := Vector2(90.0, 130.0)
 ## off, it was back ten seconds later when the squad walked into the next section):
 ## x after a visit, y after one on which the squad drove it off by force. A new stage
 ## does not cut this short, and neither does the last fight in the hall (HALL_REST).
-const REST := Vector2(120.0, 180.0)
+const REST := Vector2(240.0, 300.0)
 const HALL_REST := 35.0
 ## The mutated look - bigger, its back all spikes (ProwlerVisual.LOOKS.prowler_elite) -
 ## is kept for the last fight, the one in which it can die: on its visits before that it
