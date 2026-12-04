@@ -115,6 +115,10 @@ func end() -> void:
 	if is_instance_valid(pool):
 		pool.queue_free()
 	pool = null
+	# (The model comparison holds 2.7 million triangles and large textures: not in a night.)
+	if is_instance_valid(showroom):
+		showroom.queue_free()
+	showroom = null
 	set_daylight(false)
 	set_slow(1.0)
 	Radio.hijacked = false
@@ -729,6 +733,170 @@ func jump(point: String) -> void:
 	if point == "yard_south":
 		player.rotation.y = 0.0
 		player.camera.rotation.x = 0.0
+
+# ---------------------------------------------------------------- model comparison
+
+## (v0.95) Henry's Meshy model "Neon Nightfall" twice, side by side: as Meshy's high poly and
+## as its low poly with a baked normal map. Both are imported without LODs, so that what is
+## seen up close is what each file holds. The files stay on his PC (.gitignore): the high
+## poly is over GitHub's 100 MB limit.
+const MODEL_PAIR := [
+	["res://assets/models/vergleich/neon_nightfall_highpoly.glb", "HIGH POLY"],
+	["res://assets/models/vergleich/neon_nightfall_lowpoly.glb", "LOW POLY + NORMAL MAP"]]
+## A platform of its own high above whatever map is loaded (nothing else is up there, and
+## the cellar's haze, which goes by the eye's height, does not reach it).
+const SHOWROOM_AT := Vector3(0, 300, 0)
+const SHOWROOM_SIZE := Vector2(20.0, 14.0)
+const PEDESTAL_HEIGHT := 0.3
+const MODEL_APART := 6.0
+## Meshy hands it over about 1.9 m long: it is a sports car, shown at the size of one.
+const MODEL_LENGTH := 4.5
+var showroom: Node3D
+## What each model holds, for the signs and for the checks: path → {tris, verts, megabytes, normal}.
+var model_facts := {}
+
+## F1 > WELT > MODELLVERGLEICH: builds the platform the first time and puts the player before it.
+func show_models() -> void:
+	if not is_instance_valid(showroom):
+		_build_showroom()
+	var player: Survivor = game.player
+	player.global_position = SHOWROOM_AT + Vector3(0, 0.08, 6.0)
+	player.velocity = Vector3.ZERO
+	player.rotation.y = 0.0
+	player.camera.rotation.x = deg_to_rad(-12.0)
+	var missing := 0
+	for pair: Array in MODEL_PAIR:
+		if not ResourceLoader.exists(str(pair[0])):
+			missing += 1
+	if missing > 0:
+		game.hud.announce("TESTRAUM  ·  MODELLVERGLEICH", "Die Modelldateien fehlen auf diesem PC (assets/models/vergleich, nicht auf GitHub).", 8)
+	else:
+		game.hud.announce("TESTRAUM  ·  MODELLVERGLEICH", "Links High Poly, rechts Low Poly mit Normal Map – geh nah ran und um beide herum. F1: Menü – HINSPRINGEN führt zurück.", 9)
+
+func _build_showroom() -> void:
+	showroom = Node3D.new()
+	showroom.name = "ModelShowroom"
+	game.add_child(showroom)
+	showroom.global_position = SHOWROOM_AT
+	var floor_look := StandardMaterial3D.new()
+	floor_look.albedo_color = Color(0.16, 0.16, 0.18)
+	floor_look.roughness = 0.85
+	var stand_look := StandardMaterial3D.new()
+	stand_look.albedo_color = Color(0.32, 0.32, 0.35)
+	stand_look.roughness = 0.6
+	# The floor, and walls round it that cannot be jumped (the visible rail is low).
+	_show_block(Vector3(0, -0.2, 0), Vector3(SHOWROOM_SIZE.x, 0.4, SHOWROOM_SIZE.y), floor_look, true)
+	for side: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var along_x := absf(side.z) > 0.5
+		var length := SHOWROOM_SIZE.x if along_x else SHOWROOM_SIZE.y
+		var at := Vector3(side.x * SHOWROOM_SIZE.x * 0.5, 0, side.z * SHOWROOM_SIZE.y * 0.5)
+		var rail := Vector3(length, 0.9, 0.12) if along_x else Vector3(0.12, 0.9, length)
+		_show_block(at + Vector3(0, 0.45, 0), rail, stand_look, false)
+		var wall := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(length, 6.0, 0.4) if along_x else Vector3(0.4, 6.0, length)
+		shape.shape = box
+		wall.add_child(shape)
+		showroom.add_child(wall)
+		wall.position = at + Vector3(0, 3.0, 0)
+	# Light of its own (the night has no sun), the same for both.
+	for index in MODEL_PAIR.size():
+		var x := (float(index) - 0.5) * MODEL_APART
+		_show_block(Vector3(x, PEDESTAL_HEIGHT * 0.5, 0), Vector3(MODEL_LENGTH + 0.8, PEDESTAL_HEIGHT, 2.8), stand_look, true)
+		var lamp := SpotLight3D.new()
+		lamp.light_energy = 8.0
+		lamp.spot_range = 12.0
+		lamp.spot_angle = 40.0
+		lamp.shadow_enabled = true
+		showroom.add_child(lamp)
+		lamp.position = Vector3(x, 6.0, 4.0)
+		lamp.look_at(showroom.global_position + Vector3(x, PEDESTAL_HEIGHT + 0.3, 0))
+		_show_model(index, Vector3(x, PEDESTAL_HEIGHT, 0))
+	var fill := OmniLight3D.new()
+	fill.light_energy = 1.2
+	fill.omni_range = 18.0
+	showroom.add_child(fill)
+	fill.position = Vector3(0, 5.0, -4.0)
+
+func _show_block(at: Vector3, size: Vector3, look: Material, solid: bool) -> void:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	box.material = look
+	mesh.mesh = box
+	showroom.add_child(mesh)
+	mesh.position = at
+	if solid:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var form := BoxShape3D.new()
+		form.size = size
+		shape.shape = form
+		body.add_child(shape)
+		showroom.add_child(body)
+		body.position = at
+
+## One model on its pedestal, its sign in front: name, triangles, file size, normal map.
+func _show_model(index: int, top: Vector3) -> void:
+	var path := str(MODEL_PAIR[index][0])
+	var sign := Label3D.new()
+	sign.font_size = 44
+	sign.outline_size = 10
+	sign.pixel_size = 0.004
+	sign.modulate = Color(1.0, 0.95, 0.8) if index == 0 else Color(0.75, 0.92, 1.0)
+	showroom.add_child(sign)
+	sign.position = top + Vector3(0, 2.3, 0)
+	var facts := {"tris": 0, "verts": 0, "megabytes": 0.0, "normal": false, "normal_size": 0, "colour_size": 0}
+	if not ResourceLoader.exists(path):
+		sign.text = "%s\n(Datei fehlt)" % MODEL_PAIR[index][1]
+		return
+	var scene := load(path) as PackedScene
+	var model := scene.instantiate() as Node3D
+	model.name = "Model%d" % index
+	showroom.add_child(model)
+	var bounds := AABB()
+	var first := true
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var shape := mesh.mesh as ArrayMesh
+		if shape == null:
+			continue
+		for surface in shape.get_surface_count():
+			var indices: int = shape.surface_get_array_index_len(surface)
+			var points: int = shape.surface_get_array_len(surface)
+			facts.tris += (indices if indices > 0 else points) / 3
+			facts.verts += points
+			var look := mesh.get_active_material(surface) as BaseMaterial3D
+			if look != null and look.normal_texture != null:
+				# (The importer switches it on for a glTF normal map; make sure of it.)
+				look.normal_enabled = true
+				facts.normal = true
+				facts.normal_size = look.normal_texture.get_width()
+			if look != null and look.albedo_texture != null:
+				facts.colour_size = look.albedo_texture.get_width()
+		var box: AABB = model.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+	# Standing on the pedestal, its middle over the pedestal's middle.
+	var grow := MODEL_LENGTH / maxf(0.01, maxf(bounds.size.x, bounds.size.z))
+	model.scale = Vector3.ONE * grow
+	model.position = top - Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z) * grow
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file != null:
+		facts.megabytes = float(file.get_length()) / 1048576.0
+	model_facts[path] = facts
+	sign.text = "%s\n%s Dreiecke · %s Punkte\nDatei %.0f MB · Farbe %d px\nNormal Map: %s" % [
+		MODEL_PAIR[index][1], _grouped(int(facts.tris)), _grouped(int(facts.verts)), float(facts.megabytes),
+		int(facts.colour_size), ("JA, %d px" % int(facts.normal_size)) if facts.normal else "NEIN"]
+
+## 2703932 → "2.703.932".
+static func _grouped(number: int) -> String:
+	var text := str(number)
+	var out := ""
+	while text.length() > 3:
+		out = "." + text.right(3) + out
+		text = text.left(text.length() - 3)
+	return text + out
 
 ## Daylight: no fog, no rain, an even light and a sun - to look at things (CabinMap).
 ## Off: the night as it is in a mission.

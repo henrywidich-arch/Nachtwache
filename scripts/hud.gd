@@ -1821,6 +1821,10 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 	for entry in (Sandbox.TOWN_PLACES if in_town else Sandbox.PLACES):
 		places.append(_chip(str(entry[0]), _test_do.bind("jump", str(entry[1])), false, 150))
 	_test_row(column, "HINSPRINGEN", places)
+	# (v0.95) Henry's Meshy model as high poly and as low poly with a normal map, side by side.
+	var compare := _chip("MODELLVERGLEICH  ·  HIGH POLY / LOW POLY + NORMAL MAP", _test_do.bind("models"), false, 520)
+	compare.name = "ModelCompareButton"
+	_test_row(column, "MODELLE ANSEHEN", [compare])
 	# (v0.95) The rooms with a riddle of their own (AreaPuzzle), each to play through - high
 	# on the page, where it is seen without scrolling (Henry did not find it further down).
 	var riddles: Array = []
@@ -1970,6 +1974,10 @@ func _test_do(what: String, arg: String = "") -> void:
 			return
 		"jump":
 			room.jump(arg)
+			game.resume_run()
+			return
+		"models":
+			room.show_models()
 			game.resume_run()
 			return
 		"flash":

@@ -5,3 +5,7 @@ __pycache__/
 
 # Exported builds (tools/release.sh)
 build/
+
+# Model comparison in the test room (Sandbox.MODEL_PAIR): the Meshy high poly is over the
+# GitHub limit of 100 MB, so the pair stays on this PC; the test room says so when it is missing.
+assets/models/vergleich/
