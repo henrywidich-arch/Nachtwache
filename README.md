@@ -276,7 +276,7 @@ Im Shop-Reiter **Klasse**: je eine Waffe pro Weg der Fähigkeiten, alle drei **s
 | Waffe | Weg | Preis | Besonderheit |
 |---|---|---|---|
 | Flammenwerfer | Säuberer | 700 | Ein Feuerstrahl bis zehn Meter, solange du die Taste hältst (Tank für 9 Sekunden, zwei Tanks Reserve). Wen der Strahl trifft, der nimmt Schaden und **brennt zweieinhalb Sekunden weiter**. Feuer geht um Schilde herum |
-| Doppelbüchse .600 | Jäger | 650 | Zwei Läufe, zwei Schuss, jeder so hart wie anderthalb Treffer des Scharfschützengewehrs – und **gegen Spezial-Infizierte noch einmal die Hälfte mehr**. Kimme und Korn, kippt zum Laden auf |
+| Doppelbüchse .600 | Jäger | 650 | Zwei Läufe, zwei Schuss, jeder so hart wie gut zwei Treffer des Scharfschützengewehrs – und **gegen Spezial-Infizierte noch einmal die Hälfte mehr**. Die Geschosse **brennen** (Getroffene brennen fünf Sekunden weiter), gehen durch bis zu vier Gegner, werfen zurück, wer noch steht, und **prallen** bis zu zweimal von Wänden, Böden und Schilden ab, zum nächsten Gegner in der Richtung. Kimme und Korn, kippt zum Laden auf |
 | M107 Kaliber .50 | Brecher | 900 | Halbautomatisches schweres Scharfschützengewehr: **schießt von sich aus durch Schilde, ignoriert die Panzerung der C.R.U.** und geht durch bis zu fünf Körper. Fünf Schuss, starker Rückstoß |
 
 ### Aufsätze für M4A4, UMP45, AK-47 und G36

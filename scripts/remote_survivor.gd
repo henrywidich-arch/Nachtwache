@@ -193,7 +193,12 @@ func show_shot(to: Vector3, sound: String) -> void:
 		flame_to = to
 		return
 	visual.shot()
-	game.fx.tracer(visual.muzzle_position(), to)
+	if sound == "nitro":
+		# The double rifle's bullets burn.
+		game.fx.fire_trail(visual.muzzle_position(), to)
+		game.fx.fire_hit(to, (visual.muzzle_position() - to).normalized())
+	else:
+		game.fx.tracer(visual.muzzle_position(), to)
 	game.sounds.play_at(sound, visual.muzzle_position(), -3.0)
 	# A weapon that throws its empty cases does so in the partner's hand too (brass.gd).
 	if BrassCasings.SOUNDS.has(sound) and game.get("brass") != null:

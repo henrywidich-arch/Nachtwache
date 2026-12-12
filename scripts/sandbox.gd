@@ -8,7 +8,7 @@ extends Node
 ## that asks whether there is a story or a last round answers as it does there.
 
 ## What can be put on the field, in the order of the menu: [kind, name on the button].
-const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["spiker", "STACHLER"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"], ["monkey", "AFFE"], ["monkey_thrower", "BRÜLLAFFE"], ["ape", "SILBERRÜCKEN"]]
+const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["spiker", "STACHLER"], ["spiker2", "STACHLER 2"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"], ["monkey", "AFFE"], ["monkey_thrower", "BRÜLLAFFE"], ["ape", "SILBERRÜCKEN"]]
 ## The sharks, which only live in water: a click takes the survivor to the test pool
 ## (SharkPool) and puts them into it. [look, name on the button]
 const SHARKS := [["shark1", "HAI (VERSEUCHT)"], ["shark2", "HAI (BLAU)"]]
@@ -284,6 +284,10 @@ func _one(kind: String, at: Vector3) -> Infected:
 		# (v0.82) A Mauler in the Weed zombie's body: it bursts into its cloud when it falls.
 		enemy = game.spawn_enemy("mauler", "weedzombie")
 		enemy.position = at + Vector3(0, 0.08, 0)
+	elif kind in ["spiker", "spiker2"]:
+		# Each button brings its own look of the Spiker.
+		enemy = game.spawn_enemy("spiker", kind)
+		enemy.position = at + Vector3(0, 0.08, 0)
 	elif kind == "prowler_elite":
 		# The Prowler as it looks once it has fed (HiveProwler.ELITE_FROM).
 		enemy = game.spawn_enemy("prowler", "prowler_elite")
@@ -292,7 +296,7 @@ func _one(kind: String, at: Vector3) -> Infected:
 		enemy = game.spawn_enemy(kind)
 		enemy.position = at + Vector3(0, 0.08, 0)
 	# (The Spiker here shows its poses every time it gets close: to look at them.)
-	if kind == "spiker":
+	if kind in ["spiker", "spiker2"]:
 		enemy.menace_always = true
 	# He looks at whoever called him.
 	var to := player.global_position - at

@@ -89,7 +89,11 @@ const WEAPONS := {
 	# flame: no bullets but a stream of fire (see _flame); its magazine is its tank.
 	"flamer": {"label": "FLAMMENWERFER", "slot": 3, "price": 700, "group": "class", "sound": "flamer", "magazine": 150, "reserve_max": 300, "reload_time": 3.2, "interval": 0.06, "damage": 9.0, "head_multiplier": 1.0, "spread": 0.0, "kick": 0.0, "flash": 0.0, "flame": true},
 	# special: factor on what it does to special infected.
-	"nitro": {"label": "DOPPELBÜCHSE .600", "slot": 3, "price": 650, "group": "class", "sound": "nitro", "semi": true, "magazine": 2, "reserve_max": 36, "reload_time": 2.5, "interval": 0.25, "damage": 430.0, "head_multiplier": 1.8, "spread": 0.012, "kick": 0.085, "flash": 1.9, "punch": 3.0, "settle": 0.85, "zoom": 42.0, "aim_spread": 0.3, "special": 1.5, "pierce": 1},
+	# burning: its bullets burn - seconds whoever they strike goes on burning. blow: metres
+	# a second a bullet throws back whoever is still standing after it, at any distance.
+	# ricochet: how often a bullet glances off walls, floors and shields, looking for the
+	# next body (see _ricochet). Two shots and a long reload have to be worth it.
+	"nitro": {"label": "DOPPELBÜCHSE .600", "slot": 3, "price": 650, "group": "class", "sound": "nitro", "semi": true, "magazine": 2, "reserve_max": 36, "reload_time": 2.0, "interval": 0.25, "damage": 600.0, "head_multiplier": 1.8, "spread": 0.012, "kick": 0.085, "flash": 1.9, "punch": 3.0, "settle": 0.85, "zoom": 42.0, "aim_spread": 0.3, "special": 1.5, "pierce": 3, "burning": 5.0, "blow": 8.0, "ricochet": 2},
 	# shield: share of its damage that goes through a shield. armour: share of what a
 	# soldier's armour stops that it still stops against this weapon.
 	"fifty": {"label": "M107 KALIBER .50", "slot": 3, "price": 900, "group": "class", "sound": "fifty", "semi": true, "magazine": 5, "reserve_max": 30, "reload_time": 3.4, "interval": 0.7, "damage": 520.0, "head_multiplier": 2.0, "spread": 0.03, "kick": 0.075, "flash": 2.0, "punch": 3.0, "settle": 0.9, "scope": 11.0, "pierce": 4, "shield": 1.0, "armour": 0.0}
@@ -398,6 +402,11 @@ var melee_stop := 0.0
 const PUSH_NEAR := 3.0
 const PUSH_FAR := 12.0
 const PUSH_LEAST := 0.8
+## A bullet that glances off (ricochet): how far it still flies, the share of its force it
+## keeps each time, and how far off its true way a body may stand that it still finds (dot).
+const BOUNCE_REACH := 18.0
+const BOUNCE_FORCE := 0.7
+const BOUNCE_CONE := 0.35
 ## The syringe every survivor carries (key Q): the health it gives back, the seconds until
 ## it is ready again, and how long the hands are busy with it.
 const SYRINGE_HEAL := 30.0
@@ -468,6 +477,8 @@ var flame_voice: AudioStreamPlayer
 ## damage), and the seconds until the next report.
 var burn_report: Dictionary = {}
 var burn_wait := 0.0
+## The wall a piercing bullet ended in (what the ray said; empty: it hit none).
+var pierce_wall: Dictionary = {}
 var recoil := 0.0
 ## Muzzle climb that still has to settle back down.
 var climb := 0.0
@@ -2005,6 +2016,7 @@ func _carry(data: Dictionary, direction: Vector3, first: Infected, struck: Dicti
 ## A heavy bullet goes on through the body it hit: whoever stands behind is struck too,
 ## a little less hard each time. Returns where the bullet finally stops.
 func _pierce(data: Dictionary, passes: int, direction: Vector3, first: Infected, struck: Dictionary, from: Vector3) -> Vector3:
+	pierce_wall = {}
 	var through: Array[RID] = [get_rid(), first.get_rid(), first.head_box.get_rid()]
 	var force := 0.75
 	var stop := from
@@ -2020,6 +2032,8 @@ func _pierce(data: Dictionary, passes: int, direction: Vector3, first: Infected,
 			target = target.get_meta("infected")
 		if not target is Infected:
 			game.fx.dust(stop, hit.normal)
+			if not target is CharacterBody3D:
+				pierce_wall = hit
 			return stop
 		var enemy := target as Infected
 		var headshot := enemy.head_struck(head_zone, stop)
@@ -2036,6 +2050,77 @@ func _pierce(data: Dictionary, passes: int, direction: Vector3, first: Infected,
 		through.append(enemy.head_box.get_rid())
 		force *= 0.75
 	return stop
+
+## A burning bullet glances off what stopped it and flies on: towards the nearest body that
+## stands roughly that way and in sight, else simply where the wall sends it. Every body is
+## struck once by a shot. `hit`: the ray that ended at the wall or the shield.
+func _ricochet(data: Dictionary, hit: Dictionary, direction: Vector3, struck: Dictionary) -> void:
+	var skip: Array[RID] = [get_rid()]
+	for enemy: Infected in struck:
+		skip.append(enemy.get_rid())
+		skip.append(enemy.head_box.get_rid())
+	var force := BOUNCE_FORCE
+	var way := direction
+	for i in range(int(data.ricochet)):
+		# (Not back into the shield it has just rung off.)
+		var stopper: Object = hit.collider
+		if stopper.has_meta("infected"):
+			stopper = stopper.get_meta("infected")
+		if stopper is Infected:
+			skip.append((stopper as Infected).get_rid())
+			skip.append((stopper as Infected).head_box.get_rid())
+		var normal: Vector3 = hit.normal
+		if normal.length() < 0.5:
+			return
+		var from: Vector3 = hit.position + normal * 0.06
+		way = _bounce_way(from, way.bounce(normal).normalized(), normal, skip)
+		game.sounds.play_at("bolt", from, -2.0, randf_range(1.2, 1.5))
+		hit = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * BOUNCE_REACH, 1 | 4 | 8, skip))
+		var stop: Vector3 = from + way * BOUNCE_REACH if hit.is_empty() else hit.position
+		game.fx.fire_trail(from, stop)
+		game.net.send_fire_trail(from, stop)
+		if hit.is_empty():
+			return
+		game.fx.fire_hit(stop, hit.normal)
+		var target: Object = hit.collider
+		var head_zone: bool = target.has_meta("infected")
+		if head_zone:
+			target = target.get_meta("infected")
+		if target is Infected and not (target as Infected).blocks(way):
+			var enemy := target as Infected
+			var headshot := enemy.head_struck(head_zone, stop)
+			var damage: float = (float(data.damage) + weapon_level * 10.0) * force
+			if headshot:
+				damage *= maxf(1.0, float(data.head_multiplier) * float(enemy.spec.head_factor))
+			struck[enemy] = {"damage": damage * _bonus(data, enemy, headshot), "headshot": headshot, "direction": way, "through": false}
+			game.fx.blood(stop, way, true)
+			return
+		if not target is CharacterBody3D:
+			game.holes.add(stop, hit.normal)
+		force *= BOUNCE_FORCE
+
+## Where a bullet flies that has glanced off at `from` and would go `way`: to the body
+## closest to that way, if there is one in reach and in sight.
+func _bounce_way(from: Vector3, way: Vector3, normal: Vector3, skip: Array[RID]) -> Vector3:
+	var best := way
+	var rating := -INF
+	for node in get_tree().get_nodes_in_group("infected"):
+		var enemy := node as Infected
+		if enemy == null or enemy.dead or enemy.game != game or enemy.kind == "stalker" or skip.has(enemy.get_rid()):
+			continue
+		var chest := enemy.global_position + Vector3(0, float(enemy.spec.height) * 0.6, 0)
+		var gap := from.distance_to(chest)
+		if gap < 0.1 or gap > BOUNCE_REACH - 1.0:
+			continue
+		var to := (chest - from) / gap
+		var fit := to.dot(way)
+		if fit < BOUNCE_CONE or to.dot(normal) < 0.05 or fit - gap * 0.03 <= rating:
+			continue
+		if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, chest, 1)).is_empty():
+			continue
+		rating = fit - gap * 0.03
+		best = to
+	return best
 
 ## Floorboards inside the house, wet grass in the yard.
 func _footstep(volume: float) -> void:
@@ -2449,6 +2534,10 @@ func shoot(hand: int = 1) -> void:
 		if data.has("shells"):
 			pump_clock = 0.0
 			pump_cued = false
+	if data.has("blow"):
+		# Two barrels of .600: it goes through the whole view.
+		trauma = minf(1.0, trauma + 0.5)
+		camera.fov += 4.0
 	if data.has("bolt"):
 		bolt_clock = 0.0
 	if data.has("rotor"):
@@ -2486,6 +2575,8 @@ func shoot(hand: int = 1) -> void:
 		endpoint = origin + direction * 90
 		var query := PhysicsRayQueryParameters3D.create(origin, endpoint, 1 | 4 | 8 | WeedVisions.LAYER, [get_rid()])
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		# What a bullet that glances off does so from (empty: nothing).
+		var glance: Dictionary = {}
 		if not hit.is_empty():
 			endpoint = hit.position
 			var target: Object = hit.collider
@@ -2497,6 +2588,7 @@ func shoot(hand: int = 1) -> void:
 			# A few weapons do so by themselves.
 			var share: float = maxf(game.skills.shield_share(current_weapon), float(data.get("shield", 0.0))) if shielded else 1.0
 			if shielded and share <= 0.0:
+				glance = hit
 				# It rings off a shield: no blood, no harm, and the bullet stops there.
 				if marks < 4:
 					game.fx.dust(endpoint, hit.normal)
@@ -2543,6 +2635,7 @@ func shoot(hand: int = 1) -> void:
 				# A wall, a floor, a prop: it keeps the hole (a limited number of them).
 				if not target is CharacterBody3D:
 					game.holes.add(hit.position, hit.normal)
+					glance = hit
 				if marks < 4:
 					game.fx.dust(endpoint, hit.normal)
 			marks += 1
@@ -2551,9 +2644,19 @@ func shoot(hand: int = 1) -> void:
 				passes = 1
 			if passes > 0 and target is Infected and (not shielded or share > 0.0):
 				endpoint = _pierce(data, passes, direction, target as Infected, struck, endpoint)
+				glance = pierce_wall
 			elif data.has("carry") and target is Infected and not shielded and lets_shot_through(target as Infected):
 				endpoint = _carry(data, direction, target as Infected, struck, origin, endpoint)
-		if pellet < 8:
+		if data.has("burning"):
+			game.fx.fire_trail(muzzle, endpoint)
+			if not hit.is_empty():
+				game.fx.fire_hit(hit.position, hit.normal)
+			if not glance.is_empty():
+				if endpoint.distance_to(hit.position) > 0.5:
+					game.fx.fire_hit(endpoint, glance.normal)
+				if data.has("ricochet"):
+					_ricochet(data, glance, direction, struck)
+		elif pellet < 8:
 			game.fx.tracer(muzzle, endpoint)
 	# (Counted before the hits land: a body only gives what it had left.)
 	Tally.shot(game.tally, struck)
@@ -2574,6 +2677,15 @@ func shoot(hand: int = 1) -> void:
 		var push := 0.0
 		if data.has("push") and not bool(entry.get("through", false)):
 			push = float(data.push) * float(entry.pellets) / pellets * clampf(1.0 - (float(entry.near) - PUSH_NEAR) / (PUSH_FAR - PUSH_NEAR), 0.0, 1.0)
+		if data.has("blow") and not bool(entry.get("through", false)):
+			push = float(data.blow)
+		# A burning bullet sets alight before it strikes: whoever it kills falls in flames.
+		if data.has("burning"):
+			var tame: bool = game.skills.value("fire_tame") > 0.0
+			if game.net.joined:
+				game.net.report_burn(enemy, 0.0, tame, float(data.burning))
+			else:
+				(enemy as Infected).ignite(float(data.burning), null, tame)
 		if game.net.joined:
 			# The host decides what the hit does; show the flinch right away.
 			game.net.report_hit(enemy, entry.damage, entry.direction, entry.headshot, bool(entry.get("through", false)), push)

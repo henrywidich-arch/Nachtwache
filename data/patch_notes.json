@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.96",
+    "title": "Ein zweiter Stachler",
+    "sections": [
+      {
+        "title": "Gegner",
+        "items": [
+          "Den Stachler gibt es jetzt in zwei Gestalten: Die neue hat Stacheln am ganzen Körper und eigene Animationen für Gehen, Rennen, Angreifen, Drohen, Lauern, Treffer und Sterben. In den Horden kommt mal die eine, mal die andere.",
+          "Beide Stachler fallen jetzt in einem Zug: Der Körper wird schon mitten im Sturz schlaff und nimmt seinen Schwung mit, statt erst kurz steif liegen zu bleiben.",
+          "Testraum (F1 > GEGNER): neuer Knopf STACHLER 2 für die neue Gestalt."
+        ]
+      },
+      {
+        "title": "Waffen",
+        "items": [
+          "Die Doppelbüchse .600 verschießt jetzt Brandgeschosse: Sie ziehen eine Feuerspur, und wen sie treffen, der brennt fünf Sekunden weiter. Wer daran stirbt, fällt in Flammen.",
+          "Ihre Geschosse prallen bis zu zweimal von Wänden, Böden und Schilden ab und suchen sich den nächsten Gegner in der Richtung.",
+          "Sie schlägt härter zu: 600 statt 430 Schaden, durch bis zu vier Gegner statt zwei, wirft zurück, wer noch steht, und lädt in 2,0 statt 2,5 Sekunden nach."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.95",
     "title": "Rätsel in den Räumen, der neue Hai, Tokio lebt",
     "sections": [
