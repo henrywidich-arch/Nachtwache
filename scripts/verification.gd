@@ -8216,6 +8216,9 @@ func _sandbox(game: Node3D) -> void:
 			# (The weed zombie is a plain Mauler in a look of its own.)
 			if kind == "weedzombie":
 				good = one.kind == "mauler" and one.model.kind == "weedzombie"
+			# (The Spiker has two looks, each with a button of its own.)
+			if kind in ["spiker", "spiker2"]:
+				good = one.kind == "spiker" and one.model.kind == kind
 			good = good and one.wave == 5 and gap > 3.0 and gap < Sandbox.GAP + 6.0 and one.global_position.z < player.global_position.z - 2.0 and not one.is_physics_processing()
 		if not good:
 			placed = false

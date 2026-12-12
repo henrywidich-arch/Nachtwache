@@ -830,17 +830,23 @@ func _shove(id: int, direction: Vector3, damage: float, weapon: String = "bash")
 ## What a guest's flamethrower did to an enemy since his last report.
 ## `tame`: the guest has the ability that lets what its flamethrower lights go off
 ## harmlessly.
-func report_burn(enemy: Infected, damage: float, tame: bool = false) -> void:
-	_burn.rpc_id(1, enemy.net_id, damage, tame)
+## `seconds`: how long it goes on burning.
+func report_burn(enemy: Infected, damage: float, tame: bool = false, seconds: float = 2.5) -> void:
+	_burn.rpc_id(1, enemy.net_id, damage, tame, seconds)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _burn(id: int, damage: float, tame: bool = false) -> void:
+func _burn(id: int, damage: float, tame: bool = false, seconds: float = 2.5) -> void:
 	if not hosting or not is_instance_valid(remote):
 		return
 	for node in get_tree().get_nodes_in_group("infected"):
 		var enemy := node as Infected
 		if enemy.net_id == id:
-			game.scorch(enemy, clampf(damage, 0.0, 150.0), (enemy.global_position - remote.global_position).normalized(), remote, 2.5, tame)
+			seconds = clampf(seconds, 0.0, 6.0)
+			if damage <= 0.0:
+				# (Only set alight, by a burning bullet: its hit comes on its own.)
+				enemy.ignite(seconds, remote, tame)
+			else:
+				game.scorch(enemy, clampf(damage, 0.0, 150.0), (enemy.global_position - remote.global_position).normalized(), remote, seconds, tame)
 			return
 
 ## A guest hammers [E] to shake off the Leech that hangs on to it.
@@ -1050,6 +1056,16 @@ func _shot(from: Vector3, to: Vector3, sound: String) -> void:
 		remote.show_shot(to, sound)
 	if hosting and from.distance_to(to) > 0.5 and not Survivor.QUIET_SOUNDS.has(sound):
 		game.alarm(from, (to - from).normalized())
+
+## A burning bullet of the local player's glanced off: the partner sees where it went.
+func send_fire_trail(from: Vector3, to: Vector3) -> void:
+	if partner != 0:
+		_fire_trail.rpc_id(partner, from, to)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _fire_trail(from: Vector3, to: Vector3) -> void:
+	game.fx.fire_trail(from, to)
+	game.fx.fire_hit(to, (from - to).normalized())
 
 ## The local player helped the partner up.
 ## `ward`: seconds in which nothing hurts him who was helped up (a medic's are longer).

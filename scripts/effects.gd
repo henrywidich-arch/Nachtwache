@@ -489,6 +489,8 @@ func warm_up(center: Vector3) -> void:
 	blood_pool_at(center, 1.0)
 	dust(center, Vector3.UP)
 	tracer(center, center + Vector3(1, 1, 0))
+	fire_trail(center, center + Vector3(2, 1, 0))
+	fire_hit(center, Vector3.UP)
 	chunks(center, 3, 0.5)
 	spent_shell(center + Vector3.UP, Vector3.UP)
 	vanish(center)
@@ -1571,6 +1573,93 @@ func flame_stream() -> CPUParticles3D:
 	fire.scale_amount_max = 1.5
 	fire.scale_amount_curve = _curve([Vector2(0.0, 0.07), Vector2(0.45, 0.65), Vector2(1.0, 1.3)])
 	return fire
+
+## The way of a burning bullet: a glowing streak, and flames that hang along it for a
+## moment. Nothing of it is drawn right before the eye.
+func fire_trail(from: Vector3, to: Vector3) -> void:
+	var span := to - from
+	if span.length() < 0.4:
+		return
+	var way := span.normalized()
+	var start := from + way * minf(2.2, span.length() * 0.3)
+	var basis := Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT)
+	var streak := MeshInstance3D.new()
+	var rod := BoxMesh.new()
+	rod.size = Vector3(0.035, 0.035, start.distance_to(to))
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.albedo_color = Color(1.0, 0.55, 0.15, 0.95)
+	rod.material = glow
+	streak.mesh = rod
+	streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	transient.add_child(streak)
+	streak.global_transform = Transform3D(basis, (start + to) * 0.5)
+	var fade := streak.create_tween().set_parallel(true)
+	fade.tween_property(glow, "albedo_color", Color(0.9, 0.15, 0.0, 0.0), 0.22)
+	fade.tween_property(streak, "scale", Vector3(0.3, 0.3, 1.0), 0.22)
+	fade.chain().tween_callback(streak.queue_free)
+	# (The flames only along the first stretch: further off nobody sees them.)
+	var reach := minf(start.distance_to(to), 26.0)
+	var fire := _flames(clampi(int(reach * 5.0), 8, 90), 0.5, false)
+	fire.one_shot = true
+	fire.explosiveness = 0.95
+	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	fire.emission_box_extents = Vector3(0.03, 0.03, reach * 0.5)
+	fire.spread = 40.0
+	fire.gravity = Vector3(0, 1.6, 0)
+	fire.initial_velocity_min = 0.1
+	fire.initial_velocity_max = 0.5
+	fire.scale_amount_min = 0.14
+	fire.scale_amount_max = 0.32
+	fire.scale_amount_curve = _curve([Vector2(0.0, 0.8), Vector2(0.3, 1.0), Vector2(1.0, 0.2)])
+	transient.add_child(fire)
+	fire.global_transform = Transform3D(basis, start + way * reach * 0.5)
+	fire.emitting = true
+	fire.create_tween().tween_callback(fire.queue_free).set_delay(1.0)
+
+## A burning bullet strikes: a burst of fire thrown off the surface, sparks that fall, and
+## a light that flares up and dies.
+func fire_hit(point: Vector3, normal: Vector3) -> void:
+	var fire := _flames(22, 0.45, false)
+	fire.one_shot = true
+	fire.explosiveness = 0.9
+	fire.direction = normal
+	fire.spread = 65.0
+	fire.gravity = Vector3(0, 2.5, 0)
+	fire.initial_velocity_min = 0.6
+	fire.initial_velocity_max = 2.8
+	fire.scale_amount_min = 0.3
+	fire.scale_amount_max = 0.7
+	fire.scale_amount_curve = _curve([Vector2(0.0, 0.5), Vector2(0.25, 1.0), Vector2(1.0, 0.2)])
+	transient.add_child(fire)
+	fire.global_position = point + normal * 0.08
+	fire.emitting = true
+	var sparks := _flames(18, 0.7, false)
+	sparks.one_shot = true
+	sparks.explosiveness = 1.0
+	sparks.direction = normal
+	sparks.spread = 70.0
+	sparks.gravity = Vector3(0, -9.0, 0)
+	sparks.initial_velocity_min = 3.0
+	sparks.initial_velocity_max = 7.5
+	sparks.scale_amount_min = 0.05
+	sparks.scale_amount_max = 0.1
+	transient.add_child(sparks)
+	sparks.global_position = fire.global_position
+	sparks.emitting = true
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.5, 0.16)
+	lamp.light_energy = 4.0
+	lamp.omni_range = 6.0
+	transient.add_child(lamp)
+	lamp.global_position = point + normal * 0.35
+	var fade := lamp.create_tween()
+	fade.tween_property(lamp, "light_energy", 0.0, 0.4)
+	fade.tween_callback(lamp.queue_free)
+	fire.create_tween().tween_callback(fire.queue_free).set_delay(0.9)
+	sparks.create_tween().tween_callback(sparks.queue_free).set_delay(1.2)
 
 ## The small flame on the rag of a Molotov cocktail in flight (switched on by the bottle).
 func rag_flame() -> CPUParticles3D:

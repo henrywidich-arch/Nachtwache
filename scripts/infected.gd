@@ -66,7 +66,7 @@ const TYPES := {
 	# among the plain ones (Game.horde_kind) and, close to its prey, sometimes stops to threaten or to watch it
 	# before it strikes (see _menace).
 	"spiker": {
-		"label": "STACHLER", "visuals": ["spiker"],
+		"label": "STACHLER", "visuals": ["spiker", "spiker2"],
 		"voice": "growl", "idle": "moan", "strike": "attack", "pain": "pain", "death": "death",
 		"health": 170.0, "health_per_round": 9.0, "speed": 3.2, "speed_per_round": 0.05,
 		"damage": 14.0, "reach": 1.45, "attack_time": 0.8, "attack_gap": 1.35, "strike_at": 0.42,

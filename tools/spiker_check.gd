@@ -8,6 +8,9 @@ extends SceneTree
 
 var game: Node3D
 var folder := ""
+## Which of the two looks (--look=spiker2), and what its clips are called.
+var look := "spiker"
+var pre := "spk_"
 var eye: Camera3D
 var faults: Array[String] = []
 
@@ -22,6 +25,9 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			folder = arg.trim_prefix("--out=")
+		if arg == "--look=spiker2":
+			look = "spiker2"
+			pre = "spk2_"
 	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	game.check_mode = true
 	root.add_child(game)
@@ -46,17 +52,17 @@ func _behaviour() -> void:
 	var room: Sandbox = game.sandbox
 	var player: Survivor = game.player
 	room.god = true
-	var made: Array = room.spawn("spiker")
+	var made: Array = room.spawn(look)
 	if made.size() != 1:
 		faults.append("the test room put no Spiker down")
 		return
 	var one: Infected = made[0]
 	var library: Array = one.model.player.get_animation_list()
 	for clip in InfectedVisual.SPIKER_CLIPS:
-		if not library.has(clip):
+		if str(clip).begins_with(pre) and not library.has(clip):
 			faults.append("clip %s missing" % clip)
-	var run: Dictionary = one.model._clip("spk_run")
-	var walk: Dictionary = one.model._clip("spk_walk")
+	var run: Dictionary = one.model._clip(pre + "run")
+	var walk: Dictionary = one.model._clip(pre + "walk")
 	print("SPIKER body: %d bones, %d clips, walk %.2f / run %.2f (source measure), stride %.2f, eyes %s" % [one.model.skeleton.get_bone_count(), library.size(), float(walk.speed), float(run.speed), one.model.stride_scale, one.model.eyes != null])
 	if one.model.skeleton.get_bone_count() < 50 or not run.loop or float(run.speed) <= float(walk.speed):
 		faults.append("its own gaits are not as made")
@@ -75,9 +81,9 @@ func _behaviour() -> void:
 			struck = str(one.model.player.current_animation)
 			print("SPIKER strikes with %s after %.1f s" % [struck, i / 60.0])
 			break
-	if posed not in ["spk_threat", "spk_watch"]:
+	if posed not in [pre + "threat", pre + "watch"]:
 		faults.append("it did not pose before its prey (%s, came %.1f m)" % [posed, moved])
-	if not struck.begins_with("spk_"):
+	if not struck.begins_with(pre):
 		faults.append("it did not strike with its own blows afterwards (%s)" % struck)
 	# A hit breaks a pose off at once.
 	one.menace_wait = 0.0
@@ -97,7 +103,7 @@ func _behaviour() -> void:
 	await physics_frame
 	var fell := str(one.model.player.current_animation)
 	print("SPIKER falls: %s, loose %s" % [fell, one.model.loose_body])
-	if not one.dead or not (fell.begins_with("spk_death") or one.model.loose_body):
+	if not one.dead or not (fell.contains("death") or one.model.loose_body):
 		faults.append("it did not fall its own way (%s)" % fell)
 
 func _horde() -> void:
@@ -122,7 +128,7 @@ func _shots() -> void:
 	room.set_bare(true)
 	game.player.set_physics_process(false)
 	room.frozen = true
-	var made: Array = room.spawn("spiker")
+	var made: Array = room.spawn(look)
 	if made.is_empty():
 		faults.append("no Spiker")
 		return
@@ -147,11 +153,11 @@ func _shots() -> void:
 		model.state = "move"
 		model.busy_left = 0.0
 		model.gait = ""
-		var clip := str(take[1])
-		if clip.begins_with("spk_death"):
+		var clip := str(take[1]).replace("spk_", pre)
+		if clip.contains("death"):
 			model.die(clip)
 			model.player.speed_scale = 1.0
-		elif clip in ["spk_slash", "spk_lunge"]:
+		elif clip in [pre + "slash", pre + "lunge"]:
 			model.attack(1.2, float(model._clip(clip).strike), clip)
 			model.player.speed_scale = 1.0
 		elif clip != "":
@@ -160,11 +166,11 @@ func _shots() -> void:
 		for i in range(steps):
 			model.animate(1.0 / 60.0, float(take[3]))
 		var side: float = take[4]
-		var look := Vector3(sin(side * PI), 0, -cos(side * PI))
-		eye.global_position = at + look * 4.2 + Vector3(0, 1.3, 0)
-		eye.look_at(at + Vector3(0, 0.95 if not clip.begins_with("spk_death") else 0.3, 0))
+		var toward := Vector3(sin(side * PI), 0, -cos(side * PI))
+		eye.global_position = at + toward * 4.2 + Vector3(0, 1.3, 0)
+		eye.look_at(at + Vector3(0, 0.95 if not clip.contains("death") else 0.3, 0))
 		await _frames(4)
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(folder.path_join("spiker_%s.png" % take[0]))
+		root.get_texture().get_image().save_png(folder.path_join("%s_%s.png" % [look, take[0]]))
 		print("saved ", take[0])
 		model.player.stop()

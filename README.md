@@ -266,6 +266,7 @@ Du hast **zwei Primärwaffenplätze**, **einen schweren Waffenplatz** und **eine
 | SVD Dragunow | Schwer | 650 | 10 | Das zweite Scharfschützengewehr: **halbautomatisch**, ein Schuss pro Klick ohne Repetieren, zehn Schuss. Pro Treffer schwächer als der Repetierer, dafür rund dreimal so schnell; die Kugel geht durch zwei Körper. |
 | Maschinengewehr | Schwer | 800 | 100 | Gurtgefüttert aus einem Kasten unter der Waffe: **100 Schuss und 400 in Reserve**, 700 Schuss pro Minute, etwas mehr Schaden pro Kugel als das M4A4. Dafür streut es aus der Hüfte, und der Kastenwechsel dauert gut vier Sekunden. |
 | M21E | Schwer | 950 | 75 | Maschinengewehr im Kaliber 7,62 mit 75-Schuss-Trommel (rund 670 Schuss pro Minute, 38 Schaden): trifft härter als das MG und tritt kräftiger, lädt in 4 s. |
+| Doppelbüchse .600 | Schwer | 650 | 2 | Zwei Läufe, zwei Schuss, jeder so hart wie gut zwei Treffer des Scharfschützengewehrs – und **gegen Spezial-Infizierte noch einmal die Hälfte mehr**. Die Geschosse **brennen** (Getroffene brennen fünf Sekunden weiter), gehen durch bis zu vier Gegner, werfen zurück, wer noch steht, und **prallen** bis zu zweimal von Wänden, Böden und Schilden ab, zum nächsten Gegner in der Richtung. Kimme und Korn, kippt zum Laden auf |
 
 ### Spezialwaffen und Waffenkisten
 

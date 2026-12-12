@@ -375,6 +375,17 @@ const KINDS := {
 		"moves": {"run": ["spk_run"], "walk": ["spk_walk"], "attacks": ["spk_slash", "spk_slash_left", "spk_lunge"], "pace": [0.6, 1.6]},
 		# Its own falls only: on its back the spines would go through the floor.
 		"deaths": ["spk_death_forward", "spk_death_side"], "own_falls": true
+	},
+	# [spiker2 2026-12-12] The second look of the Spiker: Henry's Meshy figure with spines all over the body, 10,000
+	# triangles, his own rig. All its clips are Meshy motions made from words, cut and timed by
+	# tools/blender_make_spiker2.py.
+	"spiker2": {
+		"scene": preload("res://assets/models/spiker2.glb"), "source_height": 1.9, "height": 1.9, "set": "zombie",
+		"maps": "res://assets/models/spiker2_", "bundled": "spk2_",
+		"eye_color": Color(1.0, 0.13, 0.05), "eye_height": 1.811, "eye_gap": 0.031, "eye_center": 0.0086, "eye_size": 0.008,
+		"metallic": 0.1, "idle": "spk2_idle",
+		"moves": {"run": ["spk2_run"], "walk": ["spk2_walk"], "attacks": ["spk2_slash", "spk2_slash_left", "spk2_lunge"], "pace": [0.6, 1.6]},
+		"deaths": ["spk2_death_forward", "spk2_death_side"], "own_falls": true
 	}
 }
 ## The clips in the Spiker's file, under their names in the game ("spk_" + the name in the file). speed: ground
@@ -383,7 +394,11 @@ const SPIKER_CLIPS := {
 	"spk_idle": {"loop": true}, "spk_walk": {"loop": true, "speed": 1.0}, "spk_run": {"loop": true, "speed": 3.6},
 	"spk_slash": {"strike": 0.42}, "spk_slash_left": {"strike": 0.42}, "spk_lunge": {"strike": 0.52},
 	"spk_threat": {}, "spk_watch": {"loop": true},
-	"spk_death_forward": {"fall": true}, "spk_death_side": {"fall": true}
+	"spk_death_forward": {"fall": true}, "spk_death_side": {"fall": true},
+	"spk2_idle": {"loop": true}, "spk2_walk": {"loop": true, "speed": 0.43}, "spk2_run": {"loop": true, "speed": 3.21},
+	"spk2_slash": {"strike": 0.4}, "spk2_slash_left": {"strike": 0.4}, "spk2_lunge": {"strike": 0.5}, "spk2_flinch": {},
+	"spk2_threat": {}, "spk2_watch": {"loop": true},
+	"spk2_death_forward": {"fall": true}, "spk2_death_side": {"fall": true}
 }
 ## Clips that came in a model's own file: name -> what _clip says about it.
 static var bundled_clips: Dictionary = {}
@@ -890,6 +905,9 @@ func _add_bundled(library: AnimationLibrary, skel: Skeleton3D, own_rig: Dictiona
 ## The Spiker before its prey: "spk_threat" (the display) or "spk_watch" (crouched, watching) for `hold` seconds,
 ## unless something breaks it off first (wake).
 func menace(clip_name: String, hold: float) -> void:
+	# (The second look has the same poses under names of its own.)
+	if clip_name.begins_with("spk_"):
+		clip_name = str(config.get("bundled", "spk_")) + clip_name.trim_prefix("spk_")
 	if dying or not player.has_animation(clip_name):
 		return
 	_begin(clip_name, 0.3, 1.0, 0.0, hold, "scream")
@@ -1555,6 +1573,10 @@ func animate(delta: float, speed: float) -> void:
 	if state == "move" and not dying:
 		_stride(speed, delta)
 	player.advance(delta)
+	if falling:
+		_fall_on(delta)
+		if loose_body:
+			return
 	if travel_clip != "" and state in ["stagger", "attack"]:
 		if not (_clip(travel_clip).travel as PackedFloat32Array).is_empty():
 			var z := _travel_at(travel_clip, player.current_animation_position)
@@ -1827,6 +1849,9 @@ func stagger(heavy: bool, clip_name: String = "") -> float:
 	return hold
 
 func pick_flinch() -> String:
+	var own := str(config.get("bundled", "")) + "flinch"
+	if own != "flinch" and player.has_animation(own):
+		return own
 	var options := ["flinch"]
 	for clip_name in ["recoil", "flinch_left", "recoil_left", "zflinch", "zflinch_left"]:
 		if player.has_animation(clip_name):
@@ -1884,14 +1909,45 @@ func die(clip_name: String) -> void:
 	player.speed_scale = 1.0
 	var pace := randf_range(1.2, 1.4)
 	player.play(clip_name, 0.1, pace)
-	# (v0.95, Henry: the Stachler lay stiff after its fall.) A body with falls of its own goes
-	# loose near the end of its fall: it lies on its front or side by then, never on its spines,
-	# and the ragdoll lets it slump into the floor.
-	if config.get("own_falls", false) and player.has_animation(clip_name):
-		var after := player.get_animation(clip_name).length / pace * 0.82
-		get_tree().create_timer(after, false).timeout.connect(func() -> void:
-			if is_instance_valid(self) and is_inside_tree() and not loose_body:
-				topple(Vector3.ZERO, false, true))
+	# A body with falls of its own goes loose in the middle of them (see _fall_on).
+	falling = bool(config.get("own_falls", false)) and player.has_animation(clip_name)
+	fall_was.clear()
+
+## (v0.96, Henry: between the Stachler's fall and its ragdoll it lay stiff for a moment.) A fall
+## made for the body comes to rest at its end. So the ragdoll takes over while the body is still
+## going down - its head lower than FALL_LOOSE of its height, or the clip nearly over - and every
+## part goes on as fast as the clip moved it. By then it falls on its front or side, not on its spines.
+const FALL_LOOSE := 0.42
+var falling := false
+## Where each bone was one step ago, in the world, and how long that step was.
+var fall_was: Dictionary = {}
+var fall_step := 0.0
+
+func _fall_on(delta: float) -> void:
+	if not player.is_playing():
+		falling = false
+		return
+	var low := _bone_at(rig.head.index).y - global_position.y < FALL_LOOSE * float(config.height)
+	var late := player.current_animation_position > player.current_animation_length * 0.82
+	fall_step = delta
+	if not fall_was.is_empty() and delta > 0.0 and death_time > 0.3 and (low or late) and topple(Vector3.ZERO, false, true):
+		falling = false
+		fall_was.clear()
+		return
+	for bone in skeleton.get_bone_count():
+		fall_was[bone] = skeleton.global_transform * skeleton.get_bone_global_pose(bone)
+
+## A part of the body that has just gone loose goes on as the clip moved its bone.
+func _carry_on(limb: Dictionary) -> void:
+	var body: RigidBody3D = limb.body
+	var now := body.global_transform
+	var was: Transform3D = (fall_was[int(limb.bone)] as Transform3D) * (limb.offset as Transform3D).affine_inverse()
+	body.linear_velocity = ((now.origin - was.origin) / fall_step).limit_length(6.0)
+	var turn := (now.basis.get_rotation_quaternion() * was.basis.get_rotation_quaternion().inverse()).normalized()
+	if turn.w < 0.0:
+		turn = -turn
+	var angle := turn.get_angle()
+	body.angular_velocity = (turn.get_axis() * angle / fall_step).limit_length(12.0) if angle > 0.0005 else Vector3.ZERO
 
 ## Sinks to its knees and shrinks away; used by the Crusher inside its acid cloud.
 func dissolve() -> void:
@@ -2027,6 +2083,8 @@ func topple(fling: Vector3, headshot: bool = false, after_fall: bool = false) ->
 		body.linear_velocity = fling * (1.6 if limb == struck else 0.85)
 		if limb == pelvis or limb == chest:
 			body.angular_velocity = tip
+		if after_fall and fall_was.has(int(limb.bone)):
+			_carry_on(limb)
 	loose_body = true
 	loose_for = 0.0
 	still_for = 0.0
