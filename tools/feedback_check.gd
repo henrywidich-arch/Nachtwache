@@ -91,7 +91,7 @@ func run(game: Node3D) -> void:
 	var cost: int = game.price(350)
 	var bought: bool = game.buy_melee("machete")
 	expect(bought and player.melee_weapon == "machete" and game.credits == 1000 - cost and player.melee_owned.has("bash"), "The melee shelf buys and equips a machete while keeping the free weapon bash")
-	expect(not hud.counter.strip.visible and hud.counter.purse.text.ends_with("◈") and hud.counter.tabs.get_child_count() == 8 and (hud.counter.tabs.get_child(0) as Button).icon != null, "The shop has eight icon tabs and no separate attachments tab")
+	expect(not hud.counter.strip.visible and hud.counter.purse.text.ends_with("◈") and hud.counter.tabs.get_child_count() == 7 and (hud.counter.tabs.get_child(0) as Button).icon != null, "The shop has seven icon tabs and no separate attachments tab")
 	expect(not game.sell_weapon("pistol") and player.inventory.has("pistol"), "The issued fallback pistol cannot be sold")
 	game.resume_run()
 	player.global_position = Vector3(0, 0.05, 22)
