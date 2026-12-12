@@ -116,6 +116,11 @@ func issue(game: Node3D, id: String, instead_of: String = "") -> bool:
 func run(game: Node3D) -> void:
 	# The classes rest, but in the blocks that are about them.
 	game.skills.active = false
+	# No garden gnomes: now and then a Mauler is the weed one, and its high would beat the
+	# survivor down in the middle of a check that is about something else.
+	game.child_entered_tree.connect(func(node: Node) -> void:
+		if node is WeedVisions:
+			node.queue_free())
 	# The operators stay out of the older checks, which count what a round brings; the block
 	# that is about them lets them in.
 	game.operators_enabled = false
