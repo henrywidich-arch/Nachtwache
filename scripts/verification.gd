@@ -268,6 +268,9 @@ func run(game: Node3D) -> void:
 	straggler.receive_hit(1.0, Vector3.BACK)
 	await wait(1.6)
 	var hurried: float = straggler.get_real_velocity().length()
+	# (No step aside, which comes by chance and is fast, while it is measured.)
+	straggler.juke_left = 0.0
+	straggler.juke_wait = 99.0
 	straggler.position = Vector3(0, 0.05, 8.0)
 	straggler.repath_left = 0.0
 	await wait(0.6)
