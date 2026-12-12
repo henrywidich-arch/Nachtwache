@@ -1793,27 +1793,20 @@ func _sofa(pos: Vector3, yaw: float, color: Color, length: float = 2.0) -> void:
 		batch.ellipsoid(mats["cloth"], frame * Vector3(side * (length * 0.5 - 0.36), 0.66, -0.06), Vector3(0.2, 0.18, 0.07), pillow, frame.basis * Basis(Vector3.FORWARD, side * 0.35) * Basis(Vector3.RIGHT, -0.3), 10, 6)
 	_solid(pos + Vector3(0, 0.48, 0), Vector3(length, 0.96, 0.86), true, yaw)
 
-func _crate(pos: Vector3, size: Vector3, color: Color, yaw: float = 0.0, solid: bool = true) -> void:
-	var frame := Transform3D(Basis(Vector3.UP, yaw), pos)
-	_placed(frame, "furniture_wood", Vector3(0, size.y * 0.5, 0), size, color)
-	for face in [-1.0, 1.0]:
-		var z: float = face * (size.z * 0.5 + 0.012)
-		_placed(frame, "furniture_wood", Vector3(0, size.y * 0.5, z), Vector3(size.x + 0.02, 0.09, 0.025), color.darkened(0.3))
-		for edge in [-1.0, 1.0]:
-			var x: float = edge * (size.x * 0.5 - 0.04)
-			_placed(frame, "furniture_wood", Vector3(x, size.y * 0.5, z), Vector3(0.08, size.y, 0.025), color.darkened(0.22))
-	_placed(frame, "furniture_wood", Vector3(0, size.y + 0.012, 0), Vector3(size.x + 0.03, 0.025, size.z + 0.03), color.lightened(0.04))
+## (v0.98) Models from Meshy, the crate stretched to the size asked for. `color` is what the
+## old boxes wore; it still rolls the barrel's dice.
+func _crate(pos: Vector3, size: Vector3, _color: Color, yaw: float = 0.0, solid: bool = true) -> void:
+	_farm_prop("crate", pos, yaw, 60.0, size + Vector3(0.02, 0.025, 0.02))
 	if solid:
 		_firm_solid(pos + Vector3(0, size.y * 0.5, 0), size, true, yaw)
 
 func _barrel(pos: Vector3, color: Color = Color("4a3a2c")) -> void:
-	batch.cylinder(mats["metal"], pos, 0.3, 0.3, 0.92, _vary(color, 0.04), 10)
-	for ring in [0.22, 0.7]:
-		batch.cylinder(mats["metal"], pos + Vector3(0, ring, 0), 0.315, 0.315, 0.04, Color("1f1c19"), 10, Basis.IDENTITY, false)
+	_vary(color, 0.04)
+	_farm_prop("barrel", pos, pos.x * 3.7 + pos.z * 5.3)
 	_solid(pos + Vector3(0, 0.46, 0), Vector3(0.6, 0.92, 0.6))
 
 ## Open shelving with its back against local -z, filled with tins, jars and boxes.
-func _shelf(pos: Vector3, yaw: float, width: float, depth: float, height: float, levels: int, color: Color, filled: float = 0.7) -> void:
+func _shelf(pos: Vector3, yaw: float, width: float, depth: float, height: float, levels: int, color: Color, filled: float = 0.7, goods_kind: String = "") -> void:
 	var frame := Transform3D(Basis(Vector3.UP, yaw), pos)
 	# (The back stands a little inside the uprights and the boards end in front of it: faces
 	# in one plane flicker.)
@@ -1821,12 +1814,17 @@ func _shelf(pos: Vector3, yaw: float, width: float, depth: float, height: float,
 	for edge in [-1.0, 1.0]:
 		var x: float = edge * (width * 0.5 - 0.02)
 		_placed(frame, "furniture_wood", Vector3(x, height * 0.5, 0), Vector3(0.04, height, depth), color)
+	# (v0.98) With `goods_kind` models stand on the boards; the boxes still roll their dice.
+	var real := batch
 	var goods := [Color("4d5a45"), Color("6b5a3c"), Color("5a4a44"), Color("3f4a52"), Color("70654b"), Color("4b3f33")]
 	for level in range(levels + 1):
 		var y := 0.08 + level * (height - 0.12) / levels
 		_placed(frame, "furniture_wood", Vector3(0, y, 0.018), Vector3(width - 0.04, 0.035, depth - 0.036), color.lightened(0.05))
 		if level == levels:
 			continue
+		if goods_kind != "":
+			_shelf_goods(frame, goods_kind, width, y + 0.018, level, filled)
+			batch = MeshBatch.new()
 		var slots := maxi(1, int(width / 0.42))
 		for slot in range(slots):
 			if random.randf() > filled:
@@ -1834,7 +1832,45 @@ func _shelf(pos: Vector3, yaw: float, width: float, depth: float, height: float,
 			var item := Vector3(random.randf_range(0.16, 0.32), random.randf_range(0.12, minf(0.34, (height - 0.12) / levels - 0.08)), depth * random.randf_range(0.45, 0.7))
 			var tone: Color = goods[random.randi() % goods.size()]
 			_placed(frame, "plain", Vector3(-width * 0.5 + 0.26 + slot * (width - 0.52) / maxf(1.0, slots - 1.0) + random.randf_range(-0.03, 0.03), y + 0.02 + item.y * 0.5, random.randf_range(-0.03, 0.04)), item, _vary(tone, 0.05), Vector3(0, random.randf_range(-12, 12), 0))
+		batch = real
 	_solid(pos + Vector3(0, height * 0.5, 0), Vector3(width, height, depth), true, yaw)
+
+## What stands on the shelves: the models of a kind and how wide each is.
+const SHELF_GOODS := {
+	"books": [["books", 0.84], ["books", 0.84], ["books2", 0.56]],
+	"stores": [["jars", 0.84], ["jars", 0.84], ["jars", 0.84], ["boxes", 1.0]],
+	"boxes": [["boxes", 1.0], ["boxes", 1.0], ["jars", 0.84]]
+}
+
+## Fills one board of a shelf from left to right. It has dice of its own, seeded by the
+## place, so that a shelf looks the same in every run and moves nothing built after it.
+func _shelf_goods(frame: Transform3D, kind: String, width: float, y: float, level: int, filled: float) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(Vector3i((frame.origin * 10.0).round())) + level * 977
+	var kinds: Array = SHELF_GOODS[kind]
+	var x := -width * 0.5 + 0.06
+	var pick := dice.randi() % kinds.size()
+	if width < 1.9 and kind != "books":
+		# Room for one piece alone: not always at the left end.
+		x += dice.randf_range(0.0, width - 1.15)
+	while true:
+		# The widest piece that still fits, beginning with another one each time.
+		var piece: Array = []
+		for k in range(kinds.size()):
+			var offer: Array = kinds[(pick + k) % kinds.size()]
+			if x + float(offer[1]) <= width * 0.5 - 0.04:
+				piece = offer
+				break
+		if piece.is_empty():
+			return
+		pick += 1 + dice.randi() % kinds.size()
+		var wide := float(piece[1])
+		if dice.randf() > filled:
+			x += wide * dice.randf_range(0.3, 0.6)
+			continue
+		var at := frame * Vector3(x + wide * 0.5, y, dice.randf_range(-0.02, 0.03))
+		_farm_prop(str(piece[0]), at, frame.basis.get_euler().y + dice.randf_range(-0.03, 0.03), 15.0)
+		x += wide + dice.randf_range(0.01, 0.08)
 
 func _rug(center: Vector3, size: Vector2, color: Color) -> void:
 	_part("cloth", center + Vector3(0, 0.022, 0), Vector3(size.x, 0.012, size.y), color.darkened(0.15))
@@ -1913,16 +1949,21 @@ func _commit_bales() -> void:
 
 ## Big round bale lying on its side; its axis points along local x.
 func _round_bale(pos: Vector3, yaw: float) -> void:
-	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, PI / 2)
-	batch.cylinder(mats["straw"], pos + Vector3(0, 0.75, 0) + Basis(Vector3.UP, yaw) * Vector3(0.6, 0, 0), 0.75, 0.75, 1.2, _vary(Color("5b4d2c"), 0.03), 14, turn)
+	_vary(Color("5b4d2c"), 0.03)
+	_farm_prop("roundbale", pos, yaw, 110.0)
 	_solid(pos + Vector3(0, 0.75, 0), Vector3(1.2, 1.5, 1.4), true, yaw)
 
 ## Stacked firewood; the logs point along local x, the pile runs along local z.
 func _woodpile(pos: Vector3, yaw: float, logs: int, rows: int) -> void:
 	var turn := Basis(Vector3.UP, yaw)
+	# (The old logs are still built, into a batch that is thrown away: they roll dice.)
+	var real := batch
+	batch = MeshBatch.new()
 	for row in range(rows):
 		for i in range(logs - row):
 			batch.cylinder(mats["plank_v"], pos + turn * Vector3(0.65, 0.16 + row * 0.27, (i - (logs - row - 1) * 0.5) * 0.3), 0.15, 0.14, 1.3, _vary(Color("3b2f24"), 0.04), 7, turn * Basis(Vector3.BACK, PI / 2))
+	batch = real
+	_farm_prop("woodpile", pos, yaw + PI / 2, 80.0)
 	_solid(pos + Vector3(0, rows * 0.135 + 0.05, 0), Vector3(1.3, maxf(0.9, rows * 0.27 + 0.1), logs * 0.3 + 0.1), true, yaw)
 
 # ---------------------------------------------------------------- farmhouse
@@ -2323,9 +2364,9 @@ func _build_ground_floor() -> void:
 	_persian_rug(Vector3(0, 0, 3.4), Vector2(4.6, 3.75), "rug_red")
 	_prop("furniture_wood", Vector3(-4.62, 0.24, 7.2), Vector3(0.5, 0.48, 2.0), Color("43372b"))
 	_table(Vector3(-4.4, 0, -0.9), Vector3(0.9, 0.84, 1.3), Color("3f3327"))
-	_part("metal", Vector3(-4.45, 1.01, -0.9), Vector3(0.5, 0.34, 0.72), Color("262a26"))
-	_glow_box(Vector3(-4.19, 1.05, -0.97), Vector3(0.012, 0.09, 0.3), Color("7fe0a4"), 2.2)
-	_part("metal", Vector3(-4.5, 1.55, -0.6), Vector3(0.015, 0.75, 0.015), Color("8d9088"))
+	_farm_prop("radio", Vector3(-4.45, 0.84, -0.9), PI / 2, 24.0)
+	_glow_box(Vector3(-4.315, 1.165, -0.86), Vector3(0.008, 0.035, 0.14), Color("7fe0a4"), 2.2)
+	_part("metal", Vector3(-4.5, 1.57, -0.66), Vector3(0.015, 0.75, 0.015), Color("8d9088"))
 	_barrel(Vector3(4.45, 0, -0.4))
 	_barrel(Vector3(4.4, 0, -1.2))
 	_crate(Vector3(4.3, 0, 7.5), Vector3(1.0, 0.9, 1.0), Color("4f4636"), 0.1)
@@ -2352,31 +2393,35 @@ func _build_ground_floor() -> void:
 	_persian_rug(Vector3(10.3, 0, 5.1), Vector2(5.4, 4.6), "rug_blue", PI / 2)
 	_ghost(func() -> void: _sofa(Vector3(8.9, 0, 5.1), PI / 2, Color("3c3f33"), 2.2))
 	_haven_model("painted_wooden_sofa", Vector3(8.9, 0, 5.1), PI / 2, 0.9)
-	_sofa(Vector3(10.4, 0, 1.9), 0.0, Color("3a3d35"), 2.0)
+	_farm_prop("sofa", Vector3(10.4, 0, 1.9), 0.0)
+	_solid(Vector3(10.4, 0.48, 1.9), Vector3(2.0, 0.96, 0.86))
 	_ghost(func() -> void: _sofa(Vector3(10.0, 0, 7.7), PI, Color("453a30"), 1.0))
 	_haven_model("ArmChair_01", Vector3(10.0, 0, 7.7), PI)
 	_table(Vector3(10.6, 0, 5.1), Vector3(0.7, 0.42, 1.2), Color("3f3327"))
-	_shelf(Vector3(5.3, 0, 7.0), PI / 2, 2.6, 0.4, 2.2, 5, Color("3f352a"), 0.85)
-	_prop("furniture_wood", Vector3(5.42, 0.62, -0.8), Vector3(0.65, 1.25, 1.6), Color("1f1915"))
-	_part("plain", Vector3(5.8, 0.78, -0.8), Vector3(0.22, 0.03, 1.4), Color("8f8a78"))
-	_prop("furniture_wood", Vector3(6.25, 0.24, -0.8), Vector3(0.4, 0.48, 0.7), Color("2a211a"))
-	_prop("furniture_wood", Vector3(6.4, 1.05, -2.62), Vector3(0.6, 2.1, 0.4), Color("3a2e23"))
-	_part("plain", Vector3(6.4, 1.75, -2.41), Vector3(0.34, 0.34, 0.02), Color("b9b39f"))
+	_shelf(Vector3(5.3, 0, 7.0), PI / 2, 2.6, 0.4, 2.2, 5, Color("3f352a"), 0.85, "books")
+	_farm_prop("piano", Vector3(5.48, 0, -0.8), PI / 2)
+	_solid(Vector3(5.45, 0.72, -0.8), Vector3(0.7, 1.45, 1.5))
+	_farm_prop("stool", Vector3(6.25, 0, -0.8), PI / 2, 24.0)
+	_solid(Vector3(6.25, 0.24, -0.8), Vector3(0.4, 0.48, 0.7))
+	_farm_prop("clock", Vector3(6.4, 0, -2.66), 0.0)
+	_solid(Vector3(6.4, 1.05, -2.62), Vector3(0.6, 2.1, 0.4))
 	_crate(Vector3(8.8, 0, 8.45), Vector3(1.1, 0.5, 0.55), Color("3f3327"))
 	_fixture("drum", Vector3(9.0, 2.5, -0.6), 2.0, 6.5, 0.16)
 	# --- Kitchen: counter under the windows, an island, the breach in the west wall.
-	_prop("furniture_wood", Vector3(-9.45, 0.45, -8.53), Vector3(6.5, 0.9, 0.62), Color("4a4233"))
-	_part("stone", Vector3(-9.45, 0.92, -8.53), Vector3(6.6, 0.05, 0.68), Color("605c53"))
+	# (v0.98) The counter ends at the cooker, which stands between it and the fridge.
+	_part("furniture_wood", Vector3(-9.845, 0.45, -8.53), Vector3(5.71, 0.9, 0.62), Color("4a4233"))
+	_solid(Vector3(-9.45, 0.45, -8.53), Vector3(6.5, 0.9, 0.62))
+	_part("stone", Vector3(-9.87, 0.92, -8.53), Vector3(5.76, 0.05, 0.68), Color("605c53"))
 	_part("metal", Vector3(-10.2, 0.93, -8.53), Vector3(0.7, 0.06, 0.45), Color("7a7d7c"))
-	_part("metal", Vector3(-7.0, 0.95, -8.53), Vector3(0.75, 0.08, 0.6), Color("1d1d1c"))
+	_farm_prop("cooker", Vector3(-6.58, 0, -8.5), 0.0)
 	for x in [-11.95, -8.5]:
 		_part("furniture_wood", Vector3(x, 2.4, -8.68), Vector3(1.3, 0.7, 0.34), Color("463e30"))
-	_prop("metal", Vector3(-5.5, 0.9, -8.45), Vector3(0.7, 1.8, 0.72), Color("76756a"))
-	_part("metal", Vector3(-5.5, 1.3, -8.07), Vector3(0.5, 0.04, 0.03), Color("2a2a28"))
+	_farm_prop("fridge", Vector3(-5.5, 0, -8.45), 0.0)
+	_solid(Vector3(-5.5, 0.9, -8.45), Vector3(0.7, 1.8, 0.72))
 	_prop("furniture_wood", Vector3(-8.8, 0.45, -5.0), Vector3(2.0, 0.9, 1.1), Color("463e30"))
 	_part("furniture_wood", Vector3(-8.8, 0.93, -5.0), Vector3(2.15, 0.06, 1.25), Color("5a4b38"))
 	_part("metal", Vector3(-8.3, 1.03, -5.1), Vector3(0.34, 0.14, 0.34), Color("2a2a28"))
-	_shelf(Vector3(-11.9, 0, -1.3), PI, 1.8, 0.4, 2.0, 4, Color("463e30"), 0.8)
+	_shelf(Vector3(-11.9, 0, -1.3), PI, 1.8, 0.4, 2.0, 4, Color("463e30"), 0.8, "stores")
 	_table(Vector3(-6.3, 0, -1.9), Vector3(1.0, 0.76, 0.9), wood)
 	_chair(Vector3(-7.15, 0, -1.9), PI / 2, wood)
 	_chair(Vector3(-6.3, 0, -2.75), 0.0, wood, true)
@@ -2395,13 +2440,14 @@ func _build_ground_floor() -> void:
 	_ghost(func() -> void: _part("furniture_wood", Vector3(-12.57, 0.48, 4.0), Vector3(0.5, 0.95, 1.7), Color("3f3327")))
 	_solid(Vector3(-12.57, 0.48, 4.0), Vector3(0.5, 0.95, 1.7))
 	_haven_model("painted_wooden_cabinet", Vector3(-12.53, 0, 4.0), PI / 2)
-	_shelf(Vector3(-12.0, 0, -0.68), 0.0, 1.6, 0.42, 2.1, 4, Color("3f352a"), 0.6)
-	_prop("furniture_wood", Vector3(-5.37, 1.0, 7.2), Vector3(0.5, 2.0, 1.5), Color("3d3227"))
+	_shelf(Vector3(-12.0, 0, -0.68), 0.0, 1.6, 0.42, 2.1, 4, Color("3f352a"), 0.75, "books")
+	_farm_prop("china", Vector3(-5.37, 0, 7.2), -PI / 2)
+	_solid(Vector3(-5.37, 1.0, 7.2), Vector3(0.5, 2.0, 1.5))
 	_ghost(func() -> void: _fixture("candles", Vector3(-9.4, 2.35, 4.6), 2.2, 9.0, 0.1, CEILING, true))
 	_haven_model("Chandelier_01", Vector3(-9.4, CEILING, 4.6), 0.3, 1.05, Basis.IDENTITY, {"lamps_classic_chandelier_1": [Color("ffc483"), 1.6, true]})
 	# --- Supply room: shelves, crates and barrels around the two stations.
-	_shelf(Vector3(6.7, 0, -8.63), 0.0, 2.2, 0.42, 2.1, 4, Color("3f352a"), 0.85)
-	_shelf(Vector3(10.6, 0, -8.63), 0.0, 1.6, 0.42, 2.1, 4, Color("3f352a"), 0.85)
+	_shelf(Vector3(6.7, 0, -8.63), 0.0, 2.2, 0.42, 2.1, 4, Color("3f352a"), 0.85, "stores")
+	_shelf(Vector3(10.6, 0, -8.63), 0.0, 1.6, 0.42, 2.1, 4, Color("3f352a"), 0.85, "stores")
 	_crate(Vector3(5.75, 0, -3.62), Vector3(1.0, 0.9, 0.9), Color("4f4636"))
 	_crate(Vector3(5.8, 0.92, -3.6), Vector3(0.72, 0.62, 0.72), Color("463d30"), 0.3)
 	_crate(Vector3(6.85, 0, -3.58), Vector3(0.9, 0.9, 0.8), Color("4a4133"), -0.1)
@@ -2409,8 +2455,8 @@ func _build_ground_floor() -> void:
 	_barrel(Vector3(11.65, 0, -3.45), Color("3d4438"))
 	_fixture("enamel", Vector3(9.0, 2.5, -6.0), 2.2, 6.5, 0.1)
 	# --- Stair hall: the wardrobe behind the shop wall and a bench by the back door.
-	_prop("furniture_wood", Vector3(0, 1.0, -3.4), Vector3(2.2, 2.0, 0.55), Color("3d3227"))
-	_part("plank_v", Vector3(0, 1.0, -3.69), Vector3(0.03, 1.8, 0.02), Color("1f1915"))
+	_farm_prop("wardrobe", Vector3(0, 0, -3.4), PI, 60.0, Vector3(1.3, 1, 1))
+	_solid(Vector3(0, 1.0, -3.4), Vector3(2.2, 2.0, 0.55))
 	_fixture("lantern", Vector3(0.5, 2.45, -5.0), 2.0, 8.5, 0.12, CEILING, true)
 	_dress_ground_floor()
 
@@ -2421,7 +2467,7 @@ func _build_upper_floor() -> void:
 	# --- Landing and gallery.
 	_crate(Vector3(4.1, floor_y, -8.2), Vector3(1.2, 0.9, 1.0), Color("4f4636"))
 	_crate(Vector3(4.15, floor_y + 0.92, -8.25), Vector3(0.8, 0.7, 0.8), Color("463d30"), 0.2)
-	_shelf(Vector3(-4.7, floor_y, -1.6), PI / 2, 2.0, 0.4, 2.0, 4, Color("3f352a"), 0.6)
+	_shelf(Vector3(-4.7, floor_y, -1.6), PI / 2, 2.0, 0.4, 2.0, 4, Color("3f352a"), 0.75, "books")
 	_crate(Vector3(4.5, floor_y, -1.6), Vector3(0.7, 0.9, 1.6), Color("3f3327"))
 	_crate(Vector3(-4.4, floor_y, 8.3), Vector3(0.9, 0.9, 0.9), Color("4a4133"), 0.15)
 	_fixture("globe", Vector3(0.4, 5.45, -4.2), 2.3, 10.0, 0.12, UPPER_TOP, true)
@@ -2429,8 +2475,10 @@ func _build_upper_floor() -> void:
 	# --- West wing: a bedroom in the north, a dormitory in the south.
 	_bed(Vector3(-11.7, floor_y, -1.75), 0.0, Color("4a3f37"))
 	_bed(Vector3(-5.65, floor_y, -7.8), PI / 2, Color("3c4438"))
-	_prop("furniture_wood", Vector3(-5.4, floor_y + 1.0, -2.6), Vector3(0.55, 2.0, 1.6), Color("3d3227"))
-	_prop("furniture_wood", Vector3(-12.57, floor_y + 0.5, -3.9), Vector3(0.5, 1.0, 1.3), Color("3f3327"))
+	_farm_prop("wardrobe", Vector3(-5.4, floor_y, -2.6), -PI / 2)
+	_solid(Vector3(-5.4, floor_y + 1.0, -2.6), Vector3(0.55, 2.0, 1.6))
+	_farm_prop("dresser", Vector3(-12.57, floor_y, -3.9), PI / 2)
+	_solid(Vector3(-12.57, floor_y + 0.5, -3.9), Vector3(0.5, 1.0, 1.3))
 	_persian_rug(Vector3(-9.0, floor_y, -5.0), Vector2(3.0, 2.4), "rug_blue")
 	_fixture("drum", Vector3(-9.0, 5.5, -5.0), 1.9, 8.0, 0.2, UPPER_TOP, true)
 	_bed(Vector3(-11.7, floor_y, 3.95), 0.0, Color("3c4438"))
@@ -2440,19 +2488,22 @@ func _build_upper_floor() -> void:
 	_crate(Vector3(-12.3, floor_y, 8.2), Vector3(0.9, 0.9, 0.9), Color("4f4636"), 0.2)
 	_table(Vector3(-8.6, floor_y, 5.6), Vector3(1.4, 0.76, 0.9), wood)
 	for i in range(3):
-		_part("metal", Vector3(-9.0 + i * 0.42, floor_y + 0.88, 5.6), Vector3(0.3, 0.2, 0.42), _vary(Color("4e5a3c"), 0.03), Vector3(0, random.randf_range(-15, 15), 0))
+		_vary(Color("4e5a3c"), 0.03)
+		_farm_prop("ammobox", Vector3(-9.04 + i * 0.44, floor_y + 0.76, 5.6), PI + deg_to_rad(random.randf_range(-15, 15)), 20.0)
 	_fixture("dome", Vector3(-9.0, 5.55, 4.0), 2.1, 9.0, 0.1, UPPER_TOP, true)
 	# --- East wing: a store loft in the north, the master bedroom with the balcony door.
-	_shelf(Vector3(5.3, floor_y, -7.8), PI / 2, 1.8, 0.4, 2.0, 4, Color("3f352a"), 0.8)
+	_shelf(Vector3(5.3, floor_y, -7.8), PI / 2, 1.8, 0.4, 2.0, 4, Color("3f352a"), 0.8, "boxes")
 	_crate(Vector3(8.8, floor_y, -8.3), Vector3(1.1, 0.9, 0.9), Color("4f4636"))
 	_crate(Vector3(12.2, floor_y, -8.3), Vector3(1.0, 0.9, 0.9), Color("4a4133"), 0.1)
 	_crate(Vector3(12.2, floor_y + 0.92, -8.3), Vector3(0.7, 0.6, 0.7), Color("463d30"), -0.3)
 	_crate(Vector3(6.2, floor_y, -3.52), Vector3(1.3, 0.9, 0.7), Color("3f3327"))
 	_fixture("enamel", Vector3(9.0, 5.5, -6.0), 1.8, 7.5, 0.26, UPPER_TOP, true)
 	_bed(Vector3(6.15, floor_y, 6.2), 0.0, Color("4d3a34"), 1.7)
-	_prop("furniture_wood", Vector3(6.2, floor_y + 1.0, -2.6), Vector3(1.8, 2.0, 0.55), Color("3d3227"))
+	_farm_prop("wardrobe", Vector3(6.2, floor_y, -2.6), 0.0, 60.0, Vector3(1.1, 1, 1))
+	_solid(Vector3(6.2, floor_y + 1.0, -2.6), Vector3(1.8, 2.0, 0.55))
 	_prop("stone", Vector3(12.6, floor_y + 1.45, 5.1), Vector3(0.5, 2.9, 1.6), Color("504e4a"))
-	_prop("furniture_wood", Vector3(8.8, floor_y + 0.5, 8.55), Vector3(1.2, 1.0, 0.5), Color("3f3327"))
+	_farm_prop("dresser", Vector3(8.8, floor_y, 8.55), PI)
+	_solid(Vector3(8.8, floor_y + 0.5, 8.55), Vector3(1.2, 1.0, 0.5))
 	_persian_rug(Vector3(9.5, floor_y, 3.4), Vector2(3.4, 2.6), "rug_red")
 	_fixture("globe", Vector3(9.2, 5.45, 3.0), 2.1, 9.0, 0.14, UPPER_TOP, true)
 	_dress_upper_floor()
@@ -2780,14 +2831,7 @@ func _dress_ground_floor() -> void:
 	_brass_sconce(Vector3(4.91, 1.95, 6.3), Vector3(-1, 0, 0), 0.8)
 	_front(Vector3(-4.62, 0.24, 7.2), Vector3(0.5, 0.48, 2.0), Vector3(1, 0, 0), "drawers", Color("43372b"))
 	var rack := Vector3(-2.35, 0, 8.55)
-	batch.cylinder(mats["furniture_wood"], rack, 0.2, 0.17, 0.04, Color("2c2119"), 10)
-	batch.cylinder(mats["furniture_wood"], rack, 0.03, 0.025, 1.85, Color("2c2119"), 8)
-	for k in range(4):
-		var angle := TAU * k / 4.0 + 0.4
-		_beam(Transform3D.IDENTITY, "furniture_wood", rack + Vector3(0, 1.7, 0), rack + Vector3(cos(angle) * 0.18, 1.82, sin(angle) * 0.18), Vector2(0.02, 0.02), Color("2c2119"))
-	_part("cloth", rack + Vector3(0.12, 1.32, 0.06), Vector3(0.12, 0.85, 0.42), Color("3b3a30"), Vector3(0, 30, 4))
-	_part("cloth", rack + Vector3(-0.1, 1.42, -0.08), Vector3(0.1, 0.66, 0.36), Color("4a2e22"), Vector3(0, -50, -3))
-	batch.ellipsoid(mats["cloth"], rack + Vector3(0.0, 1.88, 0.0), Vector3(0.16, 0.06, 0.16), Color("3a3127"))
+	_farm_prop("coatrack", rack, PI * 0.75)
 	_part("cloth", Vector3(0, 0.022, 8.45), Vector3(1.5, 0.014, 0.75), Color("5e4a2e"))
 	# Lounge: a standing lamp by the sofa, a lamp on the chest, things on the mantel,
 	# antlers over it, a painting, a basket of logs, a candle on the piano.
@@ -2807,23 +2851,17 @@ func _dress_ground_floor() -> void:
 	batch.cylinder(mats["straw"], Vector3(12.35, 0, 6.85), 0.26, 0.3, 0.38, Color("5b4d2c"), 14)
 	for k in range(4):
 		batch.cylinder(mats["plank_v"], Vector3(12.25 + k * 0.06, 0.38, 6.75 + (k % 2) * 0.12), 0.055, 0.05, 0.5, Color("3b2f24"), 7, Basis(Vector3.BACK, PI / 2) * Basis(Vector3.RIGHT, 0.2 * k))
-	_candles(Vector3(5.42, 1.26, -0.3), 3, 0.06, 0.5)
-	_part("furniture_wood", Vector3(5.42, 1.27, -1.05), Vector3(0.4, 0.04, 0.6), Color("2a211a"), Vector3(0, 6, 0))
-	_part("chrome", Vector3(6.4, 1.2, -2.395), Vector3(0.04, 0.5, 0.01), Color("8a6a34"))
-	batch.cylinder(mats["chrome"], Vector3(6.4, 0.95, -2.39), 0.07, 0.07, 0.01, Color("8a6a34"), 14, Basis(Vector3.RIGHT, PI / 2))
+	_candles(Vector3(5.32, 1.455, -0.3), 3, 0.06, 0.5)
 	# Kitchen: drawers and doors along the counter, wall cupboards, burners and a kettle
 	# on the stove, the tap, a rack of pans over the island, a paraffin lamp.
-	_front(Vector3(-9.45, 0.45, -8.53), Vector3(6.5, 0.9, 0.62), Vector3(0, 0, 1), "kitchen", Color("4a4233"))
+	_front(Vector3(-9.845, 0.45, -8.53), Vector3(5.71, 0.9, 0.62), Vector3(0, 0, 1), "kitchen", Color("4a4233"))
 	for x in [-11.95, -8.5]:
 		_front(Vector3(x, 2.4, -8.68), Vector3(1.3, 0.7, 0.34), Vector3(0, 0, 1), "doors", Color("463e30"))
-	for k in range(4):
-		batch.cylinder(mats["metal"], Vector3(-7.18 + (k % 2) * 0.36, 0.99, -8.66 + int(k / 2) * 0.28), 0.09, 0.09, 0.012, Color("0d0d0d"), 12)
-	batch.cylinder(mats["chrome"], Vector3(-7.18, 1.0, -8.38), 0.1, 0.11, 0.17, Color("3a3d3c"), 14)
-	_beam(Transform3D.IDENTITY, "chrome", Vector3(-7.08, 1.1, -8.38), Vector3(-6.98, 1.16, -8.38), Vector2(0.02, 0.02), Color("3a3d3c"))
-	_haven_model("pot_enamel_01", Vector3(-6.82, 1.0, -8.66), 0.6, 1.25)
+	batch.cylinder(mats["chrome"], Vector3(-6.76, 0.975, -8.38), 0.1, 0.11, 0.17, Color("3a3d3c"), 14)
+	_beam(Transform3D.IDENTITY, "chrome", Vector3(-6.66, 1.075, -8.38), Vector3(-6.56, 1.135, -8.38), Vector2(0.02, 0.02), Color("3a3d3c"))
+	_haven_model("pot_enamel_01", Vector3(-6.4, 0.975, -8.64), 0.6, 1.25)
 	_beam(Transform3D.IDENTITY, "chrome", Vector3(-10.2, 0.96, -8.74), Vector3(-10.2, 1.22, -8.74), Vector2(0.025, 0.025), Color("9a9c98"))
 	_beam(Transform3D.IDENTITY, "chrome", Vector3(-10.2, 1.22, -8.74), Vector3(-10.2, 1.2, -8.54), Vector2(0.022, 0.022), Color("9a9c98"))
-	_front(Vector3(-5.5, 0.9, -8.45), Vector3(0.7, 1.8, 0.72), Vector3(0, 0, 1), "doors", Color("76756a"))
 	var rail := Vector3(-8.8, 2.25, -5.0)
 	_part("furniture_wood", rail, Vector3(1.6, 0.06, 0.06), Color("2c2119"))
 	for x in [-0.75, 0.75]:
@@ -2841,15 +2879,12 @@ func _dress_ground_floor() -> void:
 	batch.cylinder(mats["chrome"], Vector3(-6.1, 0.76, -2.05), 0.13, 0.13, 0.015, Color("c9c3b0"), 14)
 	batch.ellipsoid(mats["plain"], Vector3(-6.1, 0.82, -2.05), Vector3(0.11, 0.05, 0.07), Color("8a6a3e"))
 	# Dining room: the blue rug, candles down the table, sconces and a painting over the
-	# sideboard, fronts on sideboard and china cabinet.
+	# sideboard.
 	_candles(Vector3(-9.4, 0.78, 4.0), 3, 0.08, 0.55)
 	_candles(Vector3(-9.4, 0.78, 5.3), 2, 0.07, 0.45)
 	_oil_painting(Vector3(-12.85, 1.85, 4.0), Vector3(1, 0, 0), Vector2(1.2, 0.85), "painting_storm")
 	_brass_sconce(Vector3(-12.85, 1.95, 3.05), Vector3(1, 0, 0), 0.7)
 	_brass_sconce(Vector3(-12.85, 1.95, 4.95), Vector3(1, 0, 0), 0.7)
-	_front(Vector3(-5.37, 1.0, 7.2), Vector3(0.5, 2.0, 1.5), Vector3(-1, 0, 0), "glass", Color("3d3227"))
-	# Stair hall: the wardrobe's doors.
-	_front(Vector3(0, 1.0, -3.4), Vector3(2.2, 2.0, 0.55), Vector3(0, 0, -1), "doors", Color("3d3227"))
 	_shared_dice()
 
 func _dress_upper_floor() -> void:
@@ -2857,27 +2892,23 @@ func _dress_upper_floor() -> void:
 	_own_dice(30713)
 	var floor_y := STOREY
 	var wood := Color("3f3327")
-	# North-west bedroom: a nightstand with its lamp, fronts on wardrobe and dresser.
+	# North-west bedroom: a nightstand with its lamp.
 	var top := _nightstand(Vector3(-12.55, floor_y, -2.55), Vector3(1, 0, 0), wood)
 	_table_lamp(Vector3(-12.55, floor_y + top, -2.55), Color("6a3a2a"), 0.8)
-	_front(Vector3(-5.4, floor_y + 1.0, -2.6), Vector3(0.55, 2.0, 1.6), Vector3(-1, 0, 0), "doors", Color("3d3227"))
-	_front(Vector3(-12.57, floor_y + 0.5, -3.9), Vector3(0.5, 1.0, 1.3), Vector3(1, 0, 0), "drawers", wood)
-	_candles(Vector3(-12.5, floor_y + 1.05, -3.6), 1, 0.0, 0.35)
+	_candles(Vector3(-12.5, floor_y + 1.0, -3.6), 1, 0.0, 0.35)
 	# Dormitory: a nightstand between the beds, candles on the writing table.
 	top = _nightstand(Vector3(-12.55, floor_y, 0.85), Vector3(1, 0, 0), wood)
 	_oil_lamp(Vector3(-12.55, floor_y + top, 0.85), 0.7)
 	_candles(Vector3(-5.9, floor_y + 0.76, 8.35), 2, 0.06, 0.45)
 	# Master bedroom: nightstands with lamps, a painting over the bed, an armchair in the
-	# corner, fronts on wardrobe and dresser.
+	# corner.
 	for z in [5.05, 7.35]:
 		top = _nightstand(Vector3(5.36, floor_y, z), Vector3(1, 0, 0), wood)
 		_table_lamp(Vector3(5.36, floor_y + top, z), Color("c8bfa6"), 0.7)
 	_oil_painting(Vector3(5.09, floor_y + 1.75, 6.2), Vector3(1, 0, 0), Vector2(1.05, 0.72), "painting_lake")
 	_ghost(func() -> void: _sofa(Vector3(11.75, floor_y, 7.85), -2.3, Color("4a3a30"), 1.0))
 	_haven_model("ArmChair_01", Vector3(11.75, floor_y, 7.85), -2.3)
-	_front(Vector3(6.2, floor_y + 1.0, -2.6), Vector3(1.8, 2.0, 0.55), Vector3(0, 0, 1), "doors", Color("3d3227"))
-	_front(Vector3(8.8, floor_y + 0.5, 8.55), Vector3(1.2, 1.0, 0.5), Vector3(0, 0, -1), "drawers", wood)
-	_candles(Vector3(8.4, floor_y + 1.05, 8.6), 2, 0.05, 0.35)
+	_candles(Vector3(8.4, floor_y + 1.0, 8.6), 2, 0.05, 0.35)
 	_shared_dice()
 
 ## The workshop beside the workbench: tools on the board, a vise, a strip light, gas
@@ -2940,7 +2971,6 @@ func _dress_garage() -> void:
 	_part("metal", Vector3(-34.5, 2.4, -21.2), Vector3(0.18, 0.22, 0.12), Color("6a5a1a"))
 	_lamp_chain(-34.42, -21.2, 1.75, 2.3, Color("4a4c4a"))
 	_beam(Transform3D.IDENTITY, "metal", Vector3(-34.42, 1.75, -21.2), Vector3(-34.42, 1.66, -21.12), Vector2(0.025, 0.025), iron)
-	_front(Vector3(-32.0, 0.95, -25.6), Vector3(0.9, 1.9, 0.5), Vector3(0, 0, 1), "drawers", Color("5a2f28"))
 	_shared_dice()
 
 ## Inside the barn: a lantern, the wheelbarrow, milk cans, feed sacks, tack on the
@@ -2951,26 +2981,19 @@ func _dress_barn() -> void:
 	var iron := Color("1b1b1a")
 	var timber := Color("2f2820")
 	_fixture("lantern", Vector3(27.15, 2.2, -20.13), 0.9, 6.0, 0.25, 2.62)
-	var barrow := Transform3D(Basis(Vector3.UP, 0.5), Vector3(26.0, 0, -17.4))
-	_placed(barrow, "metal", Vector3(0, 0.55, 0.1), Vector3(0.62, 0.3, 0.8), Color("3a4a3a"), Vector3(-12, 0, 0))
-	_placed(barrow, "metal", Vector3(0, 0.41, 0.12), Vector3(0.5, 0.04, 0.6), Color("2a3a2a"), Vector3(-12, 0, 0))
-	for side in [-1.0, 1.0]:
-		_beam(barrow, "furniture_wood", Vector3(side * 0.22, 0.3, -0.45), Vector3(side * 0.28, 0.62, 0.95), Vector2(0.04, 0.04), timber)
-		_beam(barrow, "metal", Vector3(side * 0.22, 0.32, 0.6), Vector3(side * 0.22, 0.0, 0.7), Vector2(0.025, 0.025), iron)
-	_wheel(barrow, Vector3(0, 0.2, -0.5), 0.2, 0.08, Color("6a5a3a"))
+	_farm_prop("barrow", Vector3(26.0, 0, -17.4), 0.5 + PI)
 	for k in range(3):
-		var can := Vector3([26.65, 26.98, 26.78][k], 0, [-27.45, -27.3, -27.0][k] + 0.2)
-		batch.cylinder(mats["chrome"], can, 0.16, 0.16, 0.45, Color("7a7c78"), 14)
-		batch.cylinder(mats["chrome"], can + Vector3(0, 0.45, 0), 0.16, 0.08, 0.12, Color("7a7c78"), 14)
-		batch.cylinder(mats["chrome"], can + Vector3(0, 0.57, 0), 0.09, 0.09, 0.06, Color("6a6c68"), 14)
+		var can := Vector3([26.62, 27.02, 26.78][k], 0, [-27.45, -27.3, -26.98][k] + 0.2)
+		_farm_prop("milkcan", can, k * 2.1)
 	_solid(Vector3(26.8, 0.3, -27.0), Vector3(0.75, 0.6, 0.75))
 	for k in range(5):
-		var sack := Vector3(26.25 + (k % 2) * 0.05, 0.16 + int(k / 2) * 0.27, -24.9 + (k % 2) * 0.55)
-		batch.ellipsoid(mats["cloth"], sack, Vector3(0.24, 0.15, 0.32), _vary(Color("7a6a4a"), 0.04), Basis(Vector3.UP, random.randf_range(-0.3, 0.3)), 10, 6)
+		# (The old sacks' dice.)
+		_vary(Color("7a6a4a"), 0.04)
+		random.randf_range(-0.3, 0.3)
+	_farm_prop("sacks", Vector3(26.4, 0, -24.6), PI / 2)
 	_solid(Vector3(26.3, 0.35, -24.6), Vector3(0.6, 0.7, 1.2))
 	# Tack hung on the stalls, buckets, a pitchfork and a rake against the posts.
-	_part("cloth", Vector3(32.4, 1.47, -20.0), Vector3(0.55, 0.14, 0.5), Color("3a2418"))
-	_part("cloth", Vector3(32.4, 1.25, -20.0), Vector3(0.6, 0.4, 0.04), Color("3a2418"), Vector3(0, 0, 4))
+	_farm_prop("saddle", Vector3(32.4, 0.85, -20.0), 0.0)
 	for k in range(3):
 		_part("cloth", Vector3(31.13, 2.0 - k * 0.12, -16.1 + k * 0.03), Vector3(0.02, 0.06, 0.5 - k * 0.1), Color("2a1a12"))
 	for spot in [Vector3(34.5, 0, -17.3), Vector3(34.4, 0, -25.0), Vector3(34.6, 0, -13.4)]:
@@ -3010,21 +3033,19 @@ func _dress_guest() -> void:
 	_chunk("Guest")
 	_own_dice(30723)
 	var stove := Vector3(-26.6, 0, 20.6)
-	_part("metal", stove + Vector3(-0.305, 0.38, 0), Vector3(0.012, 0.3, 0.32), Color("2a2826"))
 	var before := glow_key
 	glow_key = "steady"
-	_glow_box(stove + Vector3(-0.31, 0.36, 0), Vector3(0.006, 0.2, 0.24), Color("ff7a2a"), 5.5)
+	_glow_box(stove + Vector3(-0.213, 0.575, 0), Vector3(0.004, 0.2, 0.34), Color("ff7a2a"), 4.2)
 	glow_key = before
 	for k in range(4):
-		_part("metal", stove + Vector3(-0.318, 0.36, -0.09 + k * 0.06), Vector3(0.008, 0.22, 0.012), Color("161514"))
-	_light(stove + Vector3(-0.6, 0.45, 0), Color("ff8a3a"), 1.3, 4.2, false, 0.35, 0.0, 22.0)
+		_part("metal", stove + Vector3(-0.219, 0.575, -0.12 + k * 0.08), Vector3(0.008, 0.21, 0.012), Color("161514"))
+	_light(stove + Vector3(-0.6, 0.55, 0), Color("ff8a3a"), 1.3, 4.2, false, 0.35, 0.0, 22.0)
 	flickers[flickers.size() - 1]["wired"] = false
-	batch.cylinder(mats["chrome"], stove + Vector3(0.05, 0.9, 0.1), 0.1, 0.08, 0.16, Color("3a3d3c"), 14)
-	_beam(Transform3D.IDENTITY, "chrome", stove + Vector3(-0.04, 1.0, 0.1), stove + Vector3(-0.13, 1.06, 0.1), Vector2(0.02, 0.02), Color("3a3d3c"))
+	batch.cylinder(mats["chrome"], stove + Vector3(-0.1, 0.87, 0.12), 0.1, 0.08, 0.16, Color("3a3d3c"), 14)
+	_beam(Transform3D.IDENTITY, "chrome", stove + Vector3(-0.19, 0.97, 0.12), stove + Vector3(-0.28, 1.03, 0.12), Vector2(0.02, 0.02), Color("3a3d3c"))
 	for k in range(5):
 		batch.cylinder(mats["plank_v"], stove + Vector3(-0.2, 0.06 + int(k / 3) * 0.11, 0.55 + (k % 3) * 0.12), 0.055, 0.05, 0.55, Color("3b2f24"), 7, Basis(Vector3.BACK, PI / 2))
 	_candles(Vector3(-30.2, 0.76, 22.6), 2, 0.06, 0.5)
-	_front(Vector3(-33.6, 1.0, 21.2), Vector3(0.55, 2.0, 1.4), Vector3(1, 0, 0), "doors", Color("3d3227"))
 	_shared_dice()
 
 ## Tool shed: tools on the wall, a ladder, paint tins.
@@ -3560,7 +3581,8 @@ func _build_garage() -> void:
 	_part("siding", Vector3(-30.75, 1.6, -25.9), Vector3(1.5, 1.0, 0.04), Color("4a4133"))
 	for i in range(5):
 		_part("metal", Vector3(-31.35 + i * 0.3, 1.6 + random.randf_range(-0.2, 0.2), -25.86), Vector3(0.05, random.randf_range(0.3, 0.6), 0.03), Color("6f716c"), Vector3(0, 0, random.randf_range(-20, 20)))
-	_prop("metal", Vector3(-32.0, 0.95, -25.6), Vector3(0.9, 1.9, 0.5), Color("5a2f28"))
+	_farm_prop("toolcab", Vector3(-32.0, 0, -25.6), 0.0)
+	_solid(Vector3(-32.0, 0.95, -25.6), Vector3(0.9, 1.9, 0.5))
 	_pickup(Vector3(-34.7, 0.2, -23.15), PI, Color("4d5560"), true)
 	for i in range(3):
 		_haven_model("old_tyre", Vector3(-33.05, 0.11 + i * 0.21, -25.4), i * 0.7, 1.3, Basis(Vector3.RIGHT, PI / 2))
@@ -3613,14 +3635,16 @@ func _build_guest_cabin() -> void:
 		_gable(Vector2(x, z0 - 0.1), Vector2(x, z1 + 0.1), 2.78, 4.38, 0.24, siding)
 	_part("stone", Vector3(x1 + 0.7, 0.03, 23.5), Vector3(1.2, 0.06, 2.6), Color("47453f"))
 	_station("health", "ERSTE HILFE", "100", Vector3(-28.6, 0, 25.98), PI / 2, Color("f5b68e"))
-	_shelf(Vector3(-26.85, 0, 26.19), PI, 1.2, 0.36, 1.9, 4, Color("3f352a"), 0.8)
+	_shelf(Vector3(-26.85, 0, 26.19), PI, 1.2, 0.36, 1.9, 4, Color("3f352a"), 0.8, "stores")
 	_bed(Vector3(-33.32, 0, 25.2), PI / 2, Color("4a3f37"))
 	_table(Vector3(-30.2, 0, 22.6), Vector3(1.1, 0.76, 0.8), wood)
 	_chair(Vector3(-30.2, 0, 21.85), 0.0, wood)
 	_chair(Vector3(-31.1, 0, 22.6), PI / 2, wood)
-	_prop("metal", Vector3(-26.6, 0.45, 20.6), Vector3(0.6, 0.9, 0.6), Color("1f1e1d"))
-	batch.cylinder(mats["metal"], Vector3(-26.6, 0.9, 20.6), 0.07, 0.07, 4.2, Color("1b1b1a"), 6)
-	_prop("furniture_wood", Vector3(-33.6, 1.0, 21.2), Vector3(0.55, 2.0, 1.4), Color("3d3227"))
+	_farm_prop("stove", Vector3(-26.6, 0, 20.6), -PI / 2)
+	_solid(Vector3(-26.6, 0.45, 20.6), Vector3(0.6, 0.9, 0.6))
+	batch.cylinder(mats["metal"], Vector3(-26.45, 0.9, 20.6), 0.07, 0.07, 4.2, Color("1b1b1a"), 6)
+	_farm_prop("wardrobe", Vector3(-33.6, 0, 21.2), PI / 2, 60.0, Vector3(0.88, 1, 1))
+	_solid(Vector3(-33.6, 1.0, 21.2), Vector3(0.55, 2.0, 1.4))
 	_persian_rug(Vector3(-30.2, 0, 24.2), Vector2(2.6, 1.8), "rug_red")
 	_fixture("lantern", Vector3(-30.0, 2.25, 23.4), 2.6, 6.5, 0.15, 2.8)
 	_wall_lamp(Vector3(x1 + 0.2, 2.5, 25.0), Vector3(1, 0, 0), Color("ffc27c"), 1.2, 7.0, 0.25)
@@ -3642,18 +3666,14 @@ func _build_shed() -> void:
 	_plank_wall(Vector2(x0, z0), Vector2(x0, z1), 0, 2.2, 0.1, [[1.2, 2.4, 1.0, 2.0]], planks, "plank_v", slope)
 	_plank_wall(Vector2(x1, z0), Vector2(x1, z1), 0, 2.2, 0.1, [], planks, "plank_v", slope)
 	_roof_plane(Vector3(x0 - 0.3, 2.22, z1 + 0.4), Vector3(x1 + 0.3, 2.22, z1 + 0.4), Vector3(x0 - 0.3, 2.78, z0 - 0.5), 5, Color("1b1a19"), Color("3b322b"), "metal")
-	_shelf(Vector3(27.25, 0, 25.34), PI, 3.6, 0.4, 1.8, 3, Color("3f352a"), 0.75)
-	for i in range(3):
-		_part("plank_v", Vector3(29.3, 0.8, 22.9 + i * 0.35), Vector3(0.04, 1.6, 0.04), Color("3a2e23"), Vector3(0, 0, -9))
-		_part("metal", Vector3(29.18, 0.08, 22.9 + i * 0.35), Vector3(0.05, 0.2, 0.24), Color("3a3d3c"))
+	_shelf(Vector3(27.25, 0, 25.34), PI, 3.6, 0.4, 1.8, 3, Color("3f352a"), 0.75, "boxes")
+	_farm_prop("gardentools", Vector3(29.1, 0, 23.35), -PI / 2).rotate_z(-0.13)
 	_fixture("enamel", Vector3(27.2, 1.95, 23.7), 1.5, 4.5, 0.3, 2.4)
 	_wall_lamp(Vector3(27.5, 2.5, z0 - 0.17), Vector3(0, 0, -1), Color("ffc27c"), 1.0, 6.5, 0.3)
 	_dress_shed()
 	_clear_air(Vector3(27.25, 1.2, 23.8), Vector3(4.2, 2.3, 3.3))
 	_woodpile(Vector3(30.5, 0, 23.8), 0.0, 6, 4)
-	batch.cylinder(mats["plank_v"], Vector3(24.0, 0, 20.4), 0.32, 0.3, 0.5, Color("3b2f24"), 9)
-	_part("metal", Vector3(24.05, 0.62, 20.4), Vector3(0.05, 0.3, 0.16), Color("5d5f5d"), Vector3(0, 0, 24))
-	_part("plank_v", Vector3(24.25, 0.82, 20.4), Vector3(0.04, 0.7, 0.04), Color("4b3b2b"), Vector3(0, 0, -34))
+	_farm_prop("stump", Vector3(24.0, 0, 20.4), 0.7)
 	_solid(Vector3(24.0, 0.25, 20.4), Vector3(0.6, 0.5, 0.6))
 
 # ---------------------------------------------------------------- yard
@@ -3780,26 +3800,38 @@ func _farm_model(id: String, pos: Vector3, yaw: float) -> Node3D:
 	add_child(piece)
 	return piece
 
+## A piece of furniture or a small thing from Meshy (tools/blender_farm_props.py: the
+## middle of its foot at the origin, its front local +z). `reach` is how far it is drawn.
+## `stretch` scales it, e.g. where an older box had another size.
+func _farm_prop(id: String, pos: Vector3, yaw: float, reach: float = 60.0, stretch: Vector3 = Vector3.ONE) -> Node3D:
+	var path := "res://assets/models/farm/farm_%s.glb" % id
+	if not model_scenes.has(path):
+		model_scenes[path] = load(path)
+	var piece: Node3D = (model_scenes[path] as PackedScene).instantiate()
+	piece.name = "farm_" + id
+	piece.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(stretch), pos)
+	for part in piece.find_children("*", "MeshInstance3D", true, false):
+		var mesh := part as MeshInstance3D
+		mesh.visibility_range_end = reach
+		mesh.visibility_range_end_margin = 4.0
+		if reach < 30.0:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(piece)
+	return piece
+
 func _trailer(pos: Vector3, yaw: float) -> void:
 	_yard_chunk(pos)
 	var frame := Transform3D(Basis(Vector3.UP, yaw), pos)
-	var axle := frame.basis * Basis(Vector3.BACK, -PI / 2)
-	_placed(frame, "siding", Vector3(0, 0.85, 0), Vector3(2.0, 0.14, 3.6), Color("3f352a"))
-	for x in [-1.02, 0.98]:
-		_placed(frame, "siding", Vector3(x, 1.1, 0), Vector3(0.05, 0.4, 3.6), Color("463d30"))
-	_placed(frame, "siding", Vector3(0, 1.1, -1.78), Vector3(2.0, 0.4, 0.05), Color("463d30"))
-	_placed(frame, "metal", Vector3(0, 0.7, -2.4), Vector3(0.1, 0.1, 1.4), Color("191a1a"))
-	for x in [-1.12, 1.12]:
-		_wheel(frame, Vector3(x, 0.42, 0.5), 0.42, 0.24, Color("5a3a2c"))
-	batch.cylinder(mats["metal"], frame * Vector3(-1.0, 0.42, 0.5), 0.04, 0.04, 2.0, Color("191a1a"), 8, axle)
+	# (Its drawbar points to local -z; the bed lies behind the middle of the model.)
+	_farm_prop("trailer", frame * Vector3(0, 0, -0.62), yaw + PI, 110.0, Vector3(1, 1, 1.1))
 	for i in range(6):
-		var bale := frame * Vector3(-0.47 + (i % 2) * 0.94, 0.92, -1.1 + floori(i * 0.5) * 1.22)
+		var bale := frame * Vector3(-0.47 + (i % 2) * 0.94, 0.95, -1.1 + floori(i * 0.5) * 1.22)
 		var tint := _vary(Color("5b4d2c"), 0.035)
 		var turn := frame.basis * Basis(Vector3.UP, random.randf_range(-0.08, 0.08))
 		if not _bale_model(Transform3D(turn, bale), tint):
 			batch.box(mats["straw"], bale + Vector3(0, 0.36, 0), Vector3(0.9, 0.72, 1.2), tint, turn)
 	var top_tint := _vary(Color("5b4d2c"), 0.035)
-	if not _bale_model(Transform3D(frame.basis * Basis(Vector3.UP, 0.5), frame * Vector3(0.1, 1.64, -0.3)), top_tint):
+	if not _bale_model(Transform3D(frame.basis * Basis(Vector3.UP, 0.5), frame * Vector3(0.1, 1.67, -0.3)), top_tint):
 		batch.box(mats["straw"], frame * Vector3(0.1, 2.0, -0.3), Vector3(0.9, 0.72, 1.2), top_tint, frame.basis * Basis(Vector3.UP, 0.5))
 	_solid(frame * Vector3(0, 1.0, 0), Vector3(2.2, 2.0, 3.7), true, yaw)
 
@@ -3832,12 +3864,13 @@ func _build_yard() -> void:
 	# Crashed pickup on the road; one headlight still burns towards the house.
 	var crash := Vector3(2.8, 0, 28.0)
 	_yard_chunk(crash)
-	_pickup(crash, deg_to_rad(11), Color("3c4a48"), false)
+	_ghost(func() -> void: _pickup(crash, deg_to_rad(11), Color("3c4a48"), false))
+	_farm_prop("pickup", crash, deg_to_rad(11) + PI, 110.0)
 	var truck := Transform3D(Basis(Vector3.UP, deg_to_rad(11)), crash)
-	_glow_ball(truck * Vector3(-0.62, 0.98, -2.8), 0.1, Color("fff1cf"), 7.0)
+	_glow_ball(truck * Vector3(-0.84, 0.82, -2.42), 0.09, Color("fff1cf"), 7.0)
 	var beam := SpotLight3D.new()
 	beam.name = "Headlight"
-	beam.transform = truck * Transform3D(Basis.from_euler(Vector3(deg_to_rad(-2), 0, 0)), Vector3(-0.62, 0.98, -2.86))
+	beam.transform = truck * Transform3D(Basis.from_euler(Vector3(deg_to_rad(-2), 0, 0)), Vector3(-0.84, 0.84, -2.6))
 	beam.light_color = Color("f3ecd6")
 	beam.light_energy = 4.5
 	beam.spot_range = 24
@@ -3884,20 +3917,13 @@ func _build_yard() -> void:
 	# Stone well with a bench.
 	var well := Vector3(-19.0, 0, 13.0)
 	_yard_chunk(well)
-	batch.cylinder(mats["stone"], well, 0.95, 0.95, 0.9, Color("4d4c48"), 12)
-	batch.cylinder(mats["plain"], well + Vector3(0, 0.85, 0), 0.75, 0.75, 0.07, Color("050505"), 12)
-	for x in [-0.85, 0.85]:
-		_part("plank_v", well + Vector3(x, 1.25, 0), Vector3(0.11, 2.5, 0.11), Color("342c24"))
-	for side in [-1.0, 1.0]:
-		batch.box(mats["siding"], well + Vector3(0, 2.55, side * 0.42), Vector3(2.3, 0.05, 1.0), Color("2d2823"), Basis(Vector3.RIGHT, side * 0.6))
+	_farm_prop("well", well, 0.35, 110.0)
 	_solid(well + Vector3(0, 0.5, 0), Vector3(1.9, 1.0, 1.9))
 	_prop("siding", well + Vector3(2.4, 0.24, 1.2), Vector3(0.5, 0.48, 1.8), Color("43372b"))
 	# Outhouse west of the house.
 	var outhouse := Vector3(-24.5, 0, -4.0)
 	_yard_chunk(outhouse)
-	_part("plank_v", outhouse + Vector3(0, 1.1, 0), Vector3(1.2, 2.2, 1.2), Color("3a342c"))
-	batch.box(mats["siding"], outhouse + Vector3(0, 2.3, 0), Vector3(1.5, 0.06, 1.5), Color("26231f"), Basis(Vector3.BACK, 0.2))
-	_part("plain", outhouse + Vector3(0.61, 1.7, 0), Vector3(0.02, 0.2, 0.14), Color("050505"))
+	_farm_prop("outhouse", outhouse, PI / 2, 110.0)
 	_solid(outhouse + Vector3(0, 1.1, 0), Vector3(1.2, 2.2, 1.2))
 	# Vegetable patch with pumpkins and the scarecrow.
 	var crow := Vector3(17.5, 0, 37.2)
@@ -3907,13 +3933,10 @@ func _build_yard() -> void:
 		_part("ground", Vector3(17.6 + random.randf_range(-0.3, 0.3), 0.05, 33.0 + i * 1.5), Vector3(10.4, 0.14, 0.75), _vary(Color("332a20"), 0.02), Vector3(0, random.randf_range(-1.5, 1.5), 0))
 	for i in range(8):
 		var radius := random.randf_range(0.16, 0.27)
-		batch.ellipsoid(mats["plain"], Vector3(random.randf_range(13.0, 22.5), radius * 0.72, 33.0 + (i % 6) * 1.5 + random.randf_range(-0.2, 0.2)), Vector3(radius, radius * 0.78, radius), _vary(Color("7a4a1c"), 0.04))
-	_part("plank_v", crow + Vector3(0, 1.2, 0), Vector3(0.09, 2.4, 0.09), Color("2f2820"), Vector3(0, 0, 4))
-	_part("siding", crow + Vector3(0.06, 1.75, 0), Vector3(1.7, 0.08, 0.08), Color("2f2820"), Vector3(0, 0, 7))
-	_part("cloth", crow + Vector3(0.05, 1.4, 0), Vector3(0.6, 0.85, 0.22), Color("3a3327"), Vector3(0, 0, 5))
-	_part("cloth", crow + Vector3(0.12, 2.13, 0), Vector3(0.3, 0.36, 0.3), Color("4b4333"), Vector3(0, 20, 8))
-	for arm in [-0.62, 0.72]:
-		_part("cloth", crow + Vector3(arm, 1.52, 0), Vector3(0.2, 0.5, 0.06), Color("332d23"), Vector3(0, 0, arm * 22))
+		var spot := Vector3(random.randf_range(13.0, 22.5), 0.05, 33.0 + (i % 6) * 1.5 + random.randf_range(-0.2, 0.2))
+		_vary(Color("7a4a1c"), 0.04)
+		_farm_prop("pumpkin", spot, i * 2.4, 60.0, Vector3.ONE * radius * 4.0)
+	_farm_prop("scarecrow", crow - Vector3(0, 0.04, 0), PI + 0.15, 110.0)
 	_solid(crow + Vector3(0, 1.0, 0), Vector3(0.3, 2.0, 0.3))
 	# Paddock east of the house with a trough and round bales.
 	_fence(Vector2(23, -5.5), Vector2(30, -5.5))
@@ -3923,8 +3946,8 @@ func _build_yard() -> void:
 	_fence(Vector2(23, 9), Vector2(41, 9))
 	_fence(Vector2(41, -5.5), Vector2(41, 9))
 	_yard_chunk(Vector3(36, 0, 2))
-	_prop("siding", Vector3(39.6, 0.3, 1.0), Vector3(0.7, 0.6, 2.4), Color("3a2e23"))
-	_part("plain", Vector3(39.6, 0.56, 1.0), Vector3(0.56, 0.02, 2.26), Color("0b1014"))
+	_farm_prop("trough", Vector3(39.6, 0, 1.0), PI / 2, 80.0)
+	_solid(Vector3(39.6, 0.3, 1.0), Vector3(0.7, 0.6, 2.4))
 	_round_bale(Vector3(35.5, 0, 4.5), 0.4)
 	_round_bale(Vector3(33.0, 0, 6.3), 1.3)
 	_round_bale(Vector3(36.8, 0, -2.6), -0.5)
@@ -3987,18 +4010,11 @@ func _build_yard() -> void:
 	# Old cart in the south yard and the doghouse by the porch.
 	var cart := Transform3D(Basis(Vector3.UP, 0.5), Vector3(10.0, 0, 28.5))
 	_yard_chunk(cart.origin)
-	_placed(cart, "siding", Vector3(0, 0.78, 0), Vector3(1.5, 0.1, 2.6), Color("3f352a"))
-	for x in [-0.76, 0.76]:
-		_placed(cart, "siding", Vector3(x, 1.02, 0), Vector3(0.05, 0.4, 2.6), Color("463d30"))
-		_placed(cart, "plank_v", Vector3(x * 0.6, 0.6, -2.0), Vector3(0.06, 0.06, 1.6), Color("2f2820"), Vector3(-14, 0, 0))
-	for x in [-1.0, 0.86]:
-		batch.cylinder(mats["plank_v"], cart * Vector3(x, 0.6, 0.2), 0.6, 0.6, 0.14, Color("2a231c"), 12, cart.basis * Basis(Vector3.BACK, -PI / 2))
+	_farm_prop("cart", cart * Vector3(0, 0, -0.3), 0.5 + PI, 90.0)
 	_solid(cart * Vector3(0, 0.65, 0), Vector3(2.0, 1.3, 2.7), true, 0.5)
 	_yard_chunk(Vector3(8.8, 0, 9.8))
-	_prop("plank_v", Vector3(8.8, 0.4, 9.8), Vector3(0.9, 0.8, 1.1), Color("3a342c"))
-	for side in [-1.0, 1.0]:
-		batch.box(mats["roof"], Vector3(8.8 + side * 0.27, 0.95, 9.8), Vector3(0.66, 0.05, 1.3), Color("22252a"), Basis(Vector3.BACK, -side * 0.6))
-	_part("plain", Vector3(8.8, 0.3, 10.36), Vector3(0.4, 0.5, 0.02), Color("050505"))
+	_farm_prop("doghouse", Vector3(8.8, 0, 9.9), 0.0)
+	_solid(Vector3(8.8, 0.4, 9.8), Vector3(0.9, 0.8, 1.1))
 
 # ---------------------------------------------------------------- basement
 
