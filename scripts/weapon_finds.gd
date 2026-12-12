@@ -1,13 +1,14 @@
 class_name WeaponFinds
 extends Node
-## Who gets which weapon, on every map:
+## Who gets which weapon. On the farm the shop sells them all (Henry, 2026-12-12) and there
+## are no crates. On every other map:
 ##   - STANDARD: sold in the shop, always.
 ##   - everything else but the special weapons: FOUND. A find is always a choice of one out
 ##     of three (deal_three), and one of the three suits the class in force (FITS).
 ##   - the special weapons come with the class (Skills.CLASSES) and are neither sold nor
-##     found.
+##     found, on the farm neither.
 ##
-## On the farm and in the town a crate stands beside the weapon shop after every second
+## In the town (Appenweier) a crate stands beside the weapon shop after every second
 ## round, in the endless night of the simulation hall beside the nearest weapon locker at
 ## the start and then every ENDLESS_EVERY seconds.
 ##
@@ -37,9 +38,19 @@ var pending: Array = []
 ## How many crates this endless night has had.
 var sent := 0
 var crate: Node3D
+## (For the checks: crates on the farm as well.)
+var on_farm := false
 
 static func sells(id: String) -> bool:
 	return STANDARD.has(id)
+
+## Whether the shop of the map that is played sells it: on the farm and in the test room
+## everything but the special weapons, elsewhere the standard ones.
+func stocks(id: String) -> bool:
+	return sells(id) or (full_shop() and Survivor.kind_of(id) != "special")
+
+func full_shop() -> bool:
+	return game.sandbox.on or (game.cabin == game.farm and not game.hive.on)
 
 ## The weapons that are only found, in the order of the shop.
 static func found_only() -> Array[String]:
@@ -91,7 +102,7 @@ func clear() -> void:
 
 ## Whether there are crates where this night is played.
 func _here() -> bool:
-	return not game.sandbox.on and (not game.hive.on or game.hive.endless)
+	return not game.sandbox.on and (game.hive.endless if game.hive.on else (on_farm or not full_shop()))
 
 ## The endless night of the simulation hall has lasted so long.
 func endless(seconds: float) -> void:
@@ -99,7 +110,7 @@ func endless(seconds: float) -> void:
 		sent += 1
 		round_over(sent * EVERY)
 
-## A round of the farm or of the town is over (on every machine of a match).
+## A round is over (on every machine of a match).
 func round_over(number: int) -> void:
 	if not _here() or number <= 0 or number % EVERY != 0:
 		return

@@ -209,7 +209,7 @@ func weapon_state(id: String, instead_of: String = "") -> Array:
 	var data: Dictionary = Survivor.WEAPONS[id]
 	if game.player.inventory.has(id):
 		return ["DABEI  ✓", SurvivalHUD.MINT, false]
-	if not WeaponFinds.sells(id) and not game.sandbox.on:
+	if not game.weapon_finds.stocks(id):
 		return ["NUR GEFUNDEN", SurvivalHUD.MUTED, false]
 	var shelf: int = game.shelf(id)
 	if game.credits < game.weapon_cost(id, instead_of):
@@ -235,11 +235,11 @@ func _list() -> Array:
 		out.append({"head": "Aufsätze und Ausrüstung. Waffen gibt es am Waffenschrank der Versorgungspunkte."})
 	if tab == "team":
 		out.append({"head": "Für deine beiden Begleiter, für diese Nacht." if not game.team.is_empty() else "Nur für Einsätze mit Begleitern: Im Koop sind keine dabei."})
-	# (The standard weapons, and what he has found; in the test room all that can be found.)
-	if not game.sandbox.on and not _short() and tab in ["weapons", "sidearms", "heavy"]:
+	# (What is sold on this map, and what he has found.)
+	if not game.weapon_finds.full_shop() and not _short() and tab in ["weapons", "sidearms", "heavy"]:
 		out.append({"head": "Hier gibt es nur Standardwaffen. Alle anderen liegen in den Waffenlagern der Anlage, abseits des Wegs." if game.hive.on else ("Schwere Waffen werden nicht verkauft: Du findest sie in den Waffenkisten." if tab == "heavy" else "Hier gibt es nur Standardwaffen. Alle anderen bringt die Waffenkiste: eine von dreien nach jeder zweiten Runde.")})
 	for id in Survivor.ORDER:
-		if str(Survivor.WEAPONS[id].get("group", "weapons")) == tab and (player.inventory.has(id) or (not _short() and (WeaponFinds.sells(id) or game.sandbox.on))):
+		if str(Survivor.WEAPONS[id].get("group", "weapons")) == tab and (player.inventory.has(id) or (not _short() and game.weapon_finds.stocks(id))):
 			var state := weapon_state(id)
 			out.append({"kind": "weapon", "id": id, "title": str(Survivor.WEAPONS[id].label), "tag": state[0], "tone": state[1]})
 	if tab == "mods":

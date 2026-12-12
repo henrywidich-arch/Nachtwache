@@ -2287,14 +2287,14 @@ func _loadout(game: Node3D) -> void:
 	player.equip_weapon("rifle", true)
 	player.position = (spots.shop as Vector3) + Vector3(0, 0.05, 0)
 	game.interact()
-	var hn_early: bool = not game.buy_weapon("hornet") and not player.inventory.has("hornet")
+	var hn_early: bool = not player.inventory.has("hornet")
 	game.wave = 3
 	game.hud._open_tab("sidearms")
-	var hn_shelved := true
+	var hn_shelved := false
 	for entry: Dictionary in game.hud.counter.entries:
-		hn_shelved = hn_shelved and str(entry.get("id", "")) != "hornet"
+		hn_shelved = hn_shelved or str(entry.get("id", "")) == "hornet"
 	var hn_price: int = game.shelf("hornet")
-	var hn_got: bool = issue(game, "hornet") and player.current_weapon == "hornet" and player.inventory.has("rifle") and game.credits == 2000 - hn_price and player.ammo == 30
+	var hn_got: bool = game.buy_weapon("hornet") and player.current_weapon == "hornet" and player.inventory.has("rifle") and game.credits == 2000 - hn_price and player.ammo == 30
 	var hornet: Node3D = player.weapon
 	var hn_dot: bool = game.buy_part("hornet", "reddot") and (hornet.get_node("Mod_reddot") as Node3D).visible and player.fitted("sight") == "reddot"
 	var hn_hushed: bool = game.buy_part("hornet", "silencer") and (hornet.get_node("Mod_silencer") as Node3D).visible and str(player.gun().sound) == "hornet_sil" and bool(player.gun().quiet) and Survivor.QUIET_SOUNDS.has("hornet_sil") and not Survivor.ATTACHMENTS.hornet.has("scope")
@@ -2372,14 +2372,14 @@ func _loadout(game: Node3D) -> void:
 	player.equip_weapon("rifle", true)
 	player.position = (spots.shop as Vector3) + Vector3(0, 0.05, 0)
 	game.interact()
-	var wb_early: bool = not game.buy_weapon("wirbel") and not player.inventory.has("wirbel")
+	var wb_early: bool = not player.inventory.has("wirbel")
 	game.wave = 3
 	game.hud._open_tab("weapons")
-	var wb_shelved := true
+	var wb_shelved := false
 	for entry: Dictionary in game.hud.counter.entries:
-		wb_shelved = wb_shelved and str(entry.get("id", "")) != "wirbel"
+		wb_shelved = wb_shelved or str(entry.get("id", "")) == "wirbel"
 	var wb_price: int = game.shelf("wirbel")
-	var wb_got: bool = issue(game, "wirbel") and player.current_weapon == "wirbel" and player.inventory.has("rifle") and game.credits == 3000 - wb_price and player.ammo == 45 and player.max_reserve() == 270
+	var wb_got: bool = game.buy_weapon("wirbel") and player.current_weapon == "wirbel" and player.inventory.has("rifle") and game.credits == 3000 - wb_price and player.ammo == 45 and player.max_reserve() == 270
 	var wirbel: Node3D = player.weapon
 	var wb_dot: bool = game.buy_part("wirbel", "reddot") and (wirbel.get_node("Mod_reddot") as Node3D).visible and player.fitted("sight") == "reddot"
 	var wb_scoped: bool = game.buy_part("wirbel", "scope") and (wirbel.get_node("Mod_scope") as Node3D).visible and not (wirbel.get_node("Mod_reddot") as Node3D).visible and player.gun().has("scope")
@@ -4555,7 +4555,7 @@ func _kit(game: Node3D) -> void:
 	# --- nothing in the shop runs off the screen
 	var rows := {}
 	for id in Survivor.ORDER:
-		if WeaponFinds.sells(id):
+		if game.weapon_finds.stocks(id):
 			var tab := str(Survivor.WEAPONS[id].get("group", "weapons"))
 			rows[tab] = int(rows.get(tab, 0)) + 1
 	for id in Survivor.GOODS:
@@ -4567,11 +4567,10 @@ func _kit(game: Node3D) -> void:
 		parts += (Survivor.ATTACHMENTS[id] as Dictionary).size()
 		most = maxi(most, (Survivor.ATTACHMENTS[id] as Dictionary).size())
 	rows["melee"] = Survivor.MELEE_WEAPONS.size()
-	rows["heavy"] = 0
 	var widest := 0
 	for tab in rows:
 		widest = maxi(widest, int(rows[tab]))
-	expect(rows.size() == SurvivalHUD.SHOP_TABS.size() and rows.size() == 7 and widest <= 11 and int(rows.weapons) == 4 and int(rows.sidearms) == 4 and int(rows.melee) == 7 and not rows.has("mods") and not Survivor.GOODS.has("mags") and parts == 54 and not rows.has("class") and int(rows.team) == 2, "The seven shop lists have the eight standard weapons and seven melee options; attachments live on the weapon pages (%s)" % str(rows))
+	expect(rows.size() == SurvivalHUD.SHOP_TABS.size() and rows.size() == 7 and widest <= 12 and int(rows.weapons) == 12 and int(rows.heavy) == 6 and int(rows.sidearms) == 6 and int(rows.melee) == 7 and not rows.has("mods") and not Survivor.GOODS.has("mags") and parts == 54 and not rows.has("class") and int(rows.team) == 2, "The seven shop lists have every weapon but the special ones on the farm, and seven melee options; attachments live on the weapon pages (%s)" % str(rows))
 	game.team_enabled = true
 	game.start_run()
 	expect(player.plate_level == 0 and not player.inventory.has("ump"), "A new night starts without plates and without the UMP")
@@ -7399,7 +7398,7 @@ func _overhaul(game: Node3D) -> void:
 	screen.pick("weapon", "ump")
 	var rifles := 0
 	for id in Survivor.ORDER:
-		if str(Survivor.WEAPONS[id].get("group", "weapons")) == "weapons" and (WeaponFinds.sells(id) or player.inventory.has(id)):
+		if str(Survivor.WEAPONS[id].get("group", "weapons")) == "weapons" and (game.weapon_finds.stocks(id) or player.inventory.has(id)):
 			rifles += 1
 	var shown_gun: Node3D = screen.stage.models.get("ump")
 	var bare := shown_gun != null
@@ -7616,7 +7615,7 @@ func _classes(game: Node3D) -> void:
 	game.credits = 9000
 	game.cabin.set_shop_open(true, true)
 	game.open_shop()
-	var refused: bool = game.state == "shop" and not game.buy_weapon("minigun") and not game.buy_weapon("launcher") and not game.buy_weapon("g36") and not game.sell_weapon("minigun") and game.credits == 9000 and game.buy_weapon("ak")
+	var refused: bool = game.state == "shop" and not game.buy_weapon("minigun") and not game.buy_weapon("launcher") and not game.sell_weapon("minigun") and game.credits == 9000 and game.buy_weapon("ak")
 	game.resume_run()
 	face(game, stand, PI)
 	player._select_slot(int(Survivor.KINDS.special.key))
@@ -7826,7 +7825,8 @@ func _classes(game: Node3D) -> void:
 	expect(player.inventory.size() == 2 and player.special_weapon() == "" and skills.value("kill_reload") == 0.0, "Switched off, the classes have no effect at all")
 
 ## The weapons that are found: which are sold and which lie in a crate, the three to choose
-## from, and the crate beside the shop after every second round.
+## from, and the crate beside the shop after every second round (not on the farm, whose
+## shop sells them all).
 func _crates(game: Node3D) -> void:
 	var player: Survivor = game.player
 	var finds: WeaponFinds = game.weapon_finds
@@ -7871,6 +7871,9 @@ func _crates(game: Node3D) -> void:
 	game.mission.plain()
 	game.preparation_left = 9999.0
 	_wipe_all(game)
+	finds.round_over(2)
+	expect(finds.pending.is_empty() and finds.crate == null and finds.stocks("g36") and finds.stocks("nitro") and not finds.stocks("minigun"), "The farm has no weapon crates: its shop sells every weapon but the special ones")
+	finds.on_farm = true
 	finds.round_over(1)
 	var none: bool = finds.pending.is_empty() and finds.crate == null
 	finds.round_over(2)
@@ -7910,6 +7913,7 @@ func _crates(game: Node3D) -> void:
 	finds.round_over(6)
 	game.start_run()
 	expect(finds.pending.is_empty() and not is_instance_valid(finds.crate), "A new night begins without a crate")
+	finds.on_farm = false
 
 
 ## What came with v0.19: the operators Phantom, Havoc and Ghost - tough, never killed, gone
@@ -9145,7 +9149,7 @@ func _hive(game: Node3D) -> void:
 	game.start_run()
 	await frames(3)
 	expect(home and game.cabin == farm and game.mode == "story" and not hive.on and game.phase == "preparing" and game.credits == 120 and player.global_position.y > -1.0 and not farm.path_between(farm.points.yard_south, farm.points.hall).is_empty(), "Back in the menu the farm is in the world again, and the next night there is an ordinary one")
-	# --- the farm has no caches; its shop sells the same standard weapons
+	# --- the farm has no caches; its shop sells every weapon but the special ones
 	game.credits = 5000
 	game.wave = 9
 	player.position = (farm.points.shop as Vector3) + Vector3(0, 0.05, 0)
@@ -9157,12 +9161,12 @@ func _hive(game: Node3D) -> void:
 		for entry: Dictionary in hud.counter.entries:
 			on_sale += 1 if str(entry.get("kind", "")) == "weapon" else 0
 			farm_note = farm_note or str(entry.get("head", "")).contains("Waffenlagern")
-	var farm_sells: bool = not game.buy_weapon("g36") and game.buy_weapon("ump") and player.inventory.has("ump")
+	var farm_sells: bool = game.buy_weapon("g36") and player.inventory.has("g36") and not game.buy_weapon("minigun") and game.buy_weapon("ump") and player.inventory.has("ump")
 	game.resume_run()
 	var no_side := true
 	for marker in game.markers():
 		no_side = no_side and not marker.has("side")
-	expect(on_sale == WeaponFinds.STANDARD.size() and not farm_note and farm_sells and no_side and not hive.caches.on and hive.caches.prompt() == "", "On the farm the shop sells the same standard weapons (%d), and no cache is a side goal there" % on_sale)
+	expect(on_sale == WeaponFinds.STANDARD.size() + WeaponFinds.found_only().size() and not farm_note and farm_sells and no_side and not hive.caches.on and hive.caches.prompt() == "", "On the farm the shop sells every weapon but the special ones (%d), and no cache is a side goal there" % on_sale)
 	profile.mode = kept_mode
 	profile.mission = kept_mission
 	# --- nothing stands in a doorway of the map: no wall, no plinth or wainscot that runs
@@ -9224,7 +9228,7 @@ func _hive_caches(game: Node3D) -> void:
 	for id in listed:
 		short = short and WeaponFinds.sells(id)
 	var only_found := WeaponFinds.found_only()
-	expect(short and note and refused and plain and listed.has("rifle") and listed.has("pistol") and only_found.size() >= 12 and only_found.has("nitro") and not only_found.has("minigun") and not only_found.has("rifle"), "The weapon lockers of the second mission sell the standard weapons only - the same as the shop of the farm (%s) -, say where the others are, and refuse the rest" % ", ".join(PackedStringArray(listed)))
+	expect(short and note and refused and plain and listed.has("rifle") and listed.has("pistol") and only_found.size() >= 12 and only_found.has("nitro") and not only_found.has("minigun") and not only_found.has("rifle"), "The weapon lockers of the second mission sell the standard weapons only (%s), say where the others are, and refuse the rest" % ", ".join(PackedStringArray(listed)))
 	player.inventory = {"rifle": {"ammo": 30, "reserve": 180, "level": 0}}
 	player.equip_weapon("rifle", true)
 	# --- every night a share of the places holds a cache, other ones from night to night,

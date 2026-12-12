@@ -46,6 +46,20 @@ func _run() -> void:
 			var last := route[route.size() - 1]
 			if Vector2(last.x - start.x, last.z - start.z).length() > 2.0:
 				_fail("the way from %s ends at %s, not in the house" % [spot, last])
+	# The shop sells the standard weapons only here, the others come in a crate beside it.
+	for i in range(3):
+		await physics_frame
+	var finds: Node = game.weapon_finds
+	finds.call("round_over", 2)
+	var crate: Node3D = finds.get("crate")
+	if finds.call("stocks", "g36") or not finds.call("stocks", "ak") or crate == null or (finds.get("pending") as Array).size() != 1:
+		_fail("no weapon crate in the town, or its shop sells more than the standard weapons")
+	else:
+		var gap: float = crate.global_position.distance_to(game.shop_position())
+		print("weapon crate %.1f m from the shop at %s" % [gap, crate.global_position])
+		if gap > 5.5 or (map.call("path_between", start, crate.global_position) as PackedVector3Array).size() < 2:
+			_fail("the weapon crate is out of reach (%.1f m from the shop)" % gap)
+	finds.call("clear")
 	# Rooms of the house and the works that must be reached from the front door.
 	for id in ["kitchen", "bath", "office", "study", "music", "bedroom", "pc", "storage", "pantry", "dogroom", "utility", "stube", "lager", "torbuero", "werkhalle"]:
 		var room: Dictionary = (map.get("room_of") as Dictionary).get(id, {})

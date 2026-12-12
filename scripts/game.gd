@@ -218,7 +218,7 @@ var interact_blocked_until := 0
 var mission: MissionDirector
 ## The crates of throwables to be found (GrenadeFinds).
 var finds: GrenadeFinds
-## The weapon crates of the farm and of the town, and the choice of one in three that a
+## The weapon crates (the town's, the endless night's), and the choice of one in three that a
 ## weapon find is on every map (WeaponFinds).
 var weapon_finds: WeaponFinds
 ## The thread through the night: clues, the hack module, the lab, Nadja, the way out.
@@ -2720,9 +2720,9 @@ func weapon_cost(id: String, instead_of: String = "") -> int:
 func buy_weapon(id: String, instead_of: String = "") -> bool:
 	if (state != "shop" and overlay != "shop") or not _at("shop"): return false
 	if not Survivor.WEAPONS.has(id) or player.inventory.has(id): return false
-	# The shop sells the standard weapons only, on every map: the others are found, and the
-	# special one comes with the class. (In the test room the shelf has all that is found.)
-	if not WeaponFinds.sells(id) and not (sandbox.on and Survivor.kind_of(id) != "special"): return false
+	# The farm's shop sells every weapon, elsewhere only the standard ones: the others are
+	# found there. The special one comes with the class.
+	if not weapon_finds.stocks(id): return false
 	var old := outgoing(id, instead_of)
 	var cost := weapon_cost(id, instead_of)
 	if credits < cost: return false
@@ -5575,6 +5575,7 @@ func _run_classes_check() -> void:
 	var counter: Vector3 = cabin.points.shop
 	_place_player(counter + Vector3(0, 0.05, 0.6), 0)
 	await tick.call(0.3)
+	weapon_finds.on_farm = true
 	weapon_finds.round_over(4)
 	hud.banner_left = 0
 	print("CRATE at=%s shop=%s offers=%s" % [weapon_finds.crate.global_position, shop_position(), weapon_finds.pending])

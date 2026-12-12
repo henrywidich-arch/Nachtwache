@@ -183,6 +183,7 @@ func farm() -> void:
 	# Each player has weapon crates of his own; the match goes on behind the choice.
 	var finds: WeaponFinds = game.weapon_finds
 	finds.clear()
+	finds.on_farm = true
 	finds.round_over(2)
 	if is_instance_valid(finds.crate):
 		game.player.global_position = finds.crate.global_position + finds.crate.global_position.direction_to(Vector3.ZERO) * 0.8 + Vector3(0, 0.05, 0)

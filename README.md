@@ -278,9 +278,9 @@ Du hast **zwei Primärwaffenplätze**, **einen schweren Waffenplatz** und **eine
 | M32 Granatwerfer | Grenadier | 6 Granaten | 40 mm, zünden beim Aufschlag; ein Schuss pro Sekunde |
 | Flammenwerfer | Sanitäter | 9 Sekunden | Feuerstrahl bis zehn Meter, Getroffene brennen weiter |
 
-**Im Shop** gibt es auf jeder Karte nur noch die Standardwaffen: M4A4, AK-47, P90, UMP45, M9, USP, Glock 18 und Desert Eagle. **Alles andere wird gefunden**, immer als Wahl **eine von drei**, und mindestens eine der drei passt zu deiner Klasse:
+**Auf der Farm** verkauft der Waffenshop alle Waffen außer den Spezialwaffen, sofort und ohne Waffenkisten. **Auf allen anderen Karten** gibt es im Shop nur die Standardwaffen: M4A4, AK-47, P90, UMP45, M9, USP, Glock 18 und Desert Eagle. **Alles andere wird gefunden**, immer als Wahl **eine von drei**, und mindestens eine der drei passt zu deiner Klasse:
 
-- **Farm und Appenweier:** Nach jeder zweiten Runde steht eine **Waffenkiste** neben dem Waffenshop. Spätere Kisten haben bessere Waffen. Wer sie nicht öffnet oder ohne Wahl zurückgeht, findet sie später noch vor.
+- **Appenweier:** Nach jeder zweiten Runde steht eine **Waffenkiste** neben dem Waffenshop. Spätere Kisten haben bessere Waffen. Wer sie nicht öffnet oder ohne Wahl zurückgeht, findet sie später noch vor.
 - **Mission 2 und Tokio:** Jedes Waffenlager abseits des Wegs bietet drei Waffen an. Seltene Waffen mit Extras gibt es dort weiterhin.
 
 Im Koop hat jeder seine eigenen Kisten. Die Preise in den Tabellen oben zählen bei gefundenen Waffen für den Tausch: Muss eine alte weichen, bekommst du an der Kiste die Hälfte ihres Preises.
