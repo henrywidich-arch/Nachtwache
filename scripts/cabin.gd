@@ -3574,13 +3574,10 @@ func _build_garage() -> void:
 	_clear_air(Vector3(-31, 1.6, -22.5), Vector3(9.6, 3.0, 6.6))
 	# Diesel tank on a steel stand beside the workshop.
 	var tank := Vector3(-23.3, 0, -25.0)
-	batch.cylinder(mats["metal"], tank + Vector3(1.3, 1.78, 0), 0.75, 0.75, 2.6, Color("5a5d58"), 12, Basis(Vector3.BACK, PI / 2))
-	for x in [-0.9, 0.9]:
-		for z in [-0.5, 0.5]:
-			_part("metal", tank + Vector3(x, 0.52, z), Vector3(0.08, 1.04, 0.08), Color("23221f"))
-	_part("metal", tank + Vector3(0, 1.03, 0), Vector3(2.0, 0.06, 1.2), Color("23221f"))
-	_solid(tank + Vector3(0, 1.27, 0), Vector3(2.6, 2.54, 1.5))
-	lettering("DIESEL", tank + Vector3(0, 1.78, 0.77), 24, Color("c9b27a"))
+	# (v0.98) Henry's model (3.14 x 2.22 x 1.23 m), its lettering is in the texture.
+	_farm_model("farm_diesel_tank", tank, 0.0)
+	_solid(tank + Vector3(0.1, 1.0, 0), Vector3(2.9, 2.0, 1.22), false)
+	_register(tank + Vector3(0, 1.27, 0), Vector3(2.6, 2.54, 1.5))
 
 ## Guest cabin in the south-west: one room, a door to the east and one to the north.
 func _build_guest_cabin() -> void:
@@ -3768,88 +3765,20 @@ func _tractor(pos: Vector3, yaw: float) -> void:
 	# The old tractor rolled five dice for its paint; they are still rolled.
 	for i in range(5):
 		random.randf()
-	_own_dice(int(pos.x * 97.0 + pos.z * 13.0))
+	# (v0.98) Henry's model (2.3 x 2.5 x 3.7 m), bonnet towards local -z.
 	var frame := Transform3D(Basis(Vector3.UP, yaw), pos)
-	var paint := Color("6a3226")
-	var dark := Color("191a1a")
-	var iron := Color("2b2a27")
-	var rims := Color("7a3a2c")
-	# Wheels; the front ones are turned a little.
-	_wheel(frame, Vector3(-0.8, 0.72, 0.9), 0.72, 0.4, rims, 0.0, 22)
-	_wheel(frame, Vector3(0.8, 0.72, 0.9), 0.72, 0.4, rims, 0.0, 22)
-	_wheel(frame, Vector3(-0.66, 0.4, -1.35), 0.4, 0.2, rims, deg_to_rad(9), 14)
-	_wheel(frame, Vector3(0.66, 0.4, -1.35), 0.4, 0.2, rims, deg_to_rad(9), 14)
-	batch.cylinder(mats["metal"], frame * Vector3(-0.6, 0.72, 0.9), 0.07, 0.07, 1.2, iron, 10, frame.basis * Basis(Vector3.BACK, -PI / 2))
-	_placed(frame, "metal", Vector3(0, 0.45, -1.35), Vector3(1.2, 0.1, 0.12), iron)
-	# Engine, gearbox and the rounded bonnet over them.
-	_placed(frame, "metal", Vector3(0, 0.74, -0.55), Vector3(0.5, 0.38, 2.3), Color("232421"))
-	_placed(frame, "metal", Vector3(0, 0.82, 0.55), Vector3(0.72, 0.5, 0.7), Color("232421"))
-	_placed(frame, "paint", Vector3(0, 1.1, -0.86), Vector3(0.66, 0.42, 1.66), paint)
-	batch.cylinder(mats["paint"], frame * Vector3(0, 1.24, -1.69), 0.33, 0.33, 1.68, paint, 18, frame.basis * Basis(Vector3.RIGHT, PI / 2))
-	for side in [-1.0, 1.0]:
-		for k in range(5):
-			_placed(frame, "plain", Vector3(side * 0.335, 1.12, -1.45 + k * 0.08), Vector3(0.01, 0.2, 0.035), Color("0c0c0c"))
-	# Grille with its slats, the badge, two lamps, the weights hung on the front.
-	_placed(frame, "plain", Vector3(0, 1.17, -1.72), Vector3(0.58, 0.68, 0.04), Color("0a0a0a"))
-	for k in range(7):
-		_placed(frame, "metal", Vector3(0, 0.9 + k * 0.085, -1.745), Vector3(0.6, 0.02, 0.03), iron)
-	_placed(frame, "chrome", Vector3(0, 1.48, -1.75), Vector3(0.16, 0.06, 0.02), Color("a29a80"))
-	for side in [-1.0, 1.0]:
-		var lamp := Vector3(side * 0.37, 1.32, -1.5)
-		batch.cylinder(mats["chrome"], frame * lamp, 0.075, 0.08, 0.1, dark, 14, frame.basis * Basis(Vector3.RIGHT, -PI / 2))
-		batch.cylinder(mats["chrome"], frame * (lamp + Vector3(0, 0, -0.1)), 0.062, 0.06, 0.01, Color("8f938c"), 14, frame.basis * Basis(Vector3.RIGHT, -PI / 2))
-	for k in range(6):
-		_placed(frame, "metal", Vector3(0, 0.78, -1.84 - k * 0.07), Vector3(0.74, 0.32, 0.06), Color("2d2e2b").lightened(0.03 * (k % 2)))
-	_placed(frame, "metal", Vector3(0, 0.98, -2.0), Vector3(0.12, 0.08, 0.4), iron)
-	# Exhaust stack and the intake with its oil-bath cleaner.
-	batch.cylinder(mats["metal"], frame * Vector3(0.2, 1.5, -1.15), 0.045, 0.05, 1.0, Color("3a2e26"), 10)
-	_placed(frame, "metal", Vector3(0.2, 2.53, -1.14), Vector3(0.11, 0.02, 0.13), Color("2a221d"), Vector3(-25, 0, 0))
-	batch.cylinder(mats["chrome"], frame * Vector3(-0.2, 1.5, -1.0), 0.035, 0.035, 0.5, Color("6e716c"), 10)
-	batch.cylinder(mats["paint"], frame * Vector3(-0.2, 2.0, -1.0), 0.09, 0.08, 0.2, paint.darkened(0.15), 12)
-	# Fuel tank, dash and steering wheel.
-	_placed(frame, "paint", Vector3(0, 1.36, -0.12), Vector3(0.6, 0.3, 0.42), paint)
-	batch.cylinder(mats["chrome"], frame * Vector3(0.12, 1.51, -0.12), 0.05, 0.05, 0.04, Color("6e716c"), 10)
-	_placed(frame, "plain", Vector3(0, 1.4, 0.13), Vector3(0.5, 0.36, 0.1), Color("141414"), Vector3(-12, 0, 0))
-	batch.cylinder(mats["plain"], frame * Vector3(-0.08, 1.52, 0.19), 0.035, 0.035, 0.01, Color("c8c2a8"), 10, frame.basis * Basis(Vector3.RIGHT, PI / 2 - 0.2))
-	var wheel_at := Vector3(0, 1.82, 0.4)
-	_beam(frame, "metal", Vector3(0, 1.45, 0.16), wheel_at, Vector2(0.05, 0.05), dark)
-	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-38))
-	for i in range(14):
-		var angle := TAU * i / 14.0
-		batch.box(mats["plain"], frame * (wheel_at + tilt * Vector3(cos(angle) * 0.21, 0, sin(angle) * 0.21)), Vector3(0.1, 0.025, 0.025), Color("111111"), frame.basis * tilt * Basis(Vector3.UP, -angle + PI / 2))
-	for spoke in [0.0, 2.1, 4.2]:
-		_beam(frame, "plain", wheel_at, wheel_at + tilt * Vector3(cos(spoke) * 0.2, 0, sin(spoke) * 0.2), Vector2(0.02, 0.012), Color("111111"))
-	# Platform, steps, the pan seat on its spring.
-	_placed(frame, "metal", Vector3(0, 1.0, 0.62), Vector3(1.1, 0.04, 0.72), Color("262724"))
-	for side in [-1.0, 1.0]:
-		_placed(frame, "metal", Vector3(side * 0.5, 0.55, 0.2), Vector3(0.24, 0.03, 0.18), Color("262724"))
-		_beam(frame, "metal", Vector3(side * 0.42, 0.55, 0.2), Vector3(side * 0.42, 0.98, 0.3), Vector2(0.03, 0.03), Color("262724"))
-	_beam(frame, "metal", Vector3(0, 1.0, 0.8), Vector3(0, 1.38, 0.92), Vector2(0.06, 0.04), dark)
-	_placed(frame, "cloth", Vector3(0, 1.42, 0.95), Vector3(0.5, 0.08, 0.44), Color("1c1b19"), Vector3(-6, 0, 0))
-	_placed(frame, "cloth", Vector3(0, 1.66, 1.16), Vector3(0.48, 0.4, 0.08), Color("1c1b19"), Vector3(12, 0, 0))
-	# Fenders curved over the big wheels, with a lamp on each.
-	for side in [-1.0, 1.0]:
-		for k in range(9):
-			var a := deg_to_rad(18.0 + k * 144.0 / 8.0)
-			var local := Vector3(side * 0.8, 0.72 + sin(a) * 0.8, 0.9 - cos(a) * 0.8)
-			_placed(frame, "paint", local, Vector3(0.5, 0.03, 0.31), paint, Vector3(rad_to_deg(a) - 90.0, 0, 0))
-		_placed(frame, "paint", Vector3(side * 0.56, 1.05, 0.9), Vector3(0.03, 0.62, 1.1), paint.darkened(0.12))
-		_placed(frame, "plain", Vector3(side * 0.95, 1.58, 1.15), Vector3(0.08, 0.1, 0.06), Color("4a100c"))
-	# Roll bar and its canopy.
-	for side in [-1.0, 1.0]:
-		_beam(frame, "metal", Vector3(side * 0.56, 1.3, 1.36), Vector3(side * 0.56, 2.58, 1.3), Vector2(0.07, 0.07), dark)
-	_placed(frame, "metal", Vector3(0, 2.6, 1.3), Vector3(1.2, 0.07, 0.07), dark)
-	_placed(frame, "paint", Vector3(0, 2.66, 0.85), Vector3(1.3, 0.04, 1.2), paint.darkened(0.05), Vector3(-4, 0, 1.5))
-	for side in [-1.0, 1.0]:
-		_beam(frame, "metal", Vector3(side * 0.56, 2.6, 1.3), Vector3(side * 0.6, 2.63, 0.3), Vector2(0.03, 0.03), dark)
-	# Three-point hitch and the drawbar.
-	for side in [-1.0, 1.0]:
-		_beam(frame, "metal", Vector3(side * 0.28, 0.62, 1.15), Vector3(side * 0.38, 0.48, 1.85), Vector2(0.06, 0.08), iron)
-		_beam(frame, "metal", Vector3(side * 0.3, 1.12, 1.15), Vector3(side * 0.33, 0.6, 1.5), Vector2(0.04, 0.04), iron)
-	_beam(frame, "metal", Vector3(0, 1.05, 1.18), Vector3(0, 0.95, 1.8), Vector2(0.05, 0.05), iron)
-	_placed(frame, "metal", Vector3(0, 0.5, 1.45), Vector3(0.14, 0.06, 0.6), iron)
-	_shared_dice()
-	_solid(frame * Vector3(0, 1.0, -0.2), Vector3(2.1, 2.0, 3.6), true, yaw)
+	_farm_model("farm_tractor", frame * Vector3(0, 0, -0.2), yaw)
+	_solid(frame * Vector3(0, 0.72, -1.15), Vector3(1.8, 1.44, 1.8), false, yaw)
+	_solid(frame * Vector3(0, 1.25, 0.7), Vector3(2.3, 2.5, 1.9), false, yaw)
+	_register(frame * Vector3(0, 1.0, -0.2), Vector3(2.1, 2.0, 3.6), yaw)
+
+## A single model of the farm from assets/models, its foot at the origin.
+func _farm_model(id: String, pos: Vector3, yaw: float) -> Node3D:
+	var piece: Node3D = (load("res://assets/models/%s.glb" % id) as PackedScene).instantiate()
+	piece.name = id
+	piece.transform = Transform3D(Basis(Vector3.UP, yaw), pos)
+	add_child(piece)
+	return piece
 
 func _trailer(pos: Vector3, yaw: float) -> void:
 	_yard_chunk(pos)

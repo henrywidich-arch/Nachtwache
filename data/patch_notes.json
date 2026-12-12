@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.98",
+    "title": "Neuer Traktor und Dieseltank",
+    "sections": [
+      {
+        "title": "Farm",
+        "items": [
+          "Der Traktor im Nordhof und der Dieseltank neben der Werkstatt sind neue, detaillierte Modelle.",
+          "Die Kollision passt zu den neuen Formen."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.97",
     "title": "Vier Klassen, Spezialwaffen und Waffenkisten",
     "sections": [

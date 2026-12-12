@@ -62,6 +62,8 @@ const VIEWS := {
 	"porch_close": [Vector3(-3.0, 1.62, 13.6), Vector3(-6.0, 1.2, 9.2)],
 	"chimney": [Vector3(18.5, 1.62, 9.5), Vector3(13.6, 3.2, 5.1)],
 	"crash_car": [Vector3(6.8, 1.62, 24.6), Vector3(2.8, 0.7, 28.0)],
+	"diesel_tank": [Vector3(-20.6, 1.62, -20.6), Vector3(-23.3, 1.1, -25.0)],
+	"tractor_front": [Vector3(5.6, 1.62, -16.6), Vector3(10.8, 1.1, -21.0)],
 	"tractor": [Vector3(14.8, 1.62, -16.8), Vector3(9.5, 0.9, -21.0)],
 	"garage_wreck": [Vector3(-30.6, 1.62, -20.4), Vector3(-34.7, 0.7, -23.2)],
 	"well": [Vector3(-15.8, 1.62, 16.0), Vector3(-19.0, 0.6, 13.0)],
