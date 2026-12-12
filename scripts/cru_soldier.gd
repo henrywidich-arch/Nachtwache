@@ -215,10 +215,10 @@ func receive_hit(amount: float, direction: Vector3, headshot: bool = false, sour
 			block_wait = 0.09
 			cue("block")
 		return
-	# What the armour stops; an ability of the player's makes it stop less of his own fire.
+	# What the armour stops; some of the player's weapons go through it.
 	var stopped := 1.0 - float(role.armour)
 	if source == null:
-		stopped *= game.skills.armour_left() * game.piercing
+		stopped *= game.piercing
 	super.receive_hit(amount * (1.0 - stopped), direction, headshot, source)
 	if dead or puppet:
 		return

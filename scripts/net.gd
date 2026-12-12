@@ -12,7 +12,7 @@ extends Node
 const PORT := 24565
 ## The version of the game. Two players can only play together with the same one: each
 ## says his on connecting (NetHello), and the lobby tells both when they differ.
-const VERSION := "0.95"
+const VERSION := "0.97"
 ## Seconds the other side has to say its version; one that stays silent is older than this
 ## greeting (v0.18 and before).
 const HELLO_WAIT := 3.0
@@ -368,6 +368,8 @@ func _physics_process(delta: float) -> void:
 		# 32: a laser module is on the weapon in hand (the partner sees its dot).
 		if player.laser != null and player.laser.visible:
 			flags |= 32
+		# 64, 128: he is a medic who helps up faster, and protects whom he has raised.
+		flags |= (64 if game.skills.has("lift") else 0) | (128 if game.skills.has("raise_ward") else 0)
 		_state.rpc_id(partner, player.global_position, player.rotation.y, player.camera.rotation.x, player.velocity, flags, player.health, game.kills)
 	board_left -= delta
 	if board_left <= 0.0:
@@ -604,6 +606,15 @@ func send_feed(text: String, points: int, headshot: bool, dim: bool, counts: boo
 	if hosting and partner != 0:
 		_feed.rpc_id(partner, text, points, headshot, dim, counts)
 
+## The guest has killed something: what his class makes of it, his own machine works out.
+func send_scored(what: String, sort: String, headshot: bool) -> void:
+	if hosting and partner != 0:
+		_scored.rpc_id(partner, what, sort, headshot)
+
+@rpc("authority", "call_remote", "reliable")
+func _scored(what: String, sort: String, headshot: bool) -> void:
+	game.player.scored(what, sort, headshot)
+
 @rpc("authority", "call_remote", "reliable")
 func _feed(text: String, points: int, headshot: bool, dim: bool, counts: bool) -> void:
 	game.hud.kill_feed(text, points, headshot, dim)
@@ -646,12 +657,13 @@ func _finish(victory: bool, team_stats: Dictionary = {}, final_kills: PackedInt3
 
 # ---------------------------------------------------------------- guest -> host
 
-## `through`: the guest's bullet went through a shield (an ability of his).
-func report_hit(enemy: Infected, damage: float, direction: Vector3, headshot: bool, through: bool = false, push: float = 0.0) -> void:
-	_hit.rpc_id(1, enemy.net_id, damage, direction, headshot, through, push)
+## `through`: the guest's bullet went through a shield. `marks`, `stuns`: what a hunter's
+## hit leaves behind (Skills).
+func report_hit(enemy: Infected, damage: float, direction: Vector3, headshot: bool, through: bool = false, push: float = 0.0, marks: bool = false, stuns: float = 0.0) -> void:
+	_hit.rpc_id(1, enemy.net_id, damage, direction, headshot, through, push, marks, stuns)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _hit(id: int, damage: float, direction: Vector3, headshot: bool, through: bool = false, push: float = 0.0) -> void:
+func _hit(id: int, damage: float, direction: Vector3, headshot: bool, through: bool = false, push: float = 0.0, marks: bool = false, stuns: float = 0.0) -> void:
 	if not hosting:
 		return
 	for node in get_tree().get_nodes_in_group("infected"):
@@ -663,6 +675,10 @@ func _hit(id: int, damage: float, direction: Vector3, headshot: bool, through: b
 			# A blast of shot throws back whoever it did not kill.
 			if push >= Survivor.PUSH_LEAST:
 				enemy.blown(direction, minf(push, 10.0))
+			if marks:
+				enemy.mark()
+			if stuns > 0.0:
+				enemy.stun(minf(stuns, 2.0))
 			return
 
 ## What the mission director of the host knows: round kind, power, tasks and their items.
@@ -713,15 +729,16 @@ func send_notice(title: String, detail: String, seconds: float) -> void:
 func _notice(title: String, detail: String, seconds: float) -> void:
 	game.hud.announce(title, detail, seconds)
 
-## A guest's grenade or mine went off: the host works out what it does.
-func request_blast(center: Vector3, radius: float, survivor_damage: float, infected_damage: float) -> void:
+## A guest's grenade or mine went off: the host works out what it does. `armour`, `daze`:
+## what his class adds (Game.explode).
+func request_blast(center: Vector3, radius: float, survivor_damage: float, infected_damage: float, armour: float = 1.0, daze: float = 0.0) -> void:
 	if joined:
-		_blast.rpc_id(1, center, radius, survivor_damage, infected_damage)
+		_blast.rpc_id(1, center, radius, survivor_damage, infected_damage, armour, daze)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _blast(center: Vector3, radius: float, survivor_damage: float, infected_damage: float) -> void:
+func _blast(center: Vector3, radius: float, survivor_damage: float, infected_damage: float, armour: float = 1.0, daze: float = 0.0) -> void:
 	if hosting:
-		game.explode(center, clampf(radius, 0.0, 8.0), clampf(survivor_damage, 0.0, 60.0), clampf(infected_damage, 0.0, 400.0), "blast")
+		game.explode(center, clampf(radius, 0.0, 8.5), clampf(survivor_damage, 0.0, 60.0), clampf(infected_damage, 0.0, 400.0), "blast", null, clampf(armour, 1.0, 1.5), clampf(daze, 0.0, 2.5), remote)
 
 func request_flash(center: Vector3) -> void:
 	if joined:
@@ -741,22 +758,23 @@ func _flash(center: Vector3) -> void:
 	game.show_flash(center)
 
 ## A guest's Molotov cocktail has burst: the host lights the fire for both.
-func request_fire(center: Vector3) -> void:
+## `tame`: it burns no survivor (the shells of a grenadier, the bottle of a companion).
+func request_fire(center: Vector3, tame: bool = false) -> void:
 	if joined:
-		_fire_request.rpc_id(1, center)
+		_fire_request.rpc_id(1, center, tame)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _fire_request(center: Vector3) -> void:
+func _fire_request(center: Vector3, tame: bool = false) -> void:
 	if hosting:
-		game.fire_burst(center, remote)
+		game.fire_burst(center, remote, tame)
 
-func send_fire(center: Vector3) -> void:
+func send_fire(center: Vector3, tame: bool = false) -> void:
 	if hosting and partner != 0:
-		_fire.rpc_id(partner, center)
+		_fire.rpc_id(partner, center, tame)
 
 @rpc("authority", "call_remote", "reliable")
-func _fire(center: Vector3) -> void:
-	game.fire.ignite(center)
+func _fire(center: Vector3, tame: bool = false) -> void:
+	game.fire.ignite(center, null, tame)
 
 ## A guest's heal grenade has come to rest: the host opens its field for both.
 func request_heal(center: Vector3, level: int) -> void:
@@ -766,7 +784,7 @@ func request_heal(center: Vector3, level: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _heal_request(center: Vector3, level: int) -> void:
 	if hosting:
-		game.heal_burst(center, clampi(level, 0, 1))
+		game.heal_burst(center, clampi(level, 0, 7))
 
 func send_heal(center: Vector3, level: int) -> void:
 	if hosting and partner != 0:
@@ -986,6 +1004,8 @@ func _state(at: Vector3, yaw: float, pitch: float, velocity: Vector3, flags: int
 	remote.aiming = flags & 1 != 0
 	remote.interacting = flags & 16 != 0
 	remote.laser_on = flags & 32 != 0
+	remote.lift_pace = 2.0 if flags & 64 != 0 else 1.0
+	remote.raise_ward = 5.0 if flags & 128 != 0 else 0.0
 	remote.set_reloading(flags & 2 != 0)
 	remote.set_down(flags & 4 != 0)
 	remote.set_crouched(flags & 8 != 0)
@@ -1032,13 +1052,14 @@ func _shot(from: Vector3, to: Vector3, sound: String) -> void:
 		game.alarm(from, (to - from).normalized())
 
 ## The local player helped the partner up.
-func send_revive() -> void:
+## `ward`: seconds in which nothing hurts him who was helped up (a medic's are longer).
+func send_revive(ward: float = 0.0) -> void:
 	if partner != 0:
-		_revive.rpc_id(partner)
+		_revive.rpc_id(partner, ward)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _revive() -> void:
-	game.player.get_up()
+func _revive(ward: float = 0.0) -> void:
+	game.player.get_up(clampf(ward, Survivor.REVIVE_WARD, 6.0))
 
 func _exit_tree() -> void:
 	if forwarding != null:

@@ -116,8 +116,7 @@ func take(player: Node, crate: Node = null) -> bool:
 	return true
 
 func _give(player: Node, id: String) -> bool:
-	var most := int(Survivor.GOODS[id].get("max", 1))
-	if int(player.items[id]) >= most:
+	if int(player.items[id]) >= int(player.pocket(id)):
 		return false
 	player.take_item(id)
 	return true

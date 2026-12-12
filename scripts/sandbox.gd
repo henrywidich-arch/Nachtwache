@@ -96,7 +96,7 @@ func begin() -> void:
 	game.wave = strength
 	game.credits = SUPPLY
 	game.preparation_left = 99999.0
-	game.skills.open_all = true
+	game.skills.level = Skills.LEVELS
 	jump("yard_south")
 	set_daylight(true)
 	set_slow(1.0)
@@ -111,7 +111,7 @@ func end() -> void:
 	queue.clear()
 	voice_left = 0.0
 	now_playing = ""
-	game.skills.open_all = false
+	game.skills.measure(game.profile.totals)
 	if is_instance_valid(pool):
 		pool.queue_free()
 	pool = null
@@ -186,7 +186,7 @@ func _physics_process(delta: float) -> void:
 		if ammo == "magazine":
 			player.inventory[player.current_weapon].ammo = player.magazine_of(player.current_weapon)
 		for item in ["grenade", "flashbang", "molotov", "claymore", "heal"]:
-			player.items[item] = int(Survivor.GOODS[item].max)
+			player.items[item] = int(player.pocket(item))
 	# Whoever is frozen stands and breathes; nothing else of him runs.
 	for node in get_tree().get_nodes_in_group("infected"):
 		var enemy := node as Infected
@@ -387,7 +387,7 @@ func alive() -> int:
 func kit() -> void:
 	var player: Survivor = game.player
 	for item in ["grenade", "flashbang", "molotov", "claymore", "revive", "heal"]:
-		player.items[item] = int(Survivor.GOODS[item].max)
+		player.items[item] = int(player.pocket(item))
 	player.items["medpack"] = Rewards.MEDPACKS
 	player.armor = 100.0
 	player.plate_level = Survivor.PLATE_SHARES.size() - 1

@@ -1,5 +1,36 @@
 [
   {
+    "version": "0.97",
+    "title": "Vier Klassen, Spezialwaffen und Waffenkisten",
+    "sections": [
+      {
+        "title": "Klassen statt Fähigkeiten-Wege",
+        "items": [
+          "Vier Klassen: Sturm, Jäger, Grenadier und Sanitäter. Du wählst eine pro Einsatz unter Karriere, Klasse.",
+          "Jede Klasse hat eine feste Fähigkeit und vier Wahlen zwischen A und B, offen ab Stufe 2, 5, 8 und 12. Ändern kostet nichts.",
+          "Alles wirkt auf jeder Karte. Deine Erfahrung und deine Stufe bleiben.",
+          "Entfallen sind die Wunschwaffe, Aufträge für Bots und Vorteile, die nur auf einer Karte halfen."
+        ]
+      },
+      {
+        "title": "Spezialwaffen",
+        "items": [
+          "Minigun, M107, M32 und Flammenwerfer gehören jetzt fest zu einer Klasse und liegen auf Taste Y.",
+          "Du startest mit halber Ladung. Abschüsse und Schaden an Bossen laden sie auf, Munition dafür gibt es nicht."
+        ]
+      },
+      {
+        "title": "Waffen finden",
+        "items": [
+          "Der Shop verkauft auf allen Karten nur noch Standardwaffen: M4A4, AK-47, P90, UMP45 und vier Pistolen.",
+          "Farm und Appenweier: Nach jeder zweiten Runde steht eine Waffenkiste neben dem Shop. Du nimmst eine von drei Waffen.",
+          "Mission 2 und Tokio: Auch die Waffenlager bieten jetzt drei Waffen zur Wahl.",
+          "Mindestens eine der drei passt immer zu deiner Klasse."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.95",
     "title": "Rätsel in den Räumen, der neue Hai, Tokio lebt",
     "sections": [
@@ -20,7 +51,8 @@
           "Dritte Runde: Büsche und junge Bäume auf dem Bahndamm, ein Saum aus hohem Gras an den Maisfeldern, ein vollerer Nachbargarten mit eingezäuntem Gemüsebeet, helle Scheiben in den Feuerwehrtoren und ein rotbraunes Dach, runde Findlinge, ein voller Walnussbaum an 13c, Schornsteine und Haustüren an den Häusern im Ort.",
           "Testraum: Tageslicht funktioniert auf Appenweier mit Himmel und Sonne."
         ]
-      },      {
+      },
+      {
         "title": "Testraum: Appenweier und der Planer",
         "items": [
           "Im Testmenü (F1) steht auf der Seite WELT ganz oben „APPENWEIER · DORT SPAWNEN“: Der Testraum läuft dann auf der dritten Karte, mit eigenen Sprungzielen (Haus 13a, Sander Straße, Torbau, Garten, Feuerwehr, Markt, Kreisverkehr) und „Zurück zum Hof“.",

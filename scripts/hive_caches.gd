@@ -2,9 +2,8 @@ class_name HiveCaches
 extends Node
 ## The weapon caches of the second mission: what makes its way more than a tube.
 ##
-## The weapon lockers of the supply points sell a short list only (STANDARD): the carbine
-## a night begins with, one plain rifle, one plain submachine gun, the sidearm and the
-## weapon of the tree of abilities that is in force. Every other weapon has to be FOUND.
+## The weapon lockers of the supply points sell the standard weapons only, as the shop does
+## on every map (WeaponFinds.STANDARD). Every other weapon has to be FOUND.
 ## It lies in a cache that stands in a room off the main way - a locker, a crate, a gun
 ## cabinet; a safe, an armoury cage, a containment locker - and each night only a random
 ## share of all the places there are (SITES) holds one. What is in it is drawn from the
@@ -17,6 +16,10 @@ extends Node
 ## packs come through the ways in nearest to that place (HiveEntries), whatever the stage
 ## says. Whoever leaves the place stops the opening; it goes on when he is back. (Held
 ## down beside it or on the ground he has not left: the tool works on.)
+##
+## An opened cache offers three weapons (WeaponFinds.deal_three): the one it was dealt with
+## and two more, one of them surely something for the class in force. One of them goes along
+## with the survivor; after that the cache is an ordinary shelf again (see below).
 ##
 ## Nobody is led there. A cache is known - a side goal on the HUD, a small mark on the map
 ## in the corner - once the survivor has come near it, has read one of the honeycomb
@@ -39,14 +42,8 @@ extends Node
 ## this node, a child of the director, deals the night and runs it.
 ##   --caches-check --capture-dir=<folder>   pictures of all of it (see _pictures)
 
-## What the weapon lockers of this mission sell. (The three weapons of the trees stay
-## what they were: only for somebody with points in that tree, and that tree in force.)
-const STANDARD := ["rifle", "ak", "ump", "pistol", "usp", "g18", "deagle", "flamer", "nitro", "fifty"]
 ## The share of the places of each part of the map that holds a cache in a night.
 const SHARE := 0.45
-## How deep in at the most the cache lies that holds the weapon wished for (0 the villa,
-## 1 the station under it).
-const WISH_DEPTH := 1
 ## Seconds beside a plain cache until it is searched, beside a sealed one until it is open.
 const PLAIN_SECONDS := 3.0
 const SEALED_SECONDS := 25.0
@@ -72,7 +69,7 @@ const ANSWER_KINDS := [["mauler", "mauler", "striker"], ["mauler", "mauler", "st
 ## What a cache holds, by the depth of its place: the prices (Survivor.WEAPONS) between
 ## which its weapon is drawn - a plain one, and a sealed one.
 const PLAIN_WORTH := [[0, 260], [200, 330], [270, 460], [440, 660]]
-const SEALED_WORTH := [[270, 360], [340, 460], [490, 810], [790, 99999]]
+const SEALED_WORTH := [[270, 360], [340, 460], [490, 810], [620, 99999]]
 ## Score for a sealed cache that was opened (times the level's factor).
 const SEALED_SCORE := 150
 ## A found weapon is a RARE one now and then: in this share of the plain caches, and of
@@ -91,10 +88,9 @@ const RARE_LINES := {
 }
 ## Which of them a weapon can have: what matters for it (any other weapon: its damage).
 const RARE_FITS := {
-	"g36": ["damage", "steady", "mags"], "p90": ["damage", "reload", "steady"], "mp7": ["damage", "mags", "steady"], "badger": ["damage", "mags", "reload"], "kobalt": ["damage", "steady", "mags"],
-	"m14": ["damage", "reload", "steady"], "shotgun": ["damage", "reload"], "revolver": ["damage", "reload"], "autoshotgun": ["damage", "mags", "reload"],
-	"sniper": ["damage", "reload"], "svd": ["damage", "mags", "steady"], "launcher": ["reload", "reserve"],
-	"mg": ["damage", "reload", "steady"], "mg2": ["damage", "reload", "steady"], "minigun": ["damage", "steady", "reserve"]
+	"g36": ["damage", "steady", "mags"], "mp7": ["damage", "mags", "steady"], "badger": ["damage", "mags", "reload"], "kobalt": ["damage", "steady", "mags"],
+	"m14": ["damage", "reload", "steady"], "shotgun": ["damage", "reload", "reserve"], "revolver": ["damage", "reload"], "autoshotgun": ["damage", "mags", "reload"],
+	"sniper": ["damage", "reload", "reserve"], "svd": ["damage", "mags", "steady"],	"mg": ["damage", "reload", "steady"], "mg2": ["damage", "reload", "steady"]
 }
 ## Of the rare weapons that take attachments (Survivor.ATTACHMENTS): the share that comes
 ## with some fitted, of those the share that has a part in a second slot too, and the
@@ -162,9 +158,6 @@ var map: HiveMap
 var on := false
 ## What the night was dealt from (a night taken up again is dealt from the same).
 var night := 0
-## The weapon the night was dealt with as the survivor's wish (it stays the night's own
-## when he changes the tree in force, and when the night is taken up again).
-var wish := ""
 ## The places of the map (HiveMap.caches): what was built there, and for the night its
 ## state ("none" nothing tonight, "shut", "opening", "open", "empty"), what it holds, the
 ## seconds still to stay, and whether the survivor knows of it.
@@ -204,20 +197,6 @@ func _ready() -> void:
 		game.check_mode = true
 		call_deferred("_pictures")
 
-# ---------------------------------------------------------------- what the lockers sell
-
-## True if the weapon lockers of this mission sell a weapon.
-static func sells(id: String) -> bool:
-	return STANDARD.has(id)
-
-## The weapons that are only found, in the order of the shop.
-static func found_only() -> Array[String]:
-	var out: Array[String] = []
-	for id: String in Survivor.ORDER:
-		if not STANDARD.has(id):
-			out.append(id)
-	return out
-
 ## The part of the map a place lies in, as the places are dealt (the groups of SITES): a
 ## display tells of the caches of the part it hangs in.
 static func part_of(at: Vector3) -> String:
@@ -234,14 +213,7 @@ static func part_of(at: Vector3) -> String:
 ## Which places hold a cache in the night of a seed, and what: index of the place ->
 ## weapon. Of every part of the map SHARE of its places (at least one), at random; the
 ## weapons by depth and lock, each only once for as long as there are enough.
-## `wish`: the weapon the survivor has wished for (Skills.wish), "" for none. It lies in
-## the first cache of the way that suits it - one of the villa or the station (depth up
-## to WISH_DEPTH); a plain one, or for a heavy weapon a sealed one where one of those
-## holds a cache tonight. Where no suiting place of that stretch holds a cache, the first
-## plain one of it does tonight. The rest of the night is dealt as ever (no second one
-## of it: each weapon lies only once), and whether it is a rare one is left to the dice
-## as for any other.
-static func deal(seed_value: int, places: Array, wish: String = "") -> Dictionary:
+static func deal(seed_value: int, places: Array) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var groups: Dictionary = {}
@@ -270,20 +242,11 @@ static func deal(seed_value: int, places: Array, wish: String = "") -> Dictionar
 		var da := int(places[a].depth) * 2 + (1 if bool(places[a].sealed) else 0)
 		var db := int(places[b].depth) * 2 + (1 if bool(places[b].sealed) else 0)
 		return da < db if da != db else a < b
-	var pool := found_only()
+	var pool := WeaponFinds.found_only()
 	var taken: Dictionary = {}
 	var out: Dictionary = {}
-	if pool.has(wish):
-		var spot := wish_place(places, live, wish)
-		if spot >= 0:
-			if not live.has(spot):
-				live.append(spot)
-			out[spot] = wish
-			taken[wish] = true
 	live.sort_custom(earlier)
 	for index in live:
-		if out.has(index):
-			continue
 		var window: Array = (SEALED_WORTH if bool(places[index].sealed) else PLAIN_WORTH)[clampi(int(places[index].depth), 0, 3)]
 		var fitting: Array[String] = []
 		var free: Array[String] = []
@@ -311,27 +274,6 @@ static func deal(seed_value: int, places: Array, wish: String = "") -> Dictionar
 			taken[pick] = true
 			out[index] = pick
 	return out
-
-## The place that holds the wished weapon: of the places up to WISH_DEPTH the first on
-## the way that holds a cache tonight (`live`) and suits - sealed for a heavy weapon if
-## there is one, plain otherwise; failing that the first plain place of that stretch,
-## whether it held a cache or not. -1 if the map has none.
-static func wish_place(places: Array, live: Array[int], wish: String) -> int:
-	var heavy: bool = int(Survivor.WEAPONS[wish].slot) == 3
-	var plain_live := -1
-	var plain_any := -1
-	for index in range(places.size()):
-		if int(places[index].depth) > WISH_DEPTH:
-			continue
-		var sealed := bool(places[index].sealed)
-		if heavy and sealed and live.has(index):
-			return index
-		if not sealed:
-			if plain_any < 0:
-				plain_any = index
-			if plain_live < 0 and live.has(index):
-				plain_live = index
-	return plain_live if plain_live >= 0 else plain_any
 
 # ---------------------------------------------------------------- rare weapons
 
@@ -438,7 +380,6 @@ func begin(from: String) -> void:
 	if saved.is_empty():
 		kept.clear()
 		night = str(director.night.get("key", "classic")).hash() ^ 0x5CA7 if game.net.active else randi()
-		wish = game.skills.wish()
 	else:
 		night = int(saved.night)
 	told.clear()
@@ -451,11 +392,11 @@ func begin(from: String) -> void:
 	clock = 0.0
 	look_left = 0.0
 	_quiet()
-	var dealt := deal(night, sites, wish)
+	var dealt := deal(night, sites)
 	if game.net.active:
 		# Every co-op cache holds a personal reward, including sites left empty in solo.
 		# Opening or taking it changes this player's world only.
-		var pool := found_only()
+		var pool := WeaponFinds.found_only()
 		for index in range(sites.size()):
 			if not dealt.has(index):
 				dealt[index] = pool[posmod(night + index * 17, pool.size())]
@@ -466,6 +407,7 @@ func begin(from: String) -> void:
 		site.state = "shut" if dealt.has(index) else "none"
 		# (A rare one: what makes it so waits in the cache with it.)
 		site.record = {"rare": rares[index]} if rares.has(index) else {}
+		site.offers = []
 		site.left = _seconds(site)
 		site.known = false
 		site.near = false
@@ -491,10 +433,10 @@ func keep(id: String) -> void:
 		return
 	var states: Dictionary = {}
 	for site in sites:
-		states[str(site.id)] = {"state": site.state, "holds": site.holds, "record": (site.record as Dictionary).duplicate(true), "left": site.left, "known": site.known}
+		states[str(site.id)] = {"state": site.state, "holds": site.holds, "record": (site.record as Dictionary).duplicate(true), "offers": (site.offers as Array).duplicate(), "left": site.left, "known": site.known}
 	var found: Array[String] = []
 	var rares: Dictionary = {}
-	for weapon in found_only():
+	for weapon in WeaponFinds.found_only():
 		if game.player.inventory.has(weapon):
 			found.append(weapon)
 			# (A rare one stays rare, with the parts it came with.)
@@ -518,6 +460,7 @@ func _take_up(saved: Dictionary) -> void:
 		site.state = str(was.state)
 		site.holds = str(was.holds)
 		site.record = (was.record as Dictionary).duplicate(true)
+		site.offers = (was.get("offers", []) as Array).duplicate()
 		site.left = float(was.left)
 		site.known = bool(was.known)
 	for index: int in saved.read:
@@ -533,7 +476,7 @@ func _take_up(saved: Dictionary) -> void:
 		var old := player.to_replace(weapon)
 		# It takes the place of the carbine he would otherwise begin with; where it has
 		# no place even so (a sling is gone), it lies in its cache again.
-		if old != "" and not STANDARD.has(old):
+		if old != "" and not WeaponFinds.sells(old):
 			var back := int(origin.get(weapon, -1))
 			if back >= 0 and back < sites.size() and str(sites[back].holds) == "":
 				sites[back].holds = weapon
@@ -643,6 +586,8 @@ func prompt() -> String:
 		if bool(site.sealed):
 			return "[E] %s  ·  %d s in der Nähe bleiben – das lockt sie an" % [look.use, int(SEALED_SECONDS)]
 		return "[E] %s" % look.use
+	if not (site.offers as Array).is_empty():
+		return "[E] %s%s  ·  eine von drei Waffen wählen" % ["" if _rare_in(site).is_empty() else "★ SELTEN  ·  ", str(look.word).capitalize()]
 	var id := str(site.holds)
 	var player: Survivor = game.player
 	var label := str(Survivor.WEAPONS[id].label)
@@ -671,8 +616,26 @@ func use(aimed: bool = false) -> bool:
 			game.hud.announce("%s  ·  WIRD GEÖFFNET" % LOOKS[site.look].word, "Bleib in der Nähe: %d Sekunden, und es ist nicht zu überhören. Gehst du weg, steht es still." % int(SEALED_SECONDS), 4.5)
 		_show(index)
 		return true
+	if not (site.offers as Array).is_empty():
+		var rares := {}
+		if not _rare_in(site).is_empty():
+			rares[str(site.holds)] = _rare_in(site)
+		game.open_pick({"title": str(LOOKS[site.look].word), "offers": site.offers, "rares": rares, "stays": true, "take": choose.bind(index)})
+		return true
 	_take(index)
 	return true
+
+## One of the three weapons an opened cache offers has been chosen: it goes along, the
+## other two are gone.
+func choose(id: String, index: int) -> void:
+	var site := sites[index]
+	if not (site.offers as Array).has(id) or str(site.state) != "open":
+		return
+	if id != str(site.holds):
+		site.holds = id
+		site.record = {}
+	site.offers = []
+	_take(index)
 
 ## The survivor takes what an open cache holds. Without a place for it, the weapon it
 ## replaces stays here, as it is, and can be taken back.
@@ -730,10 +693,21 @@ func _opened(index: int) -> void:
 	site.left = 0.0
 	site.near = false
 	opened += 1
-	var label := str(Survivor.WEAPONS[str(site.holds)].label) if str(site.holds) != "" else ""
+	if str(site.holds) != "":
+		# What else it offers: worth about the same as what it was dealt with.
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([night, "offers", index])
+		var mine := str(site.holds)
+		var owned: Array = game.player.inventory.keys()
+		if owned.has(mine) and _rare_in(site).is_empty():
+			site.offers = WeaponFinds.deal_three(rng, game.skills.chosen, owned, int(Survivor.WEAPONS[mine].price))
+			site.holds = str(site.offers[0])
+		else:
+			site.offers = WeaponFinds.deal_three(rng, game.skills.chosen, owned, int(Survivor.WEAPONS[mine].price), mine)
+	var label := "Eine von drei Waffen" if str(site.holds) != "" else ""
 	if not _rare_in(site).is_empty():
 		# (A find: one hears it, and the banner says so whatever the cache was.)
-		label = "★ SELTEN: " + label
+		label = "★ SELTEN: %s oder eine von zwei anderen" % Survivor.WEAPONS[str(site.holds)].label
 		game.sounds.play_sound("clear", -6.0, 1.5)
 		if not bool(site.sealed):
 			game.hud.announce("%s  ·  OFFEN" % LOOKS[site.look].word, "%s liegt bereit." % label, 3.5)
@@ -875,7 +849,7 @@ func summary() -> Array[String]:
 			best = index
 	if best >= 0 and out.is_empty():
 		var site := sites[best]
-		var what := str(LOOKS[site.look].word) if str(site.state) == "shut" else "%s%s LIEGT BEREIT" % ["" if _rare_in(site).is_empty() else "★ ", Survivor.WEAPONS[str(site.holds)].label]
+		var what := str(LOOKS[site.look].word) if str(site.state) == "shut" else "%s%s" % ["" if _rare_in(site).is_empty() else "★ ", "EINE VON DREI WAFFEN" if not (site.offers as Array).is_empty() else "%s LIEGT BEREIT" % Survivor.WEAPONS[str(site.holds)].label]
 		out.append("◇  NEBENZIEL  ·  WAFFENLAGER  ·  %s  ·  %s  ·  %d m" % [site.title, what, int(best_gap)])
 	return out
 
@@ -944,6 +918,7 @@ func bot_use() -> bool:
 		if player.inventory.has(id) or player.to_replace(id) != "":
 			return false
 		var had := str(player.current_weapon)
+		site.offers = []
 		use()
 		player.equip_weapon(had, true)
 		return true
@@ -1291,7 +1266,7 @@ static func furnish(map: HiveMap, specs: Array = SITES) -> void:
 			"sealed": bool(look.sealed), "level": int(room.level), "zone": str(room.zone), "area": str(room.area), "frame": frame,
 			"at": frame * Vector3(0, minf(size.y, 1.5) * 0.7, size.z * 0.5), "stand": frame * Vector3(0, 0, size.z + 0.75),
 			"side": side, "doors": [], "tool": null, "hang": "up", "space": 1.4, "spark": Vector3(0, 1.0, size.z),
-			"state": "none", "holds": "", "record": {}, "left": 0.0, "known": false, "near": false, "answer": 0.0, "swing": 1.0, "swing_to": 1.0, "shown": ""
+			"state": "none", "holds": "", "record": {}, "offers": [], "left": 0.0, "known": false, "near": false, "answer": 0.0, "swing": 1.0, "swing_to": 1.0, "shown": ""
 		}
 		map._begin_zone(str(room.zone))
 		map._chunk("Caches", false)
@@ -1591,7 +1566,7 @@ static func _build(map: HiveMap, site: Dictionary) -> void:
 ## it at the most (`weapons`: place -> weapon instead of what the depth would give;
 ## `rares`: place -> what makes its weapon a rare one, see rare_of).
 func fill_all(weapons: Dictionary = {}, rares: Dictionary = {}) -> void:
-	var pool := found_only()
+	var pool := WeaponFinds.found_only()
 	for index in range(sites.size()):
 		var site := sites[index]
 		var window: Array = (SEALED_WORTH if bool(site.sealed) else PLAIN_WORTH)[clampi(int(site.depth), 0, 3)]
@@ -1603,6 +1578,7 @@ func fill_all(weapons: Dictionary = {}, rares: Dictionary = {}) -> void:
 		site.holds = pick if pick != "" else "p90"
 		site.state = "shut"
 		site.record = {"rare": (rares[str(site.id)] as Dictionary).duplicate(true)} if rares.has(str(site.id)) else {}
+		site.offers = []
 		site.left = _seconds(site)
 		site.known = false
 		site.near = false

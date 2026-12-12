@@ -19,7 +19,7 @@ const UI = preload("res://scripts/ui_kit.gd")
 const SYMBOLS = preload("res://scripts/ui_symbols.gd")
 const ITEM_ICONS = preload("res://scripts/shop_icons.gd")
 ## What the kinds of weapon are called in the strip of what is carried.
-const KIND_WORDS := {"primary": "PRIMÄR", "secondary": "SEKUNDÄR", "heavy": "SCHWER"}
+const KIND_WORDS := {"primary": "PRIMÄR", "secondary": "SEKUNDÄR", "heavy": "SCHWER", "special": "SPEZIAL"}
 ## What a line of the workbench is called in a sentence, and what a level of it gives.
 const LINES := {
 	"damage": "Jeder Schuss trifft härter.",
@@ -184,7 +184,7 @@ func first_focus() -> Control:
 	return row_buttons[0] if not row_buttons.is_empty() else null
 
 ## The counter of an equipment station of the second mission (HiveStations): only the
-## lists HiveStations.TABS - no weapons, no change of the tree of abilities.
+## lists HiveStations.TABS - no weapons.
 func _short() -> bool:
 	return mode == "shop" and game.gear_only()
 
@@ -209,11 +209,8 @@ func weapon_state(id: String, instead_of: String = "") -> Array:
 	var data: Dictionary = Survivor.WEAPONS[id]
 	if game.player.inventory.has(id):
 		return ["DABEI  ✓", SurvivalHUD.MINT, false]
-	var barred: String = game.skills.weapon_barred(id)
-	if barred != "":
-		return ["GESPERRT", SurvivalHUD.MUTED, false]
-	if game.weapon_round(id) > game.wave and not game.sandbox.on:
-		return ["AB RUNDE %d" % game.weapon_round(id), SurvivalHUD.MUTED, false]
+	if not WeaponFinds.sells(id) and not game.sandbox.on:
+		return ["NUR GEFUNDEN", SurvivalHUD.MUTED, false]
 	var shelf: int = game.shelf(id)
 	if game.credits < game.weapon_cost(id, instead_of):
 		return [_money(shelf), SurvivalHUD.DANGER, false]
@@ -235,24 +232,14 @@ func _list() -> Array:
 			out.append({"kind": "melee", "id": id, "title": str(data.label), "tag": ("AKTIV  ✓" if player.melee_weapon == id else "DABEI") if owned else _money(game.price(int(data.price))), "tone": SurvivalHUD.MINT if owned else SurvivalHUD.AMBER})
 		return out
 	if _short():
-		out.append({"head": "Aufsätze und Ausrüstung. Waffen und den Wechsel des Fähigkeiten-Wegs gibt es am Waffenschrank der Versorgungspunkte."})
-	if tab == "class":
-		# The tree in force can be changed here, at the counter, at once (see _tree_row).
-		out.append({"head": "Dein Fähigkeiten-Weg: hier wechselst du ihn sofort und kostenlos."})
-		out.append({"trees": true})
-		var mine: String = game.skills.chosen
-		if Skills.TREES.has(mine):
-			out.append({"head": "%s   ·   %d von %d Punkten vergeben\nSeine Waffe gibt es ab %d Punkten darin." % [Skills.TREES[mine].focus, game.skills.spent(mine), Skills.points(game.profile.totals), Skills.WEAPON_NEEDS]})
-		else:
-			out.append({"head": "Noch kein Weg aktiv. Die Waffe eines Wegs gibt es ab %d Punkten darin." % Skills.WEAPON_NEEDS})
-	elif tab == "team":
+		out.append({"head": "Aufsätze und Ausrüstung. Waffen gibt es am Waffenschrank der Versorgungspunkte."})
+	if tab == "team":
 		out.append({"head": "Für deine beiden Begleiter, für diese Nacht." if not game.team.is_empty() else "Nur für Einsätze mit Begleitern: Im Koop sind keine dabei."})
-	# (The lockers of the second mission: the standard weapons, and what he has found.)
-	var short: bool = game.hive.on
-	if short and not _short() and tab in ["weapons", "sidearms", "heavy"]:
-		out.append({"head": "Der Waffenschrank führt nur Standardwaffen. Alle anderen liegen in den Waffenlagern der Anlage – abseits des Wegs."})
+	# (The standard weapons, and what he has found; in the test room all that can be found.)
+	if not game.sandbox.on and not _short() and tab in ["weapons", "sidearms", "heavy"]:
+		out.append({"head": "Hier gibt es nur Standardwaffen. Alle anderen liegen in den Waffenlagern der Anlage, abseits des Wegs." if game.hive.on else ("Schwere Waffen werden nicht verkauft: Du findest sie in den Waffenkisten." if tab == "heavy" else "Hier gibt es nur Standardwaffen. Alle anderen bringt die Waffenkiste: eine von dreien nach jeder zweiten Runde.")})
 	for id in Survivor.ORDER:
-		if str(Survivor.WEAPONS[id].get("group", "weapons")) == tab and (not _short() or player.inventory.has(id)) and (not short or HiveCaches.sells(id) or player.inventory.has(id)):
+		if str(Survivor.WEAPONS[id].get("group", "weapons")) == tab and (player.inventory.has(id) or (not _short() and (WeaponFinds.sells(id) or game.sandbox.on))):
 			var state := weapon_state(id)
 			out.append({"kind": "weapon", "id": id, "title": str(Survivor.WEAPONS[id].label), "tag": state[0], "tone": state[1]})
 	if tab == "mods":
@@ -329,34 +316,12 @@ func refresh() -> void:
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			note.custom_minimum_size.x = LIST_WIDTH
 			rows.add_child(note)
-		elif entry.has("trees"):
-			rows.add_child(_tree_row())
 		else:
 			rows.add_child(_row(entry))
 	_fill_detail()
 	scroll.set_deferred("scroll_vertical", keep)
 	if had_action and is_instance_valid(action) and not action.disabled:
 		action.grab_focus.call_deferred()
-
-## The three trees of abilities as chips: the one in force is marked, and a click puts
-## another in force at once (Game.choose_tree) - its abilities count from then on, and its
-## weapon is the one on sale. What is carried stays.
-func _tree_row() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	for tree in Skills.TREES:
-		var chip := hud._chip(str(Skills.TREES[tree].label), _switch_tree.bind(tree), game.skills.chosen == tree, 126)
-		chip.custom_minimum_size = Vector2(126, 34)
-		chip.focus_mode = Control.FOCUS_NONE
-		chip.disabled = not Skills.IN_SERVICE or not game.may_switch_tree()
-		chip.tooltip_text = "%s  ·  %d von %d Punkten vergeben" % [Skills.TREES[tree].focus, game.skills.spent(tree), Skills.points(game.profile.totals)]
-		row.add_child(chip)
-	return row
-
-func _switch_tree(tree: String) -> void:
-	if tree != game.skills.chosen and game.choose_tree(tree):
-		game.sounds.play_menu("equip")
-		refresh()
 
 ## A line of the list: its name on the left, its price or its state on the right. It is
 ## picked by a click and by the keys that move through the list.
@@ -471,7 +436,7 @@ func stock(id: String) -> String:
 		return "%d" % ceili(player.armor)
 	else:
 		have = int(player.items[id])
-		most = int(goods.max)
+		most = game.player.pocket(id)
 	return "●".repeat(have) + "○".repeat(maxi(0, most - have))
 
 ## Picks a line by what it is (for the checks, and for whoever wants to jump to one).
@@ -501,6 +466,10 @@ func _choose_swap(id: String) -> void:
 	swap = id
 	refresh()
 
+## The key that takes a kind of weapon in hand, as the interface names it.
+func _key(kind: String) -> String:
+	return game.keys_of("weapon_%d" % int(Survivor.KINDS[kind].key), 1)
+
 ## What is carried, one group for each key: every weapon a button that shows it.
 func _fill_strip() -> void:
 	for child in strip.get_children():
@@ -512,7 +481,7 @@ func _fill_strip() -> void:
 		return
 	strip.add_child(hud.label("DU TRÄGST", 13, SurvivalHUD.MUTED, true))
 	for kind in Survivor.KINDS:
-		var key := hud.label("   %d  %s" % [int(Survivor.KINDS[kind].key), KIND_WORDS[kind]], 14, SurvivalHUD.AMBER, true)
+		var key := hud.label("   %s  %s" % [_key(kind), KIND_WORDS[kind]], 14, SurvivalHUD.AMBER, true)
 		strip.add_child(key)
 		var carried: Array = player.carried(kind)
 		if carried.is_empty():
@@ -595,7 +564,7 @@ func _carried() -> void:
 	for kind in Survivor.KINDS:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 8)
-		line.add_child(_badge(str(int(Survivor.KINDS[kind].key)), SurvivalHUD.MUTED))
+		line.add_child(_badge(_key(kind), SurvivalHUD.MUTED))
 		var carried: Array = player.carried(kind)
 		var names := "  ·  ".join(PackedStringArray(carried.map(func(id: Variant) -> String: return str(Survivor.WEAPONS[str(id)].label))))
 		var words := hud.label(names if names != "" else "–", 14, SurvivalHUD.IVORY if names != "" else SurvivalHUD.MUTED, true)
@@ -797,10 +766,9 @@ func _detail_weapon(id: String) -> void:
 	for tab in SurvivalHUD.SHOP_TABS:
 		if tab[0] == group:
 			group_word = str(tab[1])
-	var badges := "%s|%s  ·  TASTE %d" % [group_word, KIND_WORDS[kind], int(Survivor.KINDS[kind].key)]
-	var tree := Skills.weapon_tree(id)
-	if tree != "":
-		badges += "|KLASSE  ·  " + str(Skills.TREES[tree].label)
+	var badges := "%s|%s  ·  TASTE %s" % [group_word, KIND_WORDS[kind], _key(kind)]
+	if Skills.class_of(id) != "":
+		badges += "|KLASSE  ·  " + str(Skills.CLASSES[Skills.class_of(id)].label)
 	_headline(str(data.label), str(state[0]), state[1], badges)
 	var note := str(SurvivalHUD.SHOP_NOTES.get(id, ""))
 	if note != "":
@@ -833,14 +801,13 @@ func _detail_weapon(id: String) -> void:
 		preload("res://scripts/weapon_editor.gd").build(self, id, false)
 	if owned and _short():
 		return
-	if tree != "":
-		var barred: String = game.skills.weapon_barred(id)
-		if barred != "":
-			detail.add_child(hud.label("KLASSENWAFFE  ·  %s  ·  %s" % [Skills.TREES[tree].label, barred], 13, SurvivalHUD.AMBER, true))
 	# --- what can be done
+	if owned and kind == "special":
+		_foot("Deine Spezialwaffe: Abschüsse und Schaden an Bossen laden sie auf.", "GEHÖRT ZUR KLASSE", func() -> void: pass, false)
+		return
 	if owned:
 		var worth: int = game.trade_in(id)
-		var last: bool = player.inventory.size() < 2 or id == "pistol"
+		var last: bool = player.other_weapon(id) == "" or id == "pistol"
 		_foot("Aufsätze und Werkbank-Stufen gehen mit ihr.", "STANDARDWAFFE" if id == "pistol" else ("LETZTE WAFFE" if last else "VERKAUFEN   +" + _money(worth)), game.sell_weapon.bind(id), not last)
 		return
 	var cost: int = game.weapon_cost(id, swap)
@@ -864,7 +831,7 @@ func _detail_weapon(id: String) -> void:
 				chip.add_theme_stylebox_override("disabled", chip.get_theme_stylebox("normal"))
 			given.add_child(chip)
 		detail.add_child(given)
-	_foot("%s  ·  Taste %d%s" % [KIND_WORDS[kind], int(Survivor.KINDS[kind].key), "  ·  nimmt Aufsätze" if Survivor.ATTACHMENTS.has(id) else ""], offer, game.buy_weapon.bind(id, swap), state[2])
+	_foot("%s  ·  Taste %s%s" % [KIND_WORDS[kind], _key(kind), "  ·  nimmt Aufsätze" if Survivor.ATTACHMENTS.has(id) else ""], offer, game.buy_weapon.bind(id, swap), state[2])
 
 ## How many attachment slots a weapon has, as dots: gold for each filled one.
 func _part_dots(id: String) -> void:
@@ -939,7 +906,7 @@ func _detail_good(id: String) -> void:
 	elif id == "sling":
 		have = "3 Primärwaffenplätze  ·  Gurt angelegt" if player.extra_slots > 0 else "2 Primärwaffenplätze  ·  mit Gurt: 3"
 	else:
-		have = "Du hast %d von %d" % [int(player.items[id]), int(goods.max)]
+		have = "Du hast %d von %d" % [int(player.items[id]), player.pocket(id)]
 	var group := str(goods.group)
 	var group_word := ""
 	for tab in SurvivalHUD.SHOP_TABS:
@@ -980,10 +947,10 @@ func line_effect(id: String, line: String) -> String:
 		"mags":
 			return "Magazin  %d" % player.magazine_of(id) + ("" if full else "   →   %d" % player.magazine_of(id, "mags"))
 		"pouch":
-			var base: float = int(data.reserve_max) * (1.0 + float(game.skills.deeper(id)) + player.rare(id, "reserve"))
+			var base: float = int(data.reserve_max) * (1.0 + game.skills.value("reserve") + player.rare(id, "reserve"))
 			return "Reserve  %d" % player.reserve_cap(id) + ("" if full else "   →   %d" % int(round(base + int(data.reserve_max) * step * (have + 1))))
 		"drill":
-			var quick: float = float(data.reload_time) * (1.0 - minf(0.6, float(game.skills.quicker(id)) + step * (have + 1) + player.rare(id, "reload")))
+			var quick: float = float(data.reload_time) * (1.0 - minf(0.6, step * (have + 1) + player.rare(id, "reload")))
 			if data.has("drum"):
 				return "Pro Granate  %s s" % _plain(player.reload_of(id)) + ("" if full else "   →   %s s" % _plain(quick))
 			return "Nachladen  %s s" % _plain(player.reload_of(id)) + ("" if full else "   →   %s s" % _plain(quick))

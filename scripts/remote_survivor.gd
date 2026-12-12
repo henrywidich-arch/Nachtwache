@@ -21,6 +21,9 @@ var clung_by: Infected
 var aiming := false
 var reloading := false
 var interacting := false
+## How fast he helps somebody up, and the seconds of protection he gives (a medic).
+var lift_pace := 1.0
+var raise_ward := 0.0
 ## The partner's weapon carries a laser module that is on: its dot is shown here too.
 var laser_on := false
 var laser: LaserSight

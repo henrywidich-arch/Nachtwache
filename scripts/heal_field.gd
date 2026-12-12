@@ -29,6 +29,16 @@ const BUFF_WARD := 0.7
 const BUFF_DAMAGE := 1.25
 ## The price of it: whoever stands in a field does only this share of his damage.
 const INSIDE_DAMAGE := 0.7
+## What a field may do beyond healing, as bits of its `level`: put the fallen back on their
+## feet (bought at the shop), reach further and last longer, and leave whoever was healed
+## with harder shots for a while (both a medic's, see Skills).
+const RAISES := 1
+const WIDE := 2
+const POWER := 4
+const WIDE_REACH := 1.35
+const WIDE_SECONDS := 1.5
+const POWER_SECONDS := 8.0
+const POWER_DAMAGE := 1.15
 ## The last seconds of a field: it fades and does nothing any more.
 const DYING := 1.0
 const COLOR := Color(0.32, 0.82, 1.0)
@@ -39,21 +49,24 @@ var fields: Array = []
 var tick := 0.0
 static var cross: ImageTexture
 
-## Opens a field on the ground at `at`. `level`: 1 if it also raises the fallen.
+## Opens a field on the ground at `at`. `level`: what it does beyond healing (bits, above).
 func open(at: Vector3, level: int = 0) -> void:
+	var reach := RADIUS * (WIDE_REACH if level & WIDE else 1.0)
 	var node := Node3D.new()
 	add_child(node)
 	node.global_position = at
 	# The edge: a thin bright ring on the ground. One that raises the fallen has a second,
 	# white one inside it.
-	_ring(node, RADIUS, COLOR, 2.6)
-	if level > 0:
-		_ring(node, RADIUS * 0.55, Color(0.9, 0.98, 1.0), 1.8)
+	_ring(node, reach, COLOR, 2.6)
+	if level & RAISES:
+		_ring(node, reach * 0.55, Color(0.9, 0.98, 1.0), 1.8)
+	if level & POWER:
+		_ring(node, reach * 0.9, Color(1.0, 0.72, 0.35), 1.8)
 	# Inside: a breath of light on the floor.
 	var floor_light := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
-	disc.top_radius = RADIUS
-	disc.bottom_radius = RADIUS
+	disc.top_radius = reach
+	disc.bottom_radius = reach
 	disc.height = 0.02
 	disc.radial_segments = 40
 	floor_light.mesh = disc
@@ -91,7 +104,7 @@ func open(at: Vector3, level: int = 0) -> void:
 	motes.amount = 28
 	motes.lifetime = 1.7
 	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	motes.emission_box_extents = Vector3(RADIUS * 0.66, 0.05, RADIUS * 0.66)
+	motes.emission_box_extents = Vector3(reach * 0.66, 0.05, reach * 0.66)
 	motes.direction = Vector3.UP
 	motes.spread = 8.0
 	motes.gravity = Vector3.ZERO
@@ -109,11 +122,11 @@ func open(at: Vector3, level: int = 0) -> void:
 	var lamp := OmniLight3D.new()
 	lamp.light_color = COLOR
 	lamp.light_energy = 1.5
-	lamp.omni_range = RADIUS * 1.5
+	lamp.omni_range = reach * 1.5
 	lamp.shadow_enabled = false
 	lamp.position.y = 1.1
 	node.add_child(lamp)
-	fields.append({"pos": at, "left": SECONDS, "level": level, "node": node, "lamp": lamp, "motes": motes, "lying": {}})
+	fields.append({"pos": at, "left": SECONDS * (WIDE_SECONDS if level & WIDE else 1.0), "reach": reach, "level": level, "node": node, "lamp": lamp, "motes": motes, "lying": {}})
 	game.sounds.play_at("hiss", at + Vector3(0, 0.3, 0), -3.0, 1.7)
 	game.sounds.play_at("syringe", at + Vector3(0, 0.3, 0), 2.0, 0.8)
 
@@ -138,7 +151,7 @@ func field_at(pos: Vector3) -> Dictionary:
 	for field in fields:
 		var center: Vector3 = field.pos
 		var rise := pos.y - center.y
-		if float(field.left) > DYING and rise > -1.0 and rise < 2.2 and Vector2(pos.x - center.x, pos.z - center.z).length() < RADIUS:
+		if float(field.left) > DYING and rise > -1.0 and rise < 2.2 and Vector2(pos.x - center.x, pos.z - center.z).length() < float(field.reach):
 			return field
 	return {}
 
@@ -180,8 +193,10 @@ func _work(seconds: float) -> void:
 	var player: Survivor = game.player
 	var around := field_at(player.global_position)
 	if not around.is_empty():
+		if int(around.level) & POWER:
+			player.power_left = POWER_SECONDS
 		if player.down:
-			if int(around.level) > 0 and _lies(around, player, seconds):
+			if int(around.level) & RAISES and _lies(around, player, seconds):
 				player.get_up()
 				player.strengthen(BUFF_SECONDS)
 		elif player.health > 0.0 and player.health < 100.0:
@@ -195,8 +210,10 @@ func _work(seconds: float) -> void:
 		var field := field_at(mate.global_position)
 		if field.is_empty():
 			continue
+		if int(field.level) & POWER:
+			mate.power_left = POWER_SECONDS
 		if mate.down:
-			if int(field.level) > 0 and _lies(field, mate, seconds):
+			if int(field.level) & RAISES and _lies(field, mate, seconds):
 				mate.revive()
 				mate.strengthen(BUFF_SECONDS)
 				game.hud.kill_feed("%s  ·  vom Heilfeld aufgerichtet" % mate.label, 0, false, true)

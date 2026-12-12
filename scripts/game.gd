@@ -218,6 +218,9 @@ var interact_blocked_until := 0
 var mission: MissionDirector
 ## The crates of throwables to be found (GrenadeFinds).
 var finds: GrenadeFinds
+## The weapon crates of the farm and of the town, and the choice of one in three that a
+## weapon find is on every map (WeaponFinds).
+var weapon_finds: WeaponFinds
 ## The thread through the night: clues, the hack module, the lab, Nadja, the way out.
 var story: StoryDirector
 ## Gas that comes and goes in the yard and in the house.
@@ -235,11 +238,8 @@ var crate_won := false
 var crates_won: Array[String] = []
 var endless_steps := 0
 ## True while a blast is being worked out: a shield does not stop that.
-## (Also set for a bullet that an ability lets through a shield.)
+## (Also set for a bullet that goes through a shield.)
 var blasting := false
-## Factor on what a blast does to a Crusher behind its shell while it is worked out: more
-## than 1 for the explosives of a breacher with the last ability (Skills.shell_gain).
-var shell_gain := 1.0
 ## While the player's shot is being worked out: the share of what a soldier's armour stops
 ## that it still stops against the weapon that fired (see Survivor.WEAPONS, armour).
 var piercing := 1.0
@@ -380,6 +380,10 @@ func _ready() -> void:
 	add_child(mission)
 	finds = GrenadeFinds.new()
 	finds.name = "GrenadeFinds"
+	weapon_finds = WeaponFinds.new()
+	weapon_finds.name = "WeaponFinds"
+	weapon_finds.game = self
+	add_child(weapon_finds)
 	finds.game = self
 	add_child(finds)
 	sandbox = Sandbox.new()
@@ -446,12 +450,10 @@ func _ready() -> void:
 	rewards.stored = profile.stored
 	rewards.open()
 	skills.adopt(profile.skills, profile.skill_tree)
-	skills.adopt_wishes(profile.wishes)
-	profile.wishes = skills.wishes.duplicate()
-	# A profile that names no tree in force: what adopt() made of it is kept from the next
-	# save on.
+	skills.measure(profile.totals)
+	# What adopt() made of a profile from before the classes is kept from the next save on.
 	profile.skill_tree = skills.chosen
-	profile.skills = skills.ranks.duplicate()
+	profile.skills = skills.picks.duplicate(true)
 	if profile.stored:
 		# What the player chose in the menu.
 		var settings := ConfigFile.new()
@@ -588,10 +590,10 @@ func _ready() -> void:
 		check_mode = true
 		team_enabled = false
 		call_deferred("_run_v15_check")
-	elif "--trees-check" in args:
+	elif "--classes-check" in args:
 		check_mode = true
 		team_enabled = false
-		call_deferred("_run_trees_check")
+		call_deferred("_run_classes_check")
 	elif "--falls-check" in args:
 		check_mode = true
 		team_enabled = false
@@ -742,14 +744,16 @@ func _warm_up() -> void:
 const BINDINGS := {
 	"move_forward": [KEY_W], "move_left": [KEY_A], "move_back": [KEY_S], "move_right": [KEY_D], "sprint": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C],
 	"reload": [KEY_R], "interact": [KEY_E], "flashlight": [KEY_F], "melee": [KEY_V], "syringe": [KEY_Q],
-	"weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4],
+	"weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_Z],
 	"throw_grenade": [KEY_G], "throw_flash": [KEY_T], "throw_molotov": [KEY_H], "throw_heal": [KEY_J], "place_claymore": [KEY_B], "place_medpack": [KEY_K],
 	"squad_follow": [KEY_5], "squad_hold": [KEY_6, KEY_X], "squad_free": [KEY_7],
 	"next_wave": [KEY_N], "scoreboard": [KEY_TAB], "pause": [KEY_ESCAPE], "fullscreen": [KEY_F11], "test_menu": [KEY_F1], "skip_round": [KEY_F2],
 	"plan_toggle": [KEY_F3], "plan_point": [KEY_P], "plan_line": [KEY_L], "plan_edit": [KEY_U], "plan_delete": [KEY_DELETE], "plan_shot": [KEY_F4]
 }
 ## What a key is called where its name on the keyboard is not what OS.get_keycode_string says.
-const KEY_NAMES := {KEY_SPACE: "Leertaste", KEY_ESCAPE: "Esc", KEY_SHIFT: "Shift"}
+## (The bindings are places on the keyboard: where the English one has its Z, the German
+## one has the Y.)
+const KEY_NAMES := {KEY_SPACE: "Leertaste", KEY_ESCAPE: "Esc", KEY_SHIFT: "Shift", KEY_Z: "Y"}
 
 ## Keys that more than one action of BINDINGS uses: "KEY: action, action". Empty is right.
 static func key_clashes() -> Array:
@@ -798,7 +802,7 @@ func is_playing() -> bool:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and not event.is_echo():
-		if overlay != "" or state in ["paused", "shop", "bench"]:
+		if overlay != "" or state in ["paused", "shop", "bench", "pick"]:
 			resume_run()
 		elif state == "playing":
 			pause_run()
@@ -810,7 +814,7 @@ func _input(event: InputEvent) -> void:
 			open_test()
 	if event.is_action_pressed("show_way") and state == "playing" and overlay == "":
 		show_way()
-	if event.is_action_pressed("interact") and (state in ["shop", "bench"] or overlay in ["shop", "bench"]):
+	if event.is_action_pressed("interact") and (state in ["shop", "bench", "pick"] or overlay in ["shop", "bench", "pick"]):
 		resume_run()
 		get_viewport().set_input_as_handled()
 	if event.is_action_pressed("next_wave") and state == "playing" and phase == "preparing" and sandbox.on:
@@ -1103,6 +1107,7 @@ func start_run(test: bool = false) -> void:
 		if not (cabin is APPENWEIER):
 			_say("mission_start", 11.0)
 	finds.night_begins()
+	weapon_finds.clear()
 	# (v0.93) The voices of this night are read in the background before they are needed.
 	var speakers: Array = ["cru", "cru2", "cru3", "cru4"]
 	for mate: Teammate in team:
@@ -1186,7 +1191,7 @@ func markers() -> Array:
 func all_markers() -> Array:
 	# (In the second mission also the side goals: the weapon caches the survivor knows of.)
 	var test: Array = sandbox.convoy_marks() if sandbox.on else []
-	return hive.markers() + hive.caches.markers() + test if hive.on else mission.markers() + test
+	return hive.markers() + hive.caches.markers() + weapon_finds.markers() + test if hive.on else mission.markers() + weapon_finds.markers() + test
 
 ## Of several markers with the same word (canisters, fuses, switches, things to pick up)
 ## only the nearest one is shown (v0.86): the one to go to next, not all of them at once.
@@ -1625,11 +1630,10 @@ func enemy_defeated(enemy: Infected, by_team: bool, headshot: bool, killer: Node
 		_check_squad_gone()
 	elif enemy.kind != "mauler":
 		stats.special_kills += 1
-		# An ability: a special infected the player put down gives some health back.
-		if killer == null and not player.down:
-			player.health = minf(100.0, player.health + skills.value("trophy"))
+	var sort: String = "common" if enemy.spec.get("apart", false) else Skills.kind_of(enemy)
 	if killer == null:
 		kills += 1
+		player.scored(enemy.kind, sort, headshot)
 		hud.kill_feed(str(enemy.spec.label), points, headshot)
 		net.send_feed("PARTNER · %s" % enemy.spec.label, points, headshot, true, false)
 		praise(enemy, headshot)
@@ -1637,6 +1641,7 @@ func enemy_defeated(enemy: Infected, by_team: bool, headshot: bool, killer: Node
 		(killer as RemoteSurvivor).kills += 1
 		hud.kill_feed("PARTNER · %s" % enemy.spec.label, points, headshot, true)
 		net.send_feed(str(enemy.spec.label), points, headshot, false, true)
+		net.send_scored(enemy.kind, sort, headshot)
 	else:
 		hud.kill_feed("%s · %s" % [killer.label, enemy.spec.label], points, headshot, true)
 	if enemy.kind != "crusher":
@@ -1725,6 +1730,7 @@ func present_wave_done() -> void:
 	sounds.play_sound("clear")
 	cabin.set_shop_open(true)
 	sounds.play_at("shutter_open", shop_position())
+	weapon_finds.round_over(wave)
 
 ## Test helper (F2): clears the current round at once.
 func skip_round() -> void:
@@ -1737,7 +1743,10 @@ func skip_round() -> void:
 # ---------------------------------------------------------------- hazards
 
 ## Blast damage for the Charger and the Striker's growths. Walls shield the survivor.
-func explode(center: Vector3, radius: float, player_damage: float, infected_damage: float, style: String, source: Node = null) -> void:
+## `armour`: factor on what it does to soldiers and bosses; `daze`: seconds whoever lives
+## through it stands dazed (both a grenadier's, see Skills); `by`: the co-op partner, if it
+## was his (the kills are his then).
+func explode(center: Vector3, radius: float, player_damage: float, infected_damage: float, style: String, source: Node = null, armour: float = 1.0, daze: float = 0.0, by: Node = null) -> void:
 	fx.explosion(center, radius, style)
 	# ("boomer": the second exploding infected - no bang, something wet and heavy.)
 	sounds.play_at("pop" if style == "growth" else ("boomer_burst" if style == "boomer" else "explosion"), center)
@@ -1771,7 +1780,9 @@ func explode(center: Vector3, radius: float, player_damage: float, infected_dama
 		if gap < radius:
 			# Whom it kills it throws up and away, hardest close to the middle.
 			var throw := clampf(infected_damage / 14.0, 4.0, 8.0) * (1.0 - 0.5 * gap / radius)
-			enemy.hit_hard(infected_damage * (1.0 - 0.6 * gap / radius) * (shell_gain if enemy.hardened() else 1.0), (enemy.global_position - center).normalized(), false, null, throw, 0.45)
+			enemy.hit_hard(infected_damage * (1.0 - 0.6 * gap / radius) * (armour if Skills.armoured(enemy) else 1.0), (enemy.global_position - center).normalized(), false, by, throw, 0.45)
+			if daze > 0.0 and not enemy.dead:
+				enemy.stun(daze)
 	blasting = false
 
 ## A shell from the launcher has gone off: of the survivors it hurts only the one who fired
@@ -1792,30 +1803,19 @@ func shell_blast(center: Vector3, shooter: Node, radius: float, survivor_damage:
 
 ## The blast of a grenade or a mine. In a co-op match the host works it out.
 ## `style` is "frag" for a grenade the C.R.U. threw: ballistic plates help against those.
-## What the survivor of this machine sets off is bigger and harder with the breacher's
-## abilities, and goes through the Crusher's shell with his last one.
-func blast(center: Vector3, radius: float, survivor_damage: float, infected_damage: float, style: String = "blast") -> void:
-	var gain := 1.0
-	if style == "blast":
+## What the survivor of this machine sets off is wider, harder on armour or dazes with a
+## grenadier's abilities. `mate`: the companion who threw it, whom those do nothing for.
+func blast(center: Vector3, radius: float, survivor_damage: float, infected_damage: float, style: String = "blast", mate: Node = null) -> void:
+	var armour := 1.0
+	var daze := 0.0
+	if style == "blast" and mate == null:
 		radius *= 1.0 + skills.value("blast_reach")
-		infected_damage *= 1.0 + skills.value("blast_power")
-		gain = skills.shell_gain()
+		armour += skills.value("blast_armour")
+		daze = skills.value("blast_daze")
 	if net.joined:
-		net.request_blast(center, radius, survivor_damage, infected_damage)
-		if gain > 1.0:
-			# The host knows nothing of a guest's tree, and works the blast out as anybody's
-			# (no wider and no harder than NetLink._blast lets it be). What the shell would
-			# have let through besides is reported as a hit of its own.
-			var reach := minf(radius, 8.0)
-			for node in get_tree().get_nodes_in_group("infected"):
-				var enemy := node as Infected
-				var gap := (enemy.global_position + Vector3(0, 0.9, 0)).distance_to(center)
-				if not enemy.dead and enemy.hardened() and gap < reach:
-					net.report_hit(enemy, minf(infected_damage, 400.0) * (1.0 - 0.6 * gap / reach) * (gain - 1.0), (enemy.global_position - center).normalized(), false, true)
+		net.request_blast(center, radius, survivor_damage, infected_damage, armour, daze)
 	else:
-		shell_gain = gain
-		explode(center, radius, survivor_damage, infected_damage, style)
-		shell_gain = 1.0
+		explode(center, radius, survivor_damage, infected_damage, style, null, armour, daze)
 
 ## A gas grenade has come to rest: a cloud spreads from it, in a room as well as outside.
 ## In a co-op match the host decides; the guest gets the cloud with the next report.
@@ -1834,7 +1834,7 @@ func medpack_drop(at: Vector3) -> void:
 	net.send_medpack(floor_at)
 
 ## A heal grenade has come to rest: its field opens there (HealField). In a co-op match the
-## host opens it for both. `level`: 1 if it also raises the fallen.
+## host opens it for both. `level`: what it does beyond healing (HealField.RAISES ...).
 func heal_burst(center: Vector3, level: int = 0) -> void:
 	if net.joined:
 		net.request_heal(center, level)
@@ -1847,15 +1847,15 @@ func heal_burst(center: Vector3, level: int = 0) -> void:
 ## the host lights the fire for both. `by`: the partner, if the bottle was his.
 func fire_burst(center: Vector3, by: Node = null, tame: bool = false) -> void:
 	if net.joined:
-		net.request_fire(center)
+		net.request_fire(center, tame)
 		return
 	var at := fx.floor_below(center + Vector3.UP * 0.3)
 	fire.ignite(at, by, tame)
-	net.send_fire(at)
+	net.send_fire(at, tame)
 
 ## Fire on an enemy: it goes round a shield, and whoever it touches burns on for a while.
 ## `source`: who gets the credit (empty for the player of this machine). `tame`: whoever
-## lit it has the sweeper's ability that lets it go off harmlessly while it burns.
+## lit it has the medic's ability that lets it go off harmlessly while it burns.
 func scorch(enemy: Infected, damage: float, direction: Vector3, source: Node = null, seconds: float = 2.5, tame: bool = false) -> void:
 	# Before the hit: the hit itself may be what sets a Charger off.
 	if tame:
@@ -1912,7 +1912,7 @@ func item_price(id: String) -> int:
 			var level := int(squad_levels[id])
 			return -1 if team.is_empty() or level >= data.prices.size() else price(int(data.prices[level]))
 		_:
-			if int(player.items[id]) >= int(data.max):
+			if int(player.items[id]) >= player.pocket(id):
 				return -1
 	return price(int(data.price))
 
@@ -2153,8 +2153,10 @@ func focused_object() -> Node3D:
 		var objective: Dictionary = hive.coop.nearby_use()
 		if objective.has("node"):
 			return objective.node
-		return hive.side_focus()
-	return mission.focused_object()
+		var aside: Node3D = hive.side_focus()
+		return aside if aside != null else weapon_finds.focused_object()
+	var thing: Node3D = mission.focused_object()
+	return thing if thing != null else weapon_finds.focused_object()
 
 func interaction_progress() -> float:
 	var progress := maxf(help_share(), wave_hold_share())
@@ -2191,13 +2193,15 @@ func interaction_prompt() -> String:
 	var task_prompt := mission.prompt()
 	if task_prompt != "":
 		return task_prompt
+	if weapon_finds.prompt() != "":
+		return weapon_finds.prompt()
 	var station := closest_station()
 	if station.is_empty():
-		if player.ammo == 0 and player.reserve == 0:
+		if player.ammo == 0 and player.reserve == 0 and Survivor.kind_of(player.current_weapon) != "special":
 			return "Keine Munition · Nächster Versorgungspunkt [E]" if hive.on else "Keine Munition · Lagerraum im Haus oder Scheune [E]"
 		return ""
 	match station.kind:
-		"ammo": return "[E] %s-Munition auffüllen · %d ◈" % [player.weapon_label(), price(60)]
+		"ammo": return "Die Spezialwaffe lädt sich durch Abschüsse auf · andere Waffe in die Hand nehmen" if Survivor.kind_of(player.current_weapon) == "special" else "[E] %s-Munition auffüllen · %d ◈" % [player.weapon_label(), price(60)]
 		"health": return "[E] +%d Gesundheit · %d ◈" % [int(healing(50.0)), price(100)]
 		"upgrade": return "[E] Werkbank: %s verbessern" % player.weapon_label()
 		"shop": return "[E] Waffenshop öffnen" if cabin.shop_open else "Waffenshop geschlossen · öffnet nach der Runde"
@@ -2206,25 +2210,28 @@ func interaction_prompt() -> String:
 
 ## [E] is held at the side of somebody who is down (called every frame while it is): a
 ## companion gets up while it is held and stands after REVIVE_SECONDS; a co-op partner is
-## told that he is up when the time is over. True if somebody is being helped.
+## told that he is up when the time is over. A medic is twice as fast, and whom he raises
+## may be safe for a moment (Skills). True if somebody is being helped.
 func help_up(delta: float) -> bool:
+	var pace := 1.0 + skills.value("lift")
 	if player.down:
 		return false
 	if not hive.coop.fallen_nearby().is_empty():
 		return true
 	var fallen := fallen_mate()
 	if fallen != null:
-		if fallen.lift(delta):
+		if fallen.lift(delta, pace):
+			fallen.ward_left = skills.value("raise_ward")
 			bark(fallen, fallen.look, "thanks")
 			stats.revives += 1
 			tally.revives += 1
 		return true
 	if partner_needs_help():
-		partner_lift += delta
+		partner_lift += delta * pace
 		partner_lift_held = Teammate.LIFT_GRACE
 		if partner_lift >= REVIVE_SECONDS:
 			partner_lift = 0.0
-			net.send_revive()
+			net.send_revive(skills.value("raise_ward"))
 			stats.revives += 1
 			tally.revives += 1
 		return true
@@ -2269,8 +2276,11 @@ func interact() -> void:
 		return
 	if mission.interact():
 		return
+	if weapon_finds.use():
+		return
 	var station := closest_station()
-	if station.is_empty(): return
+	if station.is_empty():
+		return
 	if station.kind == "shop":
 		if cabin.shop_open:
 			open_shop()
@@ -2287,6 +2297,8 @@ func interact() -> void:
 	var cost := 0
 	match station.kind:
 		"ammo":
+			if Survivor.kind_of(player.current_weapon) == "special":
+				return
 			if player.reserve == player.max_reserve():
 				hud.announce("MUNITION VOLL", "Deine Reservemunition ist bereits aufgefüllt.", 1.7)
 				return
@@ -2436,44 +2448,35 @@ func praise(enemy: Infected, headshot: bool, sure: bool = false) -> bool:
 		return false
 	return squad_call("praise", player.global_position, PRAISE_REACH, PRAISE_PAUSE)
 
-## Spends a point on an ability and keeps it in the profile. True if it could be spent.
-func learn_skill(id: String) -> bool:
-	if not skills.learn(id, profile.totals):
+## Whether the class and its choices may be changed right now: before and after a mission,
+## and anywhere in the test room - never in the middle of one.
+func may_switch_class() -> bool:
+	return state in ["menu", "win", "lose"] or sandbox.on
+
+## Puts a class in force, at once and for nothing, and keeps that in the profile. True if
+## it could. (A co-op partner is told nothing of it: what reaches him is worked out from
+## the class in force at the moment it happens.)
+func choose_class(id: String) -> bool:
+	if not may_switch_class() or not skills.choose(id):
 		return false
-	profile.skills = skills.ranks.duplicate()
-	# The very first point puts its tree in force.
 	profile.skill_tree = skills.chosen
 	profile.save()
+	_fit_class()
 	return true
 
-## Whether the tree in force may be changed right now: before and after a night, at the
-## open shop counter during one, and anywhere in the test room - not in the middle of a
-## fight.
-func may_switch_tree() -> bool:
-	# (Not at an equipment station of the second mission: that is for the weapon lockers.)
-	if (state == "shop" or overlay == "shop") and gear_only():
+## Chooses A (0) or B (1) at a stage (0 to 3) of a class and keeps it in the profile.
+func choose_option(id: String, stage: int, option: int) -> bool:
+	if not may_switch_class() or not skills.pick(id, stage, option):
 		return false
-	return state in ["menu", "win", "lose", "shop"] or overlay == "shop" or sandbox.on
-
-## Puts one of the trees in force, at once and for nothing, and keeps that in the profile.
-## True if it could. Each tree keeps its own points, so nothing is given up; what the
-## survivor carries stays his. (A co-op partner is told nothing of a tree: what reaches
-## him is worked out from the tree in force at the moment it happens - what a hit does,
-## whether a fire is tame.)
-func choose_tree(tree: String) -> bool:
-	if not may_switch_tree() or not skills.choose(tree):
-		return false
-	profile.skill_tree = tree
+	profile.skills = skills.picks.duplicate(true)
 	profile.save()
+	_fit_class()
 	return true
 
-## Takes the points of one tree back, for nothing: they can be spent in it anew. Without a
-## tree, those of all three, and none is in force any more.
-func reset_skills(tree: String = "") -> void:
-	skills.reset(tree)
-	profile.skills = skills.ranks.duplicate()
-	profile.skill_tree = skills.chosen
-	profile.save()
+## In the test room the change counts at once: the special weapon comes along, full.
+func _fit_class() -> void:
+	if sandbox.on and skills.special() != "":
+		player.inventory[skills.special()] = player.new_record(skills.special())
 
 ## One member of the squad that is on its feet, picked at random; null if there is none.
 func squad_voice() -> Teammate:
@@ -2664,6 +2667,31 @@ func open_shop() -> void:
 		hud.shop_tab = str(closest_station().get("tab", "gear"))
 	hud.show_menu("shop")
 
+## The choice of one weapon out of three (WeaponFinds, HiveCaches): {title, offers, rares
+## (weapon -> what makes it a rare one), stays (whether the weapon that goes stays there),
+## take (called with the one that was chosen)}.
+var pick: Dictionary = {}
+
+func open_pick(choice: Dictionary) -> void:
+	if not is_playing() or overlay != "":
+		return
+	pick = choice
+	if net.active:
+		# A co-op match keeps running behind the choice.
+		overlay = "pick"
+		player.menu_open = true
+	else:
+		pause_run()
+		state = "pick"
+	sounds.play_menu("equip")
+	hud.show_menu("pick")
+
+func take_pick(id: String) -> void:
+	if state != "pick" and overlay != "pick":
+		return
+	resume_run()
+	(pick.take as Callable).call(id)
+
 ## What a weapon the survivor carries is worth when it is traded in for another one.
 func trade_in(id: String) -> int:
 	# (A rare one, found in a cache of the second mission, is worth a little more.)
@@ -2676,21 +2704,9 @@ func outgoing(id: String, instead_of: String = "") -> String:
 	var old: String = player.to_replace(id)
 	return instead_of if old != "" and instead_of != "" and player.replaceable(id).has(instead_of) else old
 
-## Names the weapon a tree's wish is for and keeps it in the profile. True if it could.
-func set_wish(tree: String, id: String) -> bool:
-	if not skills.set_wish(tree, id):
-		return false
-	profile.wishes = skills.wishes.duplicate()
-	profile.save()
-	return true
-
-## What a weapon costs on the shelf: the one wished for (Skills.wish) a share less.
+## What a weapon costs on the shelf.
 func shelf(id: String) -> int:
-	return price(int(round(int(Survivor.WEAPONS[id].price) * (1.0 - (Skills.WISH_CUT if id == skills.wish() else 0.0)))))
-
-## The round from which the shop has a weapon: the one wished for some rounds earlier.
-func weapon_round(id: String) -> int:
-	return maxi(0, int(Survivor.WEAPONS[id].get("from_round", 0)) - (Skills.WISH_ROUNDS if id == skills.wish() else 0))
+	return price(int(Survivor.WEAPONS[id].price))
 
 ## What buying a weapon costs right now: its price, less what the weapon is worth that has
 ## to go because there is no place for both.
@@ -2704,12 +2720,9 @@ func weapon_cost(id: String, instead_of: String = "") -> int:
 func buy_weapon(id: String, instead_of: String = "") -> bool:
 	if (state != "shop" and overlay != "shop") or not _at("shop"): return false
 	if not Survivor.WEAPONS.has(id) or player.inventory.has(id): return false
-	# A tree's own weapon is for those who have put points into that tree.
-	if skills.weapon_barred(id) != "": return false
-	# The lockers of the second mission sell the standard weapons only: the others are found.
-	if hive.on and not HiveCaches.sells(id): return false
-	# The heaviest weapons only reach the shop once the night is well under way.
-	if weapon_round(id) > wave and not sandbox.on: return false
+	# The shop sells the standard weapons only, on every map: the others are found, and the
+	# special one comes with the class. (In the test room the shelf has all that is found.)
+	if not WeaponFinds.sells(id) and not (sandbox.on and Survivor.kind_of(id) != "special"): return false
 	var old := outgoing(id, instead_of)
 	var cost := weapon_cost(id, instead_of)
 	if credits < cost: return false
@@ -2739,9 +2752,9 @@ func buy_melee(id: String) -> bool:
 
 ## Sells a carried weapon, with its upgrades. The issued fallback pistol always stays.
 func sell_weapon(id: String) -> bool:
-	if id == "pistol": return false
+	if id == "pistol" or Survivor.kind_of(id) == "special": return false
 	if (state != "shop" and overlay != "shop") or not _at("shop"): return false
-	if not player.inventory.has(id) or player.inventory.size() < 2: return false
+	if not player.inventory.has(id) or player.other_weapon(id) == "": return false
 	var worth := trade_in(id)
 	if id == player.current_weapon:
 		player.equip_weapon(player.other_weapon(id), true)
@@ -2886,9 +2899,10 @@ func finish(victory: bool) -> void:
 		"phantom": stats.phantom, "havoc": stats.havoc, "ghost": stats.ghost,
 		"objectives": stats.objectives, "team": squad, "date": Time.get_date_string_from_system()
 	})
-	# What the night was worth to the trees of abilities.
+	# What the night was worth to the classes.
 	var after := Skills.experience(profile.totals)
-	last_gain = {"xp": after - before, "level": Skills.level_of(after), "raised": Skills.level_of(after) - Skills.level_of(before)}
+	last_gain = {"xp": after - before, "level": Skills.level_of(after), "raised": Skills.level_of(after) - Skills.level_of(before), "stages": Skills.stages_at(Skills.level_of(after)) - Skills.stages_at(Skills.level_of(before))}
+	skills.measure(profile.totals)
 	# A won mission gives a crate, opened in the menu (KISTEN): (v0.95) on every level,
 	# the plain one on the easy levels, the good ones on the hard (Rewards.earn).
 	# (v0.88) In the second mission the night's length makes the win worth more
@@ -3853,8 +3867,6 @@ func _run_shop_check() -> void:
 	hud.radio_left = 0
 	wave = 7
 	credits = 6000
-	skills.chosen = "sweeper"
-	skills.ranks = {"sweeper_damage": 3}
 	var bench := Vector3.ZERO
 	for station in cabin.stations:
 		if station.kind == "upgrade":
@@ -3904,7 +3916,7 @@ func _run_shop_check() -> void:
 	buy_part("g36", "silencer")
 	await tick.call(0.9)
 	await _capture(folder, "shop_08_fitted.png")
-	for tab in ["sidearms", "heavy", "class", "use", "team"]:
+	for tab in ["sidearms", "heavy", "use", "team"]:
 		hud._open_tab(tab)
 		await tick.call(0.6)
 		await _capture(folder, "shop_09_%s.png" % tab)
@@ -5051,7 +5063,6 @@ func _run_gun_check() -> void:
 	# What the shop says about it: on the list it is sold on, as somebody sees it who has
 	# not got it yet (in a round that has it), and its parts in the list of parts.
 	var tab := str(Survivor.WEAPONS[id].get("group", "weapons"))
-	wave = maxi(wave, int(Survivor.WEAPONS[id].get("from_round", 0)))
 	credits = 3000
 	if id != "rifle":
 		player.equip_weapon("rifle", true)
@@ -5274,8 +5285,6 @@ func _run_v14_check() -> void:
 	hud.show_menu("main")
 	await tick.call(0.3)
 	await _capture(folder, "menu_main.png")
-	for id in ["sweeper_damage", "sweeper_damage", "sweeper_reload", "breacher_armour"]:
-		learn_skill(id)
 	hud.show_menu("skills")
 	await tick.call(0.3)
 	await _capture(folder, "menu_skills.png")
@@ -5418,12 +5427,11 @@ func _run_v14_check() -> void:
 	preparation_left = 9999.0
 	wave = 7
 	credits = 5000
-	skills.ranks = {"sweeper_damage": 3}
 	var counter: Vector3 = cabin.points.shop
 	_place_player(counter + Vector3(0, 0.05, 0.6), 0)
 	await tick.call(0.3)
 	open_shop()
-	for tab in ["class", "use", "weapons", "heavy"]:
+	for tab in ["use", "weapons", "heavy"]:
 		hud._open_tab(tab)
 		await tick.call(0.4)
 		await _capture(folder, "shop_%s.png" % tab)
@@ -5483,9 +5491,7 @@ func _run_v15_check() -> void:
 	hud.show_menu("skills")
 	await tick.call(0.3)
 	await _capture(folder, "skills_choose.png")
-	choose_tree("hunter")
-	for id in ["hunter_damage", "hunter_damage", "hunter_skin", "hunter_damage"]:
-		learn_skill(id)
+	choose_class("jaeger")
 	hud.show_menu("skills")
 	await tick.call(0.3)
 	await _capture(folder, "skills_chosen.png")
@@ -5504,7 +5510,7 @@ func _run_v15_check() -> void:
 	_place_player(counter + Vector3(0, 0.05, 0.6), 0)
 	await tick.call(0.3)
 	open_shop()
-	for tab in ["weapons", "sidearms", "heavy", "class", "gear"]:
+	for tab in ["weapons", "sidearms", "heavy", "gear"]:
 		hud._open_tab(tab)
 		await tick.call(0.4)
 		await _capture(folder, "shop_%s.png" % tab)
@@ -5542,92 +5548,65 @@ func _run_v15_check() -> void:
 	print("V15_CAPTURE_COMPLETE")
 	get_tree().quit()
 
-## Screenshots of the trees of abilities (--trees-check): the page with points in all
-## three, each tree in force in turn, and the shop's page on which the tree is changed.
-func _run_trees_check() -> void:
+## Screenshots of the classes (--classes-check): the page of each, its special weapon in
+## hand, the weapon crate beside the shop with its choice of three, and the shop.
+func _run_classes_check() -> void:
 	var folder := _capture_dir()
 	var tick := func(seconds: float) -> Signal: return get_tree().create_timer(seconds).timeout
 	await tick.call(2.0)
-	# A long career: the last level, so every tree has all its points.
-	profile.totals = {"missions": 40, "victories": 22, "kills": 21000, "special_kills": 6100, "cru_kills": 900, "revives": 60, "objectives": 240, "seconds": 90000}
-	# One point less in the hunter's tree, so that the main menu has one to announce.
-	for tree in Skills.TREES:
-		var left := Skills.points(profile.totals) - (1 if tree == "hunter" else 0)
-		# (The wish first, with both its ranks: three points open its row.)
-		for id in [str(Skills.TREES[tree].skills[0].id), str(Skills.TREES[tree].skills[0].id), str(Skills.TREES[tree].skills[0].id), str(tree) + "_wish", str(tree) + "_wish"]:
-			if learn_skill(id):
-				left -= 1
-		for skill in Skills.TREES[tree].skills:
-			for i in range(int(skill.ranks)):
-				if left > 0 and learn_skill(str(skill.id)):
-					left -= 1
-	# Each tree names a wish, where its ranks allow one (the last of its list).
-	for tree in Skills.TREES:
-		if not skills.wish_list(tree).is_empty():
-			set_wish(tree, skills.wish_list(tree)[-1])
-	choose_tree("hunter")
-	hud.show_menu("main")
-	await tick.call(0.3)
-	await _capture(folder, "trees_main.png")
-	for tree in Skills.TREES:
-		choose_tree(tree)
+	# A career in the middle: three of the four stages are open.
+	profile.totals = {"missions": 12, "victories": 5, "kills": 6000, "special_kills": 1500, "cru_kills": 200, "revives": 20, "objectives": 60, "seconds": 20000}
+	skills.measure(profile.totals)
+	for id: String in Skills.CLASSES:
+		choose_class(id)
+		choose_option(id, 1, 1)
 		hud.show_menu("skills")
 		await tick.call(0.3)
-		await _capture(folder, "trees_%s.png" % tree)
-	# The points of one tree taken back: the other two keep theirs.
-	reset_skills("hunter")
-	hud.show_menu("skills")
-	await tick.call(0.3)
-	await _capture(folder, "trees_reset.png")
-	# In a night, at the counter: the tree in force is changed on the spot.
-	choose_tree("sweeper")
+		await _capture(folder, "class_%s.png" % id)
+	choose_class("sturm")
 	start_run()
 	set_process(false)
 	mission.plain()
 	preparation_left = 9999.0
 	hud.banner_left = 0
 	hud.radio_left = 0
-	wave = 7
-	credits = 6000
-	_place_player((cabin.points.shop as Vector3) + Vector3(0, 0.05, 0.6), 0)
+	wave = 4
+	credits = 1500
+	var counter: Vector3 = cabin.points.shop
+	_place_player(counter + Vector3(0, 0.05, 0.6), 0)
 	await tick.call(0.3)
-	open_shop()
-	hud._open_tab("class")
-	await tick.call(0.4)
-	await _capture(folder, "trees_shop_sweeper.png")
-	buy_weapon("flamer")
-	choose_tree("breacher")
-	hud.refresh_counter()
-	await tick.call(0.4)
-	await _capture(folder, "trees_shop_breacher.png")
-	# The same at the first weapon locker of the second mission: its short list, the three
-	# weapons of the trees among it, and the tree changed on the spot.
-	resume_run()
-	return_to_menu()
-	await tick.call(0.3)
-	profile.mission = 2
-	start_run()
-	hive.set_process(false)
-	preparation_left = 9999.0
+	weapon_finds.round_over(4)
 	hud.banner_left = 0
-	hud.radio_left = 0
-	credits = 6000
-	for station in cabin.stations:
-		if station.kind == "shop":
-			var locker: Vector3 = station.pos
-			var room: Vector3 = cabin.points.supply_lz
-			_place_player(locker + locker.direction_to(Vector3(room.x, locker.y, room.z)) + Vector3(0, 0.05, 0), 0)
-			break
+	print("CRATE at=%s shop=%s offers=%s" % [weapon_finds.crate.global_position, shop_position(), weapon_finds.pending])
+	var crate_at: Vector3 = weapon_finds.crate.global_position
+	var out := crate_at.direction_to(Vector3(counter.x, crate_at.y, counter.z))
+	_place_player(crate_at + out * 1.8 + Vector3(0, 0.05, 0), 0)
+	player.rotation.y = atan2(out.x, out.z)
+	player.camera.look_at(crate_at + Vector3(0, 0.3, 0))
+	await tick.call(0.6)
+	await _capture(folder, "crate.png")
+	interact_blocked_until = 0
+	interact()
+	await tick.call(0.8)
+	await _capture(folder, "crate_pick.png")
+	take_pick(str(pick.offers[1]))
 	await tick.call(0.5)
+	await _capture(folder, "crate_taken.png")
+	hud.banner_left = 0
+	_place_player(counter + Vector3(0, 0.05, 0.6), 0)
+	await tick.call(0.3)
 	open_shop()
-	hud._open_tab("class")
+	for tab in ["weapons", "heavy"]:
+		hud._open_tab(tab)
+		await tick.call(0.4)
+		await _capture(folder, "shop_%s.png" % tab)
+	resume_run()
+	_place_player(Vector3(0, 0.05, 12.5), 180)
 	await tick.call(0.4)
-	await _capture(folder, "trees_locker_breacher.png")
-	choose_tree("sweeper")
-	hud.refresh_counter()
-	await tick.call(0.4)
-	await _capture(folder, "trees_locker_sweeper.png")
-	print("TREES_CAPTURE_COMPLETE")
+	player._select_slot(int(Survivor.KINDS.special.key))
+	await tick.call(1.2)
+	await _capture(folder, "special_hud.png")
+	print("CLASSES_CAPTURE_COMPLETE")
 	get_tree().quit()
 
 ## Screenshots of the C.R.U.: the roles in a row, their moves, and a fire fight.

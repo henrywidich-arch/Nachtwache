@@ -100,7 +100,22 @@ func beside(game: Node3D, kind: String, room: Vector3, index: int = 0) -> Vector
 			found += 1
 	return Vector3.ZERO
 
+## A weapon that has to be found in the game, for checks that need it in his hands: it goes
+## the way of a bought one, so what is worth what stays the same.
+func issue(game: Node3D, id: String, instead_of: String = "") -> bool:
+	if game.player.inventory.has(id) or game.credits < game.weapon_cost(id, instead_of):
+		return false
+	var old: String = game.outgoing(id, instead_of)
+	game.credits -= game.weapon_cost(id, instead_of)
+	game.player.unlock(id)
+	if old != "":
+		game.player.drop_weapon(old)
+	game.hud.refresh_counter()
+	return true
+
 func run(game: Node3D) -> void:
+	# The classes rest, but in the blocks that are about them.
+	game.skills.active = false
 	# The operators stay out of the older checks, which count what a round brings; the block
 	# that is about them lets them in.
 	game.operators_enabled = false
@@ -519,9 +534,9 @@ func run(game: Node3D) -> void:
 	expect(game.player.current_weapon == "p90" and game.player.ammo == 50 and game.player.reserve == 250, "Purchased P90 is equipped with its own 50-round magazine")
 	expect(not game.buy_weapon("p90") and game.credits == 20, "Repeated purchase never charges again")
 	game.credits = 349
-	expect(not game.buy_weapon("badger") and not game.player.inventory.has("badger"), "The Honey Badger costs more than 349 supplies")
+	expect(not issue(game, "badger") and not game.player.inventory.has("badger"), "The Honey Badger costs more than 349 supplies")
 	game.credits = 350
-	expect(game.buy_weapon("badger") and game.credits == 0 and game.player.current_weapon == "badger" and game.player.ammo == 30 and game.player.reserve == 210, "Honey Badger purchase deducts 350 and equips it fully loaded")
+	expect(issue(game, "badger") and game.credits == 0 and game.player.current_weapon == "badger" and game.player.ammo == 30 and game.player.reserve == 210, "Honey Badger purchase deducts 350 and equips it fully loaded")
 	game.resume_run()
 	game.player.equip_weapon("rifle")
 	expect(game.player.ammo == 7 and game.player.reserve == 17 and game.player.weapon_level == 2, "Switching restores the rifle's separate ammo and upgrade")
@@ -936,7 +951,7 @@ func run(game: Node3D) -> void:
 	game.player.extra_slots = 1
 	game.player.position = (spots.shop as Vector3) + lift
 	game.interact()
-	expect(game.buy_weapon("shotgun") and game.credits == 0 and game.player.current_weapon == "shotgun" and game.player.ammo == 8 and game.player.reserve == 48, "Shotgun purchase deducts 250 and equips it with eight shells")
+	expect(issue(game, "shotgun") and game.credits == 0 and game.player.current_weapon == "shotgun" and game.player.ammo == 8 and game.player.reserve == 48, "Shotgun purchase deducts 250 and equips it with eight shells")
 	game.resume_run()
 	game.player._select_slot(1)
 	var other: String = game.player.current_weapon
@@ -1239,8 +1254,8 @@ func run(game: Node3D) -> void:
 	await _loadout(game)
 	await _squadwork(game)
 	await _overhaul(game)
-	await _breacher(game)
-	await _wish(game)
+	await _classes(game)
+	await _crates(game)
 	await _operators(game)
 	await _figures(game)
 	await _dudes(game)
@@ -1258,8 +1273,7 @@ func run(game: Node3D) -> void:
 
 ## What came with v0.11: gas that lies over the yard as wide, thin banks and spreads, a
 ## launcher that lobs its shell, a finer mark in the reflex sight, more calls for the
-## squad, and the trees of abilities (which are out of service: the checks switch them on
-## for themselves and off again).
+## squad.
 func _latest(game: Node3D) -> void:
 	var player: Survivor = game.player
 	var cabin: CabinMap = game.cabin
@@ -1361,148 +1375,7 @@ func _latest(game: Node3D) -> void:
 	game.phase = "preparing"
 	game.preparation_left = 9999.0
 	expect(rich and fresh and (Radio.BARKS.gas.cru as Array).size() >= 2 and not game.squad_call("gas", player.global_position, 20.0), "The squad has at least three ways to say most things, and new things to say")
-	# --- the trees of abilities
 	var skills: Skills = game.skills
-	var totals := {"kills": 1697, "special_kills": 635, "cru_kills": 91, "objectives": 28, "revives": 10, "victories": 3}
-	var counted := true
-	var abilities := 0
-	var ids := {}
-	for tree in Skills.TREES:
-		var ranks := 0
-		var tier := 1
-		for skill in Skills.TREES[tree].skills:
-			ranks += int(skill.ranks)
-			counted = counted and str(skill.id).begins_with(tree + "_") and not ids.has(skill.id) and int(skill.tier) >= tier and int(skill.tier) <= 3 and Skills.note(skill, 1) != "" and not Skills.note(skill, 1).contains("%s")
-			tier = int(skill.tier)
-			ids[skill.id] = true
-		# (The breacher has more ranks than a player has points: there he chooses.)
-		counted = counted and ranks >= Skills.LEVELS - 1 and ranks <= (22 if tree == "breacher" else Skills.LEVELS + 2) and (Skills.TREES[tree].skills as Array).size() >= 7
-		abilities += (Skills.TREES[tree].skills as Array).size()
-	expect(counted and abilities == 27 and Skills.TREES.size() == 3 and Skills.experience(totals) == 8263 and Skills.level_of(0) == 1 and Skills.level_of(499) == 1 and Skills.level_of(500) == 2 and Skills.level_of(8263) == 6 and Skills.level_of(9999999) == Skills.LEVELS, "Three trees of abilities with seven to nine abilities each, and levels enough for about one tree; a career gives experience and levels")
-	game.hud.show_menu("skills")
-	var marked := false
-	for node in game.hud.modal.find_children("*", "Label", true, false):
-		marked = marked or (node as Label).text == "IN WARTUNG"
-	# No tree is in force yet: each offers itself, and each takes points.
-	var chips := 0
-	var picks := 0
-	for node in game.hud.modal.find_children("*", "Button", true, false):
-		if (node as Button).text == "+":
-			chips += 1
-		if (node as Button).text == "AKTIVIEREN":
-			picks += 1
-	var unchosen: bool = skills.chosen == "" and chips == abilities and picks == 3 and skills.barred("sweeper_damage", totals) == "" and skills.value("damage_common") == 0.0
-	# One of them is put in force, then another, then the first again: nothing is lost.
-	# (In the menu before a night; in the middle of one the tree stays as it is.)
-	var midway: bool = game.state == "playing" and not game.may_switch_tree() and not game.choose_tree("sweeper") and skills.chosen == ""
-	game.state = "menu"
-	var took: bool = midway and game.choose_tree("sweeper") and skills.chosen == "sweeper" and game.profile.skill_tree == "sweeper" and game.choose_tree("hunter") and game.profile.skill_tree == "hunter" and not game.choose_tree("nonsense") and game.choose_tree("sweeper") and skills.chosen == "sweeper"
-	game.hud.show_menu("skills")
-	chips = 0
-	picks = 0
-	var undo := false
-	for node in game.hud.modal.find_children("*", "Button", true, false):
-		if (node as Button).text == "+":
-			chips += 1
-		if (node as Button).text == "AKTIVIEREN":
-			picks += 1
-		undo = undo or (node as Button).text.begins_with("PUNKTE ZURÜCK")
-	game.hud.hide_menu()
-	game.state = "playing"
-	var other_way: bool = skills.barred("hunter_damage", totals) == "" and skills.weapon_barred("nitro") == "3 Punkte in JÄGER"
-	# With an empty career there is no level, so no point to spend.
-	var career: Dictionary = game.profile.totals.duplicate()
-	for key in game.profile.totals:
-		game.profile.totals[key] = 0
-	var pointless: bool = not game.learn_skill("sweeper_damage") and skills.barred("sweeper_damage", game.profile.totals) == "Kein Punkt frei"
-	game.profile.totals = career
-	game.reset_skills()
-	expect(Skills.IN_SERVICE and skills.active and not marked and unchosen and took and chips == abilities and picks == 2 and undo and other_way and pointless and skills.chosen == "" and game.profile.skill_tree == "" and skills.ranks.is_empty() and game.profile.skills.is_empty() and skills.value("damage_common") == 0.0 and skills.harm_factor("bullet", "cru") == 1.0 and skills.shield_share("sniper") == 0.0, "The abilities are in service: every tree takes points, one of the three is in force and another can be put in force at will; without a level nothing can be bought, and without a rank nothing has an effect")
-	# --- what they do
-	skills.active = true
-	skills.chosen = "breacher"
-	var early: String = skills.barred("breacher_charge", totals)
-	var bought := 0
-	for id in ["breacher_armour", "breacher_armour", "breacher_armour", "breacher_charge", "breacher_plates"]:
-		if skills.learn(id, totals):
-			bought += 1
-	var poor: bool = not skills.learn("breacher_plates", totals) and skills.barred("breacher_plates", totals) == "Kein Punkt frei"
-	expect(early.begins_with("Erst 3 Punkte") and bought == 5 and poor and skills.spent("breacher") == 5 and skills.spent("sweeper") == 0 and skills.points_left(totals, "breacher") == 0 and skills.points_left(totals, "sweeper") == 5 and skills.points_left(totals, "hunter") == 5 and Skills.points(totals) == 5 and skills.rank("breacher_armour") == 3 and not skills.learn("breacher_armour", {"kills": 999999}), "Points open an ability rank by rank; the higher rows need points in their tree first, and what is spent in one tree leaves the other two their full number")
-	# A shield and the sniper rifle.
-	var bearer := game.spawn_enemy("cru_shield") as CruSoldier
-	bearer.set_physics_process(false)
-	bearer.position = Vector3(0, 0.05, 30.0)
-	bearer.model.rotation.y = 0.0
-	face(game, Vector3(0, 0.05, 22.0), PI)
-	player.unlock("sniper")
-	await frames(3)
-	var sound: float = bearer.health
-	skills.active = false
-	player.climb = 0.0
-	player.shot_cooldown = 0.0
-	player.shoot()
-	await frames(2)
-	var stopped: bool = bearer.health == sound and bearer.blocks(Vector3.BACK)
-	skills.active = true
-	# The kick of the first shot has lifted the muzzle: level it again.
-	face(game, Vector3(0, 0.05, 22.0), PI)
-	player.climb = 0.0
-	player.shot_cooldown = 0.0
-	player.bolt_clock = -1.0
-	player.shoot()
-	await frames(2)
-	expect(stopped and bearer.health < sound and not game.blasting and is_equal_approx(skills.shield_share("ak"), 0.75) and is_equal_approx(skills.shield_share("sniper"), 0.75), "With the breacher's ability against armour a bullet goes through a shield that stops it otherwise: a quarter of it for each rank")
-	bearer.receive_hit(99999.0, Vector3.FORWARD)
-	# Armour, and what the survivor takes.
-	var elite := game.spawn_enemy("cru_elite") as CruSoldier
-	elite.set_physics_process(false)
-	elite.position = Vector3(4.0, 0.05, 30.0)
-	await frames(2)
-	var whole: float = elite.health
-	elite.receive_hit(100.0, Vector3.RIGHT)
-	var pierced: float = whole - elite.health
-	elite.health = whole
-	elite.receive_hit(100.0, Vector3.RIGHT, false, player)
-	var plain: float = whole - elite.health
-	elite.receive_hit(99999.0, Vector3.FORWARD)
-	player.health = 100.0
-	player.plate_level = 0
-	player.armor = 0.0
-	player.receive_damage(10.0, Vector3.INF, "bullet", "cru")
-	expect(is_equal_approx(pierced, 90.0) and is_equal_approx(plain, 60.0) and is_equal_approx(player.health, 100.0 - 10.0 * 0.92) and is_equal_approx(skills.armour_left(), 0.25), "Armour stops less of the player's fire, and bullets hurt him less")
-	# The other two trees, rank by rank.
-	skills.reset()
-	skills.ranks = {"sweeper_damage": 3, "sweeper_reload": 3, "sweeper_ammo": 2, "sweeper_head": 2, "sweeper_skin": 3, "hunter_filter": 2, "hunter_skin": 3, "hunter_damage": 2, "hunter_acid": 2}
-	var mauler: Infected = game.spawn_enemy("mauler")
-	mauler.set_physics_process(false)
-	mauler.position = Vector3(-4.0, 0.05, 30.0)
-	var crusher: Infected = game.spawn_enemy("charger")
-	crusher.set_physics_process(false)
-	crusher.position = Vector3(-8.0, 0.05, 30.0)
-	await frames(2)
-	player.mask_level = 2
-	skills.chosen = "hunter"
-	var filter: float = player.filter_capacity()
-	var hunting: bool = is_equal_approx(skills.damage_factor(crusher, true), 1.16) and is_equal_approx(skills.harm_factor("", "special"), 0.7) and is_equal_approx(skills.harm_factor("gas", ""), 0.7) and is_equal_approx(skills.harm_factor("acid", ""), 0.6) and is_equal_approx(filter, 20.0 * 1.5) and is_equal_approx(skills.damage_factor(mauler, false), 1.0) and is_equal_approx(skills.harm_factor("", "common"), 1.0) and player.reserve_cap("rifle") == 180
-	skills.chosen = "sweeper"
-	player.mask_level = 0
-	player.equip_weapon("rifle", true)
-	player.ammo = 3
-	player.reload_left = 0.0
-	player.start_reload()
-	var quick: float = player.reload_left
-	player.reload_left = 0.0
-	player.ammo = int(Survivor.WEAPONS.rifle.magazine)
-	expect(hunting and is_equal_approx(skills.damage_factor(mauler, false), 1.24) and is_equal_approx(skills.damage_factor(mauler, true), 1.48) and is_equal_approx(skills.damage_factor(crusher, true), 1.0) and is_equal_approx(skills.harm_factor("", "common"), 0.76) and is_equal_approx(skills.harm_factor("", "special"), 1.0) and is_equal_approx(skills.harm_factor("acid", ""), 1.0) and is_equal_approx(quick, float(Survivor.WEAPONS.rifle.reload_time) * 0.76) and player.reserve_cap("rifle") == 234, "The other abilities count rank by rank, and only those of the tree in force: harder hits, a thicker skin, a longer filter, quicker hands, deeper pockets")
-	for foe in [mauler, crusher]:
-		foe.receive_hit(99999.0, Vector3.FORWARD)
-	# Taken back, with nothing left behind.
-	skills.reset()
-	skills.active = Skills.IN_SERVICE
-	skills.adopt({"sweeper_damage": 9, "nonsense": 2})
-	var taken: bool = skills.rank("sweeper_damage") == 3 and not skills.ranks.has("nonsense")
-	skills.reset()
-	expect(taken and skills.value("reload") == 0.0 and player.reserve_cap("rifle") == 180 and game.profile.skills.is_empty(), "Taken back, the abilities leave no trace; what the profile holds is checked before it is taken in")
 	# --- the M4A4 is the starting rifle: a model with a magazine and iron sights of its own
 	player.equip_weapon("rifle", true)
 	var m4: Node3D = player.weapon
@@ -1626,7 +1499,7 @@ func _arsenal(game: Node3D) -> void:
 	game.mission.plain()
 	game.preparation_left = 9999.0
 	game.gas.clear()
-	skills.reset()
+	skills.active = false
 	# --- a blow with the weapon
 	face(game, stand, PI)
 	var near: Infected = game.spawn_enemy("mauler")
@@ -1734,53 +1607,6 @@ func _arsenal(game: Node3D) -> void:
 	player.inventory.erase("nitro")
 	player.equip_weapon("m14", true)
 	expect(rounds == 20 and held and automatic and player.trigger_free() and not Survivor.WEAPONS.rifle.has("semi") and Survivor.WEAPONS.svd.get("semi", false), "The M14 fires one shot for every pull of the trigger; the carbine keeps firing")
-	# --- a weapon for each tree of abilities
-	game.credits = 9000
-	game.wave = 2
-	# Slings, so that what is bought here is carried and not traded in.
-	player.extra_slots = 3
-	player.position = (spots.shop as Vector3) + Vector3(0, 0.05, 0)
-	game.interact()
-	var shut: bool = not game.buy_weapon("flamer") and not game.buy_weapon("nitro") and not game.buy_weapon("fifty") and skills.weapon_barred("fifty") == "3 Punkte in BRECHER" and skills.weapon_barred("m14") == "" and game.credits == 9000
-	skills.chosen = "sweeper"
-	var early: bool = not game.buy_weapon("flamer") and skills.weapon_barred("flamer") == "3 Punkte in SÄUBERER"
-	skills.ranks = {"sweeper_damage": 3}
-	# Points in a tree that is not in force do not open its weapon.
-	skills.chosen = "hunter"
-	var resting: bool = not game.buy_weapon("flamer") and skills.weapon_barred("flamer") == "SÄUBERER nicht aktiv"
-	skills.chosen = "sweeper"
-	var first: bool = resting and game.buy_weapon("flamer") and not game.buy_weapon("fifty") and not game.buy_weapon("nitro") and player.current_weapon == "flamer"
-	skills.reset()
-	skills.chosen = "breacher"
-	skills.ranks = {"breacher_armour": 2, "breacher_plates": 1}
-	var others: bool = game.buy_weapon("fifty") and not game.buy_weapon("nitro") and game.buy_weapon("svd")
-	skills.reset()
-	skills.chosen = "hunter"
-	skills.ranks = {"hunter_damage": 3}
-	others = others and game.buy_weapon("nitro") and not game.buy_weapon("flamer")
-	# The tree in force is changed at the counter, at once: its page has the three of them.
-	skills.ranks = {"hunter_damage": 3, "sweeper_damage": 3}
-	game.hud._open_tab("class")
-	await frames(2)
-	var tree_chips: Array = []
-	for node in game.hud.modal.find_children("*", "Button", true, false):
-		if (node as Button).text in ["SÄUBERER", "JÄGER", "BRECHER"]:
-			tree_chips.append(node)
-	var carried_then: Array = player.inventory.keys()
-	var offered: bool = tree_chips.size() == 3 and game.may_switch_tree() and skills.chosen == "hunter" and skills.weapon_barred("flamer") == "SÄUBERER nicht aktiv"
-	if tree_chips.size() == 3:
-		(tree_chips[0] as Button).pressed.emit()
-	await frames(2)
-	var swapped: bool = offered and skills.chosen == "sweeper" and game.profile.skill_tree == "sweeper" and skills.rank("hunter_damage") == 3 and skills.rank("sweeper_damage") == 3 and player.inventory.keys() == carried_then and player.inventory.has("nitro") and skills.weapon_barred("flamer") == "" and skills.weapon_barred("nitro") == "JÄGER nicht aktiv" and is_equal_approx(skills.value("damage_common"), 0.24) and skills.value("damage_special") == 0.0
-	game.hud._open_tab("weapons")
-	game.resume_run()
-	# Away from the counter, in the middle of the night, it stays as it is.
-	var stayed: bool = not game.may_switch_tree() and not game.choose_tree("hunter") and skills.chosen == "sweeper"
-	game.wave = 0
-	skills.reset()
-	game.profile.skill_tree = ""
-	expect(swapped and stayed, "At the open shop counter the tree in force is changed at once: the abilities of the other tree count from then on and its weapon is the one on sale, every tree keeps its points and the survivor what he carries; in the middle of the night it cannot be changed")
-	expect(shut and early and first and others and Skills.weapon_tree("flamer") == "sweeper" and Skills.weapon_tree("nitro") == "hunter" and Skills.weapon_tree("fifty") == "breacher" and Skills.weapon_tree("svd") == "", "Each tree of abilities has a weapon of its own, which the shop sells only while that tree is in force and three points are in it")
 	# The .50 against a shield and against armour, with no ability at all.
 	var bearer := game.spawn_enemy("cru_shield") as CruSoldier
 	bearer.set_physics_process(false)
@@ -2043,27 +1869,6 @@ func _arsenal(game: Node3D) -> void:
 	expect(price == 180 and kit and outfit and full and game.credits == 2000 - 180 - 180 - 300 - 450 and is_equal_approx(hurt, 130.0 - 100.0 * Teammate.ARMOUR) and is_equal_approx(mate.health, 130.0), "The shop upgrades the squad: more health and harder hits, level by level")
 	game.start_run()
 	expect(int(game.squad_levels.squad_armor) == 0 and int(game.squad_levels.squad_ammo) == 0 and is_equal_approx(game.team[0].max_health, 100.0) and is_equal_approx(game.team[0].damage_factor, 1.0), "A new night starts with a squad as it was")
-	# --- points are spent, kept and taken back
-	var career: Dictionary = game.profile.totals.duplicate()
-	for key in game.profile.totals:
-		game.profile.totals[key] = 0
-	game.profile.totals.victories = 3
-	# (Two points at this level: two for each tree.)
-	game.state = "menu"
-	var learnt: bool = game.learn_skill("sweeper_damage") and game.profile.skill_tree == "sweeper" and game.learn_skill("hunter_damage") and game.learn_skill("sweeper_damage") and not game.learn_skill("sweeper_damage") and int(game.profile.skills.get("sweeper_damage", 0)) == 2 and int(game.profile.skills.get("hunter_damage", 0)) == 1 and skills.chosen == "sweeper" and skills.points_left(game.profile.totals, "sweeper") == 0 and skills.points_left(game.profile.totals, "hunter") == 1 and skills.points_left(game.profile.totals, "breacher") == 2 and game.choose_tree("hunter") and game.profile.skill_tree == "hunter" and skills.spent() == 3
-	# The points of one tree back: the other keeps its own, and the tree in force stays so.
-	game.reset_skills("sweeper")
-	var one_back: bool = skills.spent("sweeper") == 0 and skills.rank("hunter_damage") == 1 and skills.chosen == "hunter" and game.profile.skill_tree == "hunter" and not game.profile.skills.has("sweeper_damage") and int(game.profile.skills.get("hunter_damage", 0)) == 1 and skills.points_left(game.profile.totals, "sweeper") == 2
-	game.reset_skills()
-	var returned: bool = skills.ranks.is_empty() and skills.chosen == "" and game.profile.skills.is_empty() and game.profile.skill_tree == "" and skills.points_left(game.profile.totals, "sweeper") == 2
-	# A profile saved while the trees shared one pool: its points stay where they were put,
-	# and the other two trees have as many free as the level gives.
-	var old := Skills.new()
-	old.adopt({"sweeper_damage": 1, "hunter_damage": 1}, "")
-	var carried_over: bool = old.rank("sweeper_damage") == 1 and old.rank("hunter_damage") == 1 and old.chosen == "sweeper" and old.points_left(game.profile.totals, "sweeper") == 1 and old.points_left(game.profile.totals, "hunter") == 1 and old.points_left(game.profile.totals, "breacher") == 2 and old.barred("breacher_armour", game.profile.totals) == "" and old.barred("sweeper_reload", game.profile.totals) == ""
-	game.state = "playing"
-	game.profile.totals = career
-	expect(learnt and one_back and returned and carried_over, "A point counts in all three trees: each has the full number to itself (the first spent puts its tree in force); they are kept in the profile, the points of one tree are taken back for nothing, and an old profile keeps its points and has the rest free")
 	# --- the endless night
 	game.team_enabled = false
 	game.profile.mode = "endless"
@@ -2156,15 +1961,15 @@ func _loadout(game: Node3D) -> void:
 	game.start_run()
 	game.mission.plain()
 	game.preparation_left = 9999.0
-	game.skills.reset()
+	game.skills.active = false
 	# --- three kinds of weapon
 	var keyed := true
 	var kinds := {}
 	for id in Survivor.ORDER:
 		var kind := Survivor.kind_of(id)
 		kinds[kind] = int(kinds.get(kind, 0)) + 1
-		keyed = keyed and int(Survivor.WEAPONS[id].slot) == int({"primary": 1, "secondary": 2, "heavy": 3}[kind]) and int(Survivor.KINDS.primary.key) == 1 and int(Survivor.KINDS.heavy.key) == 2 and int(Survivor.KINDS.secondary.key) == 3
-	expect(keyed and int(kinds.primary) == 12 and int(kinds.secondary) == 6 and int(kinds.heavy) == 10 and Survivor.kind_of("flamer") == "heavy" and Survivor.kind_of("shotgun") == "primary" and Survivor.kind_of("revolver") == "secondary", "Every weapon is a primary, a secondary or a heavy one, including the three new sidearms , the HORNISSE, the WIRBEL and the FALKE")
+		keyed = keyed and int(Survivor.WEAPONS[id].slot) == int({"primary": 1, "secondary": 2, "heavy": 3, "special": 3}[kind]) and int(Survivor.KINDS.primary.key) == 1 and int(Survivor.KINDS.heavy.key) == 2 and int(Survivor.KINDS.secondary.key) == 3
+	expect(keyed and int(kinds.primary) == 12 and int(kinds.secondary) == 6 and int(kinds.heavy) == 6 and int(kinds.special) == 4 and Survivor.kind_of("flamer") == "special" and Survivor.kind_of("shotgun") == "primary" and Survivor.kind_of("revolver") == "secondary", "Every weapon is a primary, a secondary, a heavy or a special one, including the three new sidearms , the HORNISSE, the WIRBEL and the FALKE")
 	# --- two issued primary slots; a third trades in a chosen primary
 	game.credits = 1000
 	player.position = (spots.shop as Vector3) + Vector3(0, 0.05, 0)
@@ -2178,7 +1983,7 @@ func _loadout(game: Node3D) -> void:
 	expect(shop_show.shown == "rifle" and shop_show.is_visible_in_tree() and shop_show.size.x > 200.0 and shop_show.camera.position.length() > 0.5 and shop_show.camera.position.length() < 5.0, "The shop shows the picture of the first weapon of its list as it opens (its camera stands %.1f m from it)" % shop_show.camera.position.length())
 	var first_cost: int = game.weapon_cost("ak")
 	var swapped: bool = game.buy_weapon("ak") and player.inventory.has("ak") and player.inventory.has("rifle") and player.current_weapon == "ak" and game.credits == 700
-	var beside: bool = player.inventory.has("pistol") and game.buy_weapon("sniper") and player.inventory.size() == 4 and game.credits == 700 - 450
+	var beside: bool = player.inventory.has("pistol") and issue(game, "sniper") and player.inventory.size() == 4 and game.credits == 700 - 450
 	var offer: int = game.weapon_cost("p90", "ak")
 	var goes: String = player.to_replace("p90")
 	player.equip_weapon("sniper", true)
@@ -2275,7 +2080,7 @@ func _loadout(game: Node3D) -> void:
 	var key_orders := false
 	for key_row in key_rows:
 		key_orders = key_orders or (str(key_row[0]) == "6, X" and str(key_row[1]).contains("halten"))
-	expect((game.key_clashes() as Array).is_empty() and key_whole and not key_twice and key_helped.size() == (game.BINDINGS as Dictionary).size() and key_rows.size() == SurvivalHUD.KEY_HELP.size() and key_orders and game.keys_of("squad_follow") == "5" and game.keys_of("squad_free") == "7" and game.keys_of("weapon_4") == "4" and not InputMap.has_action("weapon_5") and not InputMap.has_action("weapon_0"), "No key means two things (%s); the squad's orders lie on 5, 6 and 7, and the help of the keys is written from the bindings, every action once" % str(game.key_clashes()))
+	expect((game.key_clashes() as Array).is_empty() and key_whole and not key_twice and key_helped.size() == (game.BINDINGS as Dictionary).size() and key_rows.size() == SurvivalHUD.KEY_HELP.size() and key_orders and game.keys_of("squad_follow") == "5" and game.keys_of("squad_free") == "7" and game.keys_of("weapon_4") == "4" and game.keys_of("weapon_5") == "Y" and not InputMap.has_action("weapon_0"), "No key means two things (%s); the squad's orders lie on 5, 6 and 7, and the help of the keys is written from the bindings, every action once" % str(game.key_clashes()))
 	player.inventory = key_inventory
 	player.extra_slots = key_slots
 	player.equip_weapon(wheel, true)
@@ -2286,7 +2091,7 @@ func _loadout(game: Node3D) -> void:
 	var sling_price: int = game.item_price("sling")
 	var roomy: bool = not player.room_for("ump") and game.buy_item("sling") and player.extra_slots == 1 and player.room_for("ump") and player.to_replace("ump") == ""
 	var both: bool = game.buy_weapon("ump") and player.carried("primary") == ["rifle", "ak", "ump"] and game.credits == 2000 - 250 - 220
-	var again: bool = player.room_for("revolver") and game.weapon_cost("revolver") == 220 and game.buy_weapon("revolver") and player.inventory.has("pistol") and not player.room_for("usp") and not player.room_for("mg") and not player.room_for("p90") and player.replaceable("usp") == ["revolver"]
+	var again: bool = player.room_for("revolver") and game.weapon_cost("revolver") == 220 and issue(game, "revolver") and player.inventory.has("pistol") and not player.room_for("usp") and not player.room_for("mg") and not player.room_for("p90") and player.replaceable("usp") == ["revolver"]
 	var full: bool = player.extra_slots == 1 and (Survivor.GOODS.sling.prices as Array).size() == 1 and game.item_price("sling") == -1 and not game.buy_item("sling")
 	game.resume_run()
 	expect(sling_price == 250 and roomy and both and again and full, "The sling can be bought once and adds only a third primary slot, with no extra sidearm or heavy slots")
@@ -2388,7 +2193,7 @@ func _loadout(game: Node3D) -> void:
 	player.extra_slots = 1
 	player.position = (spots.shop as Vector3) + Vector3(0, 0.05, 0)
 	game.interact()
-	var got: bool = game.buy_weapon("g36") and player.current_weapon == "g36" and player.inventory.has("rifle") and game.credits == 2000 - 450 and player.ammo == 30 and player.max_reserve() == 240
+	var got: bool = issue(game, "g36") and player.current_weapon == "g36" and player.inventory.has("rifle") and game.credits == 2000 - 450 and player.ammo == 30 and player.max_reserve() == 240
 	var g36: Node3D = player.weapon
 	var g36_gun: Dictionary = WeaponView.GUNS.g36
 	var g36_view: Dictionary = WeaponView.VIEWS.g36
@@ -2434,7 +2239,7 @@ func _loadout(game: Node3D) -> void:
 	player.equip_weapon("rifle", true)
 	player.position = (spots.shop as Vector3) + Vector3(0, 0.05, 0)
 	game.interact()
-	var mp7_got: bool = game.buy_weapon("mp7") and player.current_weapon == "mp7" and player.inventory.has("rifle") and game.credits == 2000 - 280 and player.ammo == 30 and player.max_reserve() == 240
+	var mp7_got: bool = issue(game, "mp7") and player.current_weapon == "mp7" and player.inventory.has("rifle") and game.credits == 2000 - 280 and player.ammo == 30 and player.max_reserve() == 240
 	var mp7: Node3D = player.weapon
 	var mp7_gun: Dictionary = WeaponView.GUNS.mp7
 	var mp7_view: Dictionary = WeaponView.VIEWS.mp7
@@ -2477,11 +2282,11 @@ func _loadout(game: Node3D) -> void:
 	var hn_early: bool = not game.buy_weapon("hornet") and not player.inventory.has("hornet")
 	game.wave = 3
 	game.hud._open_tab("sidearms")
-	var hn_shelved := false
+	var hn_shelved := true
 	for entry: Dictionary in game.hud.counter.entries:
-		hn_shelved = hn_shelved or str(entry.get("id", "")) == "hornet"
+		hn_shelved = hn_shelved and str(entry.get("id", "")) != "hornet"
 	var hn_price: int = game.shelf("hornet")
-	var hn_got: bool = game.buy_weapon("hornet") and player.current_weapon == "hornet" and player.inventory.has("rifle") and game.credits == 2000 - hn_price and player.ammo == 30
+	var hn_got: bool = issue(game, "hornet") and player.current_weapon == "hornet" and player.inventory.has("rifle") and game.credits == 2000 - hn_price and player.ammo == 30
 	var hornet: Node3D = player.weapon
 	var hn_dot: bool = game.buy_part("hornet", "reddot") and (hornet.get_node("Mod_reddot") as Node3D).visible and player.fitted("sight") == "reddot"
 	var hn_hushed: bool = game.buy_part("hornet", "silencer") and (hornet.get_node("Mod_silencer") as Node3D).visible and str(player.gun().sound) == "hornet_sil" and bool(player.gun().quiet) and Survivor.QUIET_SOUNDS.has("hornet_sil") and not Survivor.ATTACHMENTS.hornet.has("scope")
@@ -2548,7 +2353,7 @@ func _loadout(game: Node3D) -> void:
 	hn_partner.queue_free()
 	await frames(2)
 	expect(hn_back >= 15 and hn_home >= 15 and hn_thrown == hn_fired and hn_about > 0 and hn_locked and hn_held and hn_released and hn_gone and hn_partner_cases == 1 and hornet.get_node_or_null("Port") != null and BrassCasings.SOUNDS.has("hornet") and BrassCasings.SOUNDS.has("hornet_sil"), "The HORNISSE's slide runs back and home with every shot and stays back after the last one until the reload lets it go; every shot throws a case, which lies a while and is gone, in a co-op partner's hand too (back %d, home %d, cases %d of %d shots, about %d, partner %d)" % [hn_back, hn_home, hn_thrown, hn_fired, hn_about, hn_partner_cases])
-	expect(hn_early and hn_shelved and hn_got and hn_dot and hn_hushed and hn_heard and hn_fired >= 19 and hn_fired <= 21 and hn_clip != null and hn_out > 0.1 and hn_way.y < -0.1 and hn_clip.position.length() < 0.001 and player.ammo == 30 and Survivor.kind_of("hornet") == "secondary" and int(Survivor.KINDS.secondary.key) == 3 and Survivor.ORDER.find("hornet") == Survivor.ORDER.find("g18") + 1 and float(Survivor.WEAPONS.hornet.interval) < float(Survivor.WEAPONS.pistol.interval) and float(Survivor.WEAPONS.hornet.damage) < float(Survivor.WEAPONS.pistol.damage) and SurvivalHUD.SHOP_NOTES.has("hornet") and Skills.WISHES.sweeper.plain.has("hornet"), "The HORNISSE is a sidearm on key 3, sold from round three: it fires twenty rounds a second, takes a red dot and a suppressor of its own sound, and its magazine leaves the grip and comes back full (fired %d, shelved %s, bought %s)" % [hn_fired, hn_shelved, hn_got])
+	expect(hn_early and hn_shelved and hn_got and hn_dot and hn_hushed and hn_heard and hn_fired >= 19 and hn_fired <= 21 and hn_clip != null and hn_out > 0.1 and hn_way.y < -0.1 and hn_clip.position.length() < 0.001 and player.ammo == 30 and Survivor.kind_of("hornet") == "secondary" and int(Survivor.KINDS.secondary.key) == 3 and Survivor.ORDER.find("hornet") == Survivor.ORDER.find("g18") + 1 and float(Survivor.WEAPONS.hornet.interval) < float(Survivor.WEAPONS.pistol.interval) and float(Survivor.WEAPONS.hornet.damage) < float(Survivor.WEAPONS.pistol.damage) and SurvivalHUD.SHOP_NOTES.has("hornet") and WeaponFinds.found_only().has("hornet"), "The HORNISSE is a sidearm on key 3, found, not sold: it fires twenty rounds a second, takes a red dot and a suppressor of its own sound, and its magazine leaves the grip and comes back full (fired %d, shelved %s, bought %s)" % [hn_fired, hn_shelved, hn_got])
 	_wipe(game)
 	# --- the WIRBEL: a rifle whose drum magazine turns with every shot, from round three on
 	game.preparation_left = 9999.0
@@ -2562,11 +2367,11 @@ func _loadout(game: Node3D) -> void:
 	var wb_early: bool = not game.buy_weapon("wirbel") and not player.inventory.has("wirbel")
 	game.wave = 3
 	game.hud._open_tab("weapons")
-	var wb_shelved := false
+	var wb_shelved := true
 	for entry: Dictionary in game.hud.counter.entries:
-		wb_shelved = wb_shelved or str(entry.get("id", "")) == "wirbel"
+		wb_shelved = wb_shelved and str(entry.get("id", "")) != "wirbel"
 	var wb_price: int = game.shelf("wirbel")
-	var wb_got: bool = game.buy_weapon("wirbel") and player.current_weapon == "wirbel" and player.inventory.has("rifle") and game.credits == 3000 - wb_price and player.ammo == 45 and player.max_reserve() == 270
+	var wb_got: bool = issue(game, "wirbel") and player.current_weapon == "wirbel" and player.inventory.has("rifle") and game.credits == 3000 - wb_price and player.ammo == 45 and player.max_reserve() == 270
 	var wirbel: Node3D = player.weapon
 	var wb_dot: bool = game.buy_part("wirbel", "reddot") and (wirbel.get_node("Mod_reddot") as Node3D).visible and player.fitted("sight") == "reddot"
 	var wb_scoped: bool = game.buy_part("wirbel", "scope") and (wirbel.get_node("Mod_scope") as Node3D).visible and not (wirbel.get_node("Mod_reddot") as Node3D).visible and player.gun().has("scope")
@@ -2620,7 +2425,7 @@ func _loadout(game: Node3D) -> void:
 			wb_out = maxf(wb_out, wb_clip.position.length())
 			wb_left = minf(wb_left, wb_clip.position.x)
 	var wb_numbers: bool = float(Survivor.WEAPONS.wirbel.damage) > float(Survivor.WEAPONS.ak.damage) and float(Survivor.WEAPONS.wirbel.damage) < float(Survivor.WEAPONS.mg2.damage) and int(Survivor.WEAPONS.wirbel.price) > int(Survivor.WEAPONS.ak.price) and int(Survivor.WEAPONS.wirbel.price) < int(Survivor.WEAPONS.mg2.price) and int(Survivor.WEAPONS.wirbel.magazine) > int(Survivor.WEAPONS.ak.magazine)
-	expect(wb_early and wb_shelved and wb_got and wb_dot and wb_scoped and wb_hushed and wb_heard and wb_fired >= 9 and wb_fired <= 11 and wb_turned > wb_step * (wb_fired - 4) and wb_turned < wb_step * (wb_fired + 1) and wb_steady > wb_step / 0.1 * 0.6 and wb_bolt_back > 0.03 and wb_coast > deg_to_rad(60.0) and wb_coast < deg_to_rad(200.0) and wb_still and wb_shown and wb_clip != null and wb_out > 0.12 and wb_left < -0.12 and wb_clip.position.length() < 0.001 and player.ammo == 45 and player.rotor_turn == 0.0 and wb_numbers and Survivor.kind_of("wirbel") == "primary" and Survivor.ORDER.find("wirbel") == Survivor.ORDER.find("g36") + 1 and SurvivalHUD.SHOP_NOTES.has("wirbel") and Skills.WISHES.breacher.plain.has("wirbel") and str(WeaponView.GUNS.wirbel.hands) == "grip", "The WIRBEL is a primary weapon sold from round three: ten rounds a second from a drum of 45 that turns a step with every shot, runs on when the trigger is let go and stops; the bolt runs back with each shot; the drum leaves to the left in a reload and comes back full; three parts (fired %d, turned %.0f°, coast %.0f°, bolt %.3f, out %.2f)" % [wb_fired, rad_to_deg(wb_turned), rad_to_deg(wb_coast), wb_bolt_back, wb_out])
+	expect(wb_early and wb_shelved and wb_got and wb_dot and wb_scoped and wb_hushed and wb_heard and wb_fired >= 9 and wb_fired <= 11 and wb_turned > wb_step * (wb_fired - 4) and wb_turned < wb_step * (wb_fired + 1) and wb_steady > wb_step / 0.1 * 0.6 and wb_bolt_back > 0.03 and wb_coast > deg_to_rad(60.0) and wb_coast < deg_to_rad(200.0) and wb_still and wb_shown and wb_clip != null and wb_out > 0.12 and wb_left < -0.12 and wb_clip.position.length() < 0.001 and player.ammo == 45 and player.rotor_turn == 0.0 and wb_numbers and Survivor.kind_of("wirbel") == "primary" and Survivor.ORDER.find("wirbel") == Survivor.ORDER.find("g36") + 1 and SurvivalHUD.SHOP_NOTES.has("wirbel") and WeaponFinds.found_only().has("wirbel") and str(WeaponView.GUNS.wirbel.hands) == "grip", "The WIRBEL is a primary weapon sold from round three: ten rounds a second from a drum of 45 that turns a step with every shot, runs on when the trigger is let go and stops; the bolt runs back with each shot; the drum leaves to the left in a reload and comes back full; three parts (fired %d, turned %.0f°, coast %.0f°, bolt %.3f, out %.2f)" % [wb_fired, rad_to_deg(wb_turned), rad_to_deg(wb_coast), wb_bolt_back, wb_out])
 	expect(wb_thrown == wb_fired and wirbel.get_node_or_null("Port") != null and str(Survivor.WEAPONS.wirbel.casing) == "rifle" and BrassCasings.KINDS.has("rifle") and BrassCasings.SOUNDS.get("wirbel", "") == "rifle", "The WIRBEL throws a rifle case out of its port with every shot (%d cases, %d shots)" % [wb_thrown, wb_fired])
 	_wipe(game)
 	# --- the laser module (on the P90 too) and the reticle workshop
@@ -4049,8 +3854,7 @@ func _crusher_toughness(game: Node3D) -> void:
 	player.health = 100000.0
 	var kept_inventory: Dictionary = player.inventory.duplicate(true)
 	var kept_weapon: String = player.current_weapon
-	var kept_tree: String = skills.chosen
-	var kept_ranks: Dictionary = skills.ranks.duplicate()
+	var kept_class := [skills.active, skills.chosen, skills.picks, skills.level]
 	var kept_rules: Dictionary = game.rules
 	var kept_brood: bool = game.brood_on
 	var round_now: int = game.wave
@@ -4085,14 +3889,14 @@ func _crusher_toughness(game: Node3D) -> void:
 	game.rules = Profile.DIFFICULTIES.normal
 	expect(bears and laddered, "The Crusher bears %.0f of one huge hit and %.0f of a hail of 900, and ALBTRAUM makes it %.2f times as tough as NORMAL (%.0f)" % [one_hit, hail, ladder, base * ladder])
 	# Weapon by weapon: [weapon, as good as it gets, NORMAL from, to].
-	var bands := [["pistol", false, 18.0, 45.0], ["rifle", false, 10.0, 30.0], ["fifty", false, 8.0, 25.0], ["launcher", false, 10.0, 32.0],
-		["nitro", true, 5.0, 16.0], ["minigun", true, 5.0, 14.0], ["rifle", true, 5.0, 16.0], ["revolver", true, 6.0, 20.0]]
+	var bands := [["pistol", false, 18.0, 45.0], ["rifle", false, 10.0, 30.0], ["mg", false, 8.0, 25.0], ["nitro", false, 8.0, 30.0],
+		["nitro", true, 5.0, 16.0], ["mg", true, 5.0, 16.0], ["rifle", true, 5.0, 16.0], ["revolver", true, 6.0, 20.0]]
 	var fair := true
 	var harder := true
 	var notes: Array = []
 	for band in bands:
 		var id := str(band[0])
-		_crusher_arm(game, id, bool(band[1]), "breacher" if Skills.heavy_gear(id) else "hunter")
+		_crusher_arm(game, id, bool(band[1]), "jaeger")
 		var pull: Dictionary = await _crusher_pull(game, giant, id)
 		game.rules = Profile.DIFFICULTIES.normal
 		var plain := _crusher_fight(game, giant, id, pull, false, base, 4)
@@ -4103,10 +3907,22 @@ func _crusher_toughness(game: Node3D) -> void:
 		harder = harder and worst >= plain * 1.2 and worst >= 9.0
 		notes.append("%s%s %.0f/%.0f s" % [id, "+" if bool(band[1]) else "", plain, worst])
 	expect(fair and harder, "No weapon tears a grown Crusher apart in seconds, none needs for ever, and ALBTRAUM makes it last longer against each (NORMAL / ALBTRAUM): %s" % ", ".join(PackedStringArray(notes)))
+	# The special weapons: what one full load brings against him, with every stage open.
+	var loads: Array = []
+	var weighty := true
+	for id: String in ["minigun", "fifty", "launcher", "flamer"]:
+		_crusher_arm(game, id, true, Skills.class_of(id))
+		var pull: Dictionary = await _crusher_pull(game, giant, id)
+		_crusher_fight(game, giant, id, pull, false, base, 4)
+		weighty = weighty and load_share >= 0.2 and load_share <= 1.0
+		loads.append("%s %.0f %%" % [id, load_share * 100.0])
+	expect(weighty, "A full load of a special weapon is worth a good part of a grown Crusher's health on NORMAL: %s" % ", ".join(PackedStringArray(loads)))
 	_take_off(game, giant)
 	game.boss = null
-	skills.chosen = kept_tree
-	skills.ranks = kept_ranks
+	skills.active = kept_class[0]
+	skills.chosen = kept_class[1]
+	skills.picks = kept_class[2]
+	skills.level = kept_class[3]
 	player.inventory = kept_inventory
 	player.current_weapon = ""
 	player.equip_weapon(kept_weapon, true)
@@ -4731,7 +4547,7 @@ func _kit(game: Node3D) -> void:
 	# --- nothing in the shop runs off the screen
 	var rows := {}
 	for id in Survivor.ORDER:
-		if int(Survivor.WEAPONS[id].price) > 0:
+		if WeaponFinds.sells(id):
 			var tab := str(Survivor.WEAPONS[id].get("group", "weapons"))
 			rows[tab] = int(rows.get(tab, 0)) + 1
 	for id in Survivor.GOODS:
@@ -4743,10 +4559,11 @@ func _kit(game: Node3D) -> void:
 		parts += (Survivor.ATTACHMENTS[id] as Dictionary).size()
 		most = maxi(most, (Survivor.ATTACHMENTS[id] as Dictionary).size())
 	rows["melee"] = Survivor.MELEE_WEAPONS.size()
+	rows["heavy"] = 0
 	var widest := 0
 	for tab in rows:
 		widest = maxi(widest, int(rows[tab]))
-	expect(rows.size() == SurvivalHUD.SHOP_TABS.size() and rows.size() == 8 and widest <= 11 and int(rows.weapons) == 11 and int(rows.heavy) == 7 and int(rows.sidearms) == 6 and int(rows.melee) == 7 and not rows.has("mods") and not Survivor.GOODS.has("mags") and parts == 54 and int(rows.get("class", 0)) == 3 and int(rows.team) == 2, "The eight shop lists include six sidearms and seven melee options; attachments live on the weapon pages (%s)" % str(rows))
+	expect(rows.size() == SurvivalHUD.SHOP_TABS.size() and rows.size() == 7 and widest <= 11 and int(rows.weapons) == 4 and int(rows.sidearms) == 4 and int(rows.melee) == 7 and not rows.has("mods") and not Survivor.GOODS.has("mags") and parts == 54 and not rows.has("class") and int(rows.team) == 2, "The seven shop lists have the eight standard weapons and seven melee options; attachments live on the weapon pages (%s)" % str(rows))
 	game.team_enabled = true
 	game.start_run()
 	expect(player.plate_level == 0 and not player.inventory.has("ump"), "A new night starts without plates and without the UMP")
@@ -6114,7 +5931,7 @@ func _newer(game: Node3D) -> void:
 	player.shot_cooldown = 0.0
 	player.shoot()
 	expect(player.ammo == int(Survivor.WEAPONS.autoshotgun.magazine) - 1 and int(Survivor.WEAPONS.autoshotgun.magazine) == 12 and player.pump_clock < 0.0, "The automatic shotgun needs no pump stroke")
-	expect(player.equip_weapon("pistol", true) and player.ammo == 15 and player.unlock("revolver") and player.ammo == 6 and int(Survivor.WEAPONS.minigun.from_round) > int(Survivor.WEAPONS.launcher.from_round), "An issued pistol and a purchasable revolver are available, the heaviest weapons only late in the night")
+	expect(player.equip_weapon("pistol", true) and player.ammo == 15 and player.unlock("revolver") and player.ammo == 6, "An issued pistol and a purchasable revolver are available")
 	# --- holding a position
 	game.start_run()
 	var hold: Dictionary = mission._start_task("zone")
@@ -6343,8 +6160,8 @@ func _near(game: Node3D, reach: float) -> String:
 ## [--bot-speed=4] [--bot-mode=endless] [--bot-level=hard] [--bot-duel=ghost]
 ## [--bot-company=phantom_havoc|phantom_ghost|havoc_ghost] [--bot-weapon=mp7 or
 ## mp7:silencer,reddot: the weapon the bot fights the night with, and what is fitted to
-## it] [--bot-tree=sweeper|hunter|breacher: every rank of that tree, and it in force]
-## [--bot-ranks=breacher_heavy:3,breacher_frag:3: these ranks of it instead of all]
+## it] [--bot-class=sturm|jaeger|grenadier|sanitaeter: that class with every stage open]
+## [--bot-picks=0110: its four choices, 0 for A and 1 for B]
 ## [--bot-vest: heavy armour, new with every round]. With a window (no --headless)
 ## it also reports the frame rate; use
 ## --bot-speed=1 for numbers that match real play. A simple aim-bot holds a
@@ -6368,7 +6185,7 @@ func bot(game: Node3D) -> void:
 	var next_grenade := 0.0
 	# --bot-weapon=mg2 or --bot-weapon=mp7:silencer,reddot: what the bot shoots with.
 	var arm := ""
-	# --bot-tree=breacher: the bot has every rank of that tree, and that tree is in force.
+	# --bot-class=grenadier: the bot plays that class, with every stage open.
 	# --bot-vest: it wears heavy armour, bought anew in every break.
 	var tree := ""
 	var build := ""
@@ -6384,10 +6201,10 @@ func bot(game: Node3D) -> void:
 			reach = float(arg.trim_prefix("--bot-reach="))
 		if arg.begins_with("--bot-weapon="):
 			arm = arg.trim_prefix("--bot-weapon=")
-		if arg.begins_with("--bot-tree="):
-			tree = arg.trim_prefix("--bot-tree=")
-		if arg.begins_with("--bot-ranks="):
-			build = arg.trim_prefix("--bot-ranks=")
+		if arg.begins_with("--bot-class="):
+			tree = arg.trim_prefix("--bot-class=")
+		if arg.begins_with("--bot-picks="):
+			build = arg.trim_prefix("--bot-picks=")
 		if arg.begins_with("--bot-round="):
 			first_round = int(arg.trim_prefix("--bot-round="))
 		if arg.begins_with("--bot-seconds="):
@@ -6414,29 +6231,12 @@ func bot(game: Node3D) -> void:
 			game.profile.company = arg.trim_prefix("--bot-company=")
 	Engine.time_scale = pace
 	await wait(1.0)
-	if Skills.TREES.has(tree):
-		game.skills.active = true
-		game.skills.ranks.clear()
-		for skill in Skills.TREES[tree].skills:
-			game.skills.ranks[str(skill.id)] = int(skill.ranks)
-		if build != "":
-			# Only what a player of the last level can have: the ranks named, no more of each
-			# than there are.
-			game.skills.adopt({}, tree)
-			for entry in build.split(","):
-				var pair: PackedStringArray = entry.split(":")
-				if pair.size() == 2 and not Skills.find(pair[0]).is_empty():
-					game.skills.ranks[pair[0]] = clampi(int(pair[1]), 0, int(Skills.find(pair[0]).ranks))
+	if Skills.CLASSES.has(tree):
 		game.skills.chosen = tree
-		# The bot names a weapon as its wish: --bot-wish=mg, or the first of the tree's list.
-		var wished := ""
-		for arg in OS.get_cmdline_user_args():
-			if arg.begins_with("--bot-wish="):
-				wished = arg.trim_prefix("--bot-wish=")
-		if not game.skills.wish_list(tree).has(wished) and not game.skills.wish_list(tree).is_empty():
-			wished = game.skills.wish_list(tree)[0]
-		game.skills.wishes[tree] = wished
-		print("BOT_TREE %s ranks=%d wish=%s shelf=%d from_round=%d" % [tree, game.skills.spent(tree), game.skills.wish(), game.shelf(wished) if game.skills.wish() != "" else 0, game.weapon_round(wished) if game.skills.wish() != "" else 0])
+		game.skills.level = Skills.LEVELS
+		if build.length() == 4:
+			game.skills.picks[tree] = [int(build[0]), int(build[1]), int(build[2]), int(build[3])]
+	print("BOT_CLASS %s level=%d picks=%s" % [game.skills.chosen, game.skills.level, str(game.skills.picks.get(game.skills.chosen, []))])
 	# (v0.94) --bot-from=terminal: the second mission taken up at that checkpoint.
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--bot-from="):
@@ -7124,20 +6924,20 @@ func coop(game: Node3D, as_host: bool) -> void:
 						giant_wait = 0.0
 						game.net.report_hit(giant, GIANT_PROBE, way, true)
 				elif giant_step == 1 and giant.hardened() and not cracker_sent:
-					# The guest as a breacher with the last ability: half a second after his
-					# first hit a blast of his, as hard as that hit, right on the shell. The
-					# host knows nothing of his tree, and three times as much of it must
-					# still arrive there (in one drop or in two).
+					# The guest as a grenadier with the shaped charge: half a second after his first hit a
+					# blast of his right on the shell. The host knows nothing of his class, and three
+					# tenths more than the plain blast must still arrive there.
 					cracker_wait += get_physics_process_delta_time()
 					if cracker_wait > 0.5:
 						cracker_sent = true
-						var ranks_then: Dictionary = game.skills.ranks.duplicate()
-						var tree_then: String = game.skills.chosen
-						game.skills.ranks = {"breacher_shell": 1}
-						game.skills.chosen = "breacher"
+						var class_then := [game.skills.chosen, game.skills.picks, game.skills.level]
+						game.skills.chosen = "grenadier"
+						game.skills.picks = {"grenadier": [1, 0, 0, 0]}
+						game.skills.level = Skills.LEVELS
 						game.blast(giant.global_position + Vector3(0, 0.9, 0), 1.5, 0.0, GIANT_PROBE)
-						game.skills.ranks = ranks_then
-						game.skills.chosen = tree_then
+						game.skills.chosen = class_then[0]
+						game.skills.picks = class_then[1]
+						game.skills.level = class_then[2]
 				elif giant_step == 1 and giant.shell == "" and not giant.guard:
 					giant_wait += get_physics_process_delta_time()
 					if giant_wait > 0.7:
@@ -7208,7 +7008,7 @@ func coop(game: Node3D, as_host: bool) -> void:
 		if as_host:
 			print("MP_HOST_CRUSHER placed=%s steps=%d probes=%s" % [str(giant_placed), giant_step, ",".join(PackedStringArray(giant_drops))])
 		else:
-			print("MP_GUEST_CRUSHER seen=%s states=%s shell=%.2f arm=%.2f bar=%s dull_answers=%d head_shot_dull=%s probes=%d gone=%s breacher_blast=%s" % [str(giant_seen), ",".join(PackedStringArray(giant_states)), giant_shell, giant_guard, str(giant_bar), giant_dulls, str(giant_dull), giant_step, str(giant_gone), str(cracker_sent)])
+			print("MP_GUEST_CRUSHER seen=%s states=%s shell=%.2f arm=%.2f bar=%s dull_answers=%d head_shot_dull=%s probes=%d gone=%s grenadier_blast=%s" % [str(giant_seen), ",".join(PackedStringArray(giant_states)), giant_shell, giant_guard, str(giant_bar), giant_dulls, str(giant_dull), giant_step, str(giant_gone), str(cracker_sent)])
 	# The weapon this side ended with, and which weapons of the partner it was shown shots
 	# of (by their sound, as they come across) and how many.
 	var partner_shots: Array = []
@@ -7232,25 +7032,8 @@ func coop(game: Node3D, as_host: bool) -> void:
 	await wait(0.3)
 	get_tree().call_deferred("quit", 0)
 
-## Lets the night run for a while with the mission director at work, as it is in a game.
-func _work(game: Node3D, seconds: float, until: Callable = Callable()) -> void:
-	for i in range(int(seconds * 60.0)):
-		game.mission.update(1.0 / 60.0)
-		await get_tree().physics_frame
-		if until.is_valid() and until.call():
-			return
-
-## One task of a kind with its things laid out at `places`.
-func _task_at(game: Node3D, kind: String, item: String, places: Array) -> Dictionary:
-	var task: Dictionary = game.mission._start_task(kind)
-	task.items.clear()
-	for place in places:
-		task.items.append(game.mission._item(item, place))
-	task.brief = 0.0
-	return task
-
-## What came with v0.17: a squad that takes over tasks (one ability in each tree), shotguns
-## through shields, a squad that finds its feet over the first rounds, a fuller last round.
+## What came with v0.17: a squad that mends when it is left alone and finds its feet over
+## the first rounds, and a fuller last round.
 func _squadwork(game: Node3D) -> void:
 	var player: Survivor = game.player
 	var mission: MissionDirector = game.mission
@@ -7263,8 +7046,7 @@ func _squadwork(game: Node3D) -> void:
 	mission.plain()
 	mission.sighting_left = 99999.0
 	game.preparation_left = 9999.0
-	skills.reset()
-	skills.active = true
+	skills.active = false
 	face(game, stand, PI)
 	# --- a companion that is left alone gets its breath back (no clock: its own steps)
 	var mender: Teammate = game.team[0]
@@ -7295,98 +7077,6 @@ func _squadwork(game: Node3D) -> void:
 		(team[i] as Teammate).global_position = stand + Vector3(-1.8 + i * 3.6, 0, -2.0)
 		(team[i] as Teammate).velocity = Vector3.ZERO
 	await frames(5)
-	# --- one such ability in each tree
-	var trees := {}
-	for tree in Skills.TREES:
-		for skill in Skills.TREES[tree].skills:
-			for key in skill.gives:
-				if MissionDirector.SQUAD_JOBS.has(key) and int(skill.ranks) == 1:
-					trees[tree] = key
-	var kinds := {}
-	for key in MissionDirector.SQUAD_JOBS:
-		for kind in MissionDirector.SQUAD_JOBS[key]:
-			kinds[kind] = int(kinds.get(kind, 0)) + 1
-	expect(team.size() == 2 and trees.size() == 3 and trees.sweeper == "squad_search" and trees.hunter == "squad_switch" and trees.breacher == "squad_guard" and kinds.size() == 9 and kinds.values().max() == 1, "Each tree has an ability that lets the squad take over tasks, and each a different kind of them")
-	# --- without it the squad leaves the tasks to the player
-	skills.chosen = "sweeper"
-	var codes := _task_at(game, "codes", "corpse", [stand + Vector3(6.0, 0, -3.0), stand + Vector3(-6.0, 0, -3.0)])
-	await _work(game, 2.5)
-	var idle: bool = mission._open_items(codes) == 2 and (team[0] as Teammate).job.is_empty() and (team[1] as Teammate).job.is_empty()
-	# --- with it they search the dead by themselves
-	skills.ranks = {"sweeper_squad": 1}
-	var done_before: int = game.stats.objectives
-	var named := [false]
-	await _work(game, 14.0, func() -> bool:
-		named[0] = named[0] or "\n".join(mission.summary()).contains("hilft")
-		return str(codes.state) == "done")
-	expect(idle and str(codes.state) == "done" and game.stats.objectives == done_before + 1 and named[0] and player.global_position.distance_to(stand) < 0.5, "Without the ability the squad leaves the dead alone; with it the two search them for the codes while the player stands by")
-	# --- somebody told to hold a place stays there
-	for mate in team:
-		(mate as Teammate).order = "hold"
-		(mate as Teammate).hold_point = (mate as Teammate).global_position
-	var more := _task_at(game, "codes", "corpse", [stand + Vector3(5.0, 0, -4.0)])
-	await _work(game, 2.5)
-	var held: bool = mission._open_items(more) == 1 and (team[0] as Teammate).job.is_empty() and (team[1] as Teammate).job.is_empty()
-	for mate in team:
-		(mate as Teammate).order = "follow"
-	await _work(game, 12.0, func() -> bool: return str(more.state) == "done")
-	expect(held and str(more.state) == "done", "Somebody who was told to hold a place takes no job; sent on again, the job gets done")
-	# --- the hunter's squad switches things on, and leaves the dead alone
-	skills.chosen = "hunter"
-	skills.ranks = {"hunter_squad": 1}
-	var power := _task_at(game, "power", "breaker", [stand + Vector3(5.0, 0, -3.0), stand + Vector3(-5.0, 0, -3.0)])
-	var dark: bool = not game.cabin.powered
-	var left_alone := _task_at(game, "codes", "corpse", [stand + Vector3(0.0, 0, -6.0)])
-	await _work(game, 14.0, func() -> bool: return str(power.state) == "done")
-	expect(dark and str(power.state) == "done" and game.cabin.powered and mission._open_items(left_alone) == 1, "The hunter's squad throws the breakers and the light is back; searching the dead is not what it has learnt")
-	left_alone.state = "done"
-	# --- the breacher's squad stands guard and starts what stands still
-	skills.chosen = "breacher"
-	skills.ranks = {"breacher_squad": 1}
-	var zone := _task_at(game, "zone", "zone", [stand + Vector3(13.0, 0, -2.0)])
-	await _work(game, 7.0, func() -> bool: return float(zone.items[0].use) > 0.02)
-	var guarded: bool = float(zone.items[0].use) > 0.02 and str(zone.items[0].state) == "held" and player.global_position.distance_to(zone.items[0].pos) > MissionDirector.ZONE_RADIUS
-	zone.state = "done"
-	var engine := _task_at(game, "generator", "generator", [stand + Vector3(-7.0, 0, -3.0)])
-	engine.left = -1.0
-	await _work(game, 12.0, func() -> bool: return str(engine.items[0].state) == "running")
-	var started: bool = str(engine.items[0].state) == "running"
-	mission._stall(engine, engine.items[0])
-	var stalled: bool = str(engine.items[0].state) == "stalled"
-	await _work(game, 10.0, func() -> bool: return str(engine.items[0].state) == "running")
-	var module := {"kind": "hack", "done": false, "state": "", "use": 0.0}
-	var theirs: bool = not mission._squad_item({"state": "active"}, module)
-	module.state = "stalled"
-	theirs = theirs and mission._squad_item({"state": "active"}, module)
-	expect(guarded and started and stalled and str(engine.items[0].state) == "running" and theirs, "The breacher's squad holds a marked position, starts the generator and starts it again when it stands still; the hack module it only starts again")
-	engine.state = "done"
-	skills.reset()
-	# --- shotguns go through a shield with the breacher's ability against armour
-	skills.chosen = "breacher"
-	var bounced: bool = skills.shield_share("shotgun") == 0.0 and skills.shield_share("autoshotgun") == 0.0
-	var bearer := game.spawn_enemy("cru_shield") as CruSoldier
-	bearer.set_physics_process(false)
-	bearer.position = Vector3(0, 0.05, 27.0)
-	bearer.model.rotation.y = 0.0
-	face(game, stand, PI)
-	player.unlock("shotgun")
-	await frames(3)
-	var sound: float = bearer.health
-	player.shot_cooldown = 0.0
-	player.shoot()
-	await frames(2)
-	var stopped: bool = bearer.health == sound and bearer.blocks(Vector3.BACK)
-	skills.ranks = {"breacher_armour": 2}
-	face(game, stand, PI)
-	player.climb = 0.0
-	player.shot_cooldown = 0.0
-	player.pump_clock = -1.0
-	player.shoot()
-	await frames(2)
-	var through: float = sound - bearer.health
-	expect(bounced and stopped and through > 0.0 and through <= int(Survivor.WEAPONS.shotgun.pellets) * float(Survivor.WEAPONS.shotgun.damage) * 1.5 * 0.5 + 0.01 and bearer.knock == Vector3.ZERO and skills.shield_share("shotgun") == 0.5 and skills.shield_share("autoshotgun") == 0.5 and skills.shield_share("rifle") == 0.5, "With two ranks of the breacher's ability against armour both shotguns shoot through a shield with half their force (%.0f), and it throws nobody back" % through)
-	bearer.receive_hit(99999.0, Vector3.FORWARD)
-	skills.reset()
 	# --- the squad finds its feet over the first rounds
 	var mate := team[0] as Teammate
 	for other in team:
@@ -7451,8 +7141,7 @@ func _overhaul(game: Node3D) -> void:
 	game.start_run()
 	game.mission.plain()
 	game.preparation_left = 9999.0
-	skills.reset()
-	skills.active = true
+	skills.active = false
 	_wipe(game)
 	await frames(4)
 	# --- the Crusher leaps far and low, and lands next to its prey
@@ -7542,82 +7231,22 @@ func _overhaul(game: Node3D) -> void:
 	var m32_once: bool = player.ammo == 5 and is_equal_approx(player.shot_cooldown, 1.0) and player.drum_shot >= 0.0
 	await wait(0.3)
 	m32_once = m32_once and player.drum_turn == m32_turned + 1
-	player.shot_cooldown = 0.0
-	player.trigger_held = false
-	player.start_reload()
-	var m32_opened: bool = player.drum_phase == "open" and player.loading_shells and player.reload_left > 1.0
-	player._work_drum(player.drum_time("open"))
-	var m32_filling: bool = player.drum_phase == "load" and player.ammo == 5
-	WeaponView.pose_drum(m32_view, player.drum_turn, player.ammo, "load", 0.3, 1.0)
-	var m32_swung: float = absf((m32_view.find_child("Front", true, false) as Node3D).rotation.z)
-	var m32_carried: bool = (m32_view.get_node("Held") as Node3D).visible
-	var m32_stock := player.reserve
-	player._work_drum(player.drum_time("load"))
-	var m32_loaded: bool = player.ammo == 6 and player.reserve == m32_stock - 1 and player.drum_phase == "close"
-	player._work_drum(player.drum_time("close"))
-	var m32_shut: bool = player.drum_phase == "" and not player.loading_shells and player.reload_left == 0.0
-	# One more shot, then the trigger breaks the reload off: the drum is closed first.
-	player.shot_cooldown = 0.0
-	player.shoot()
-	player.trigger_held = false
-	player.start_reload()
-	player._work_drum(player.drum_time("open"))
-	player.trigger_held = false
-	player.shoot()
-	var m32_broken: bool = player.drum_phase == "close" and player.ammo == 5
-	player._work_drum(player.drum_time("close"))
-	expect(str(Survivor.WEAPONS.launcher.label) == "M32 GRANATWERFER" and not Survivor.WEAPONS.has("m32") and str(WeaponView.MODELS.launcher.scene).ends_with("m32.glb") and m32_full_drum == 6 and m32_once and m32_opened and m32_filling and m32_swung > 0.8 and m32_carried and m32_loaded and m32_shut and m32_broken and not Survivor.upgrade_fits("launcher", "mags"), "The launcher is the M32: it fires a shell a second and turns its drum on; its drum swings open, is filled shell by shell and closed, and the trigger closes it early")
-	# --- points are spread over the trees, and one tree is in force
-	player.inventory.erase("launcher")
+	expect(str(Survivor.WEAPONS.launcher.label) == "M32 GRANATWERFER" and not Survivor.WEAPONS.has("m32") and str(WeaponView.MODELS.launcher.scene).ends_with("m32.glb") and m32_full_drum == 6 and m32_once and player.max_reserve() == 0 and not Survivor.upgrade_fits("launcher", "mags"), "The launcher is the M32: it fires a shell a second and turns its drum on; what it has is what is in the drum")
 	player.equip_weapon("rifle", true)
-	var career: Dictionary = game.profile.totals.duplicate()
-	for key in game.profile.totals:
-		game.profile.totals[key] = 0
-	game.profile.totals.victories = 40
-	game.reset_skills()
-	var spread := true
-	for id in ["sweeper_damage", "sweeper_damage", "sweeper_damage", "sweeper_fire", "hunter_damage", "hunter_damage", "hunter_damage", "hunter_squad"]:
-		spread = spread and game.learn_skill(id)
-	# (Eight points at this level, for each tree: the sweeper has all of them spent below.)
-	for id in ["sweeper_reload", "sweeper_reload", "sweeper_reload", "sweeper_skin"]:
-		spread = spread and game.learn_skill(id)
-	var all_in: bool = Skills.level_of(Skills.experience(game.profile.totals)) == 9 and skills.points_left(game.profile.totals, "sweeper") == 0 and skills.points_left(game.profile.totals, "hunter") == 4 and skills.points_left(game.profile.totals, "breacher") == 8 and skills.spent("sweeper") == 8 and skills.spent("hunter") == 4 and not game.learn_skill("sweeper_skin") and skills.barred("sweeper_skin", game.profile.totals) == "Kein Punkt frei" and skills.barred("breacher_armour", game.profile.totals) == ""
-	var sweeping: bool = skills.chosen == "sweeper" and is_equal_approx(skills.value("damage_common"), 0.24) and skills.value("fire_tame") == 1.0 and skills.value("damage_special") == 0.0 and skills.value("squad_switch") == 0.0
-	game.state = "menu"
-	var switched: bool = game.choose_tree("hunter")
-	game.state = "playing"
-	var hunting: bool = skills.chosen == "hunter" and is_equal_approx(skills.value("damage_special"), 0.24) and skills.value("squad_switch") == 1.0 and skills.value("damage_common") == 0.0 and skills.value("fire_tame") == 0.0 and skills.spent() == 12
-	# A row of a tree opens by the points in that tree, however many are in the others.
-	var rows: bool = skills.barred("breacher_charge", {"victories": 9999}).begins_with("Erst 3 Punkte") and skills.barred("hunter_trophy", {"victories": 9999}).begins_with("Erst 7 Punkte") and skills.barred("sweeper_pierce", {"victories": 9999}) == ""
-	game.hud.show_menu("main")
-	var named := ""
-	for node in game.hud.modal.find_children("*", "Button", true, false):
-		if (node as Button).text == "KARRIERE":
-			named = (node as Button).text
-	game.hud.show_menu("skills")
-	var marks := 0
-	for node in game.hud.modal.find_children("*", "Label", true, false):
-		if (node as Label).text == "AKTIV":
-			marks += 1
-	game.hud.hide_menu()
-	# The profile keeps the ranks of every tree and the tree in force.
-	var kept := Skills.new()
-	kept.adopt(game.profile.skills, game.profile.skill_tree)
-	var stored: bool = game.profile.skill_tree == "hunter" and kept.chosen == "hunter" and kept.spent("sweeper") == 8 and kept.spent("hunter") == 4 and kept.rank("sweeper_fire") == 1
-	game.profile.totals = career
-	game.reset_skills()
-	expect(spread and all_in and sweeping and switched and hunting and rows and named == "KARRIERE" and marks == 1 and stored and skills.spent() == 0, "Points go into each of the trees; only the tree in force counts, another can be put in force without losing a point, and the profile keeps all of it")
-	# --- what the sweeper's flamethrower sets alight goes off without harm
+	player.inventory.erase("launcher")
+	# --- what the medic's flamethrower sets alight goes off without harm
 	var post := Vector3(0, 0.05, 22.0)
-	skills.chosen = "sweeper"
-	skills.ranks = {"sweeper_damage": 3, "sweeper_fire": 1}
+	skills.active = true
+	skills.level = Skills.LEVELS
+	skills.chosen = "sanitaeter"
+	skills.picks = {"sanitaeter": [0, 0, 0, 1]}
 	player.unlock("flamer")
 	player.equip_weapon("flamer", true)
 	var harms: Array = []
 	var torn: Array = []
 	for tame in [true, false]:
 		if not tame:
-			skills.ranks.erase("sweeper_fire")
+			skills.picks = {}
 		_wipe(game)
 		await frames(3)
 		face(game, post, PI)
@@ -7636,9 +7265,9 @@ func _overhaul(game: Node3D) -> void:
 		await wait(0.5)
 		harms.append(100.0 - player.health)
 		torn.append(2000.0 - near_it.health)
-	expect(harms[0] == 0.0 and harms[1] > 10.0 and torn[0] > 20.0 and torn[1] > 20.0, "A Charger the sweeper's flamethrower set alight bursts without harming him (%.0f; without the ability %.0f), and still tears the infected beside it apart" % [harms[0], harms[1]])
+	expect(harms[0] == 0.0 and harms[1] > 10.0 and torn[0] > 20.0 and torn[1] > 20.0, "A Charger the medic's flamethrower set alight bursts without harming him (%.0f; without the ability %.0f), and still tears the infected beside it apart" % [harms[0], harms[1]])
 	# A Striker's growths: charred, and they only fizzle out.
-	skills.ranks = {"sweeper_damage": 3, "sweeper_fire": 1}
+	skills.picks = {"sanitaeter": [0, 0, 0, 1]}
 	_wipe(game)
 	await frames(3)
 	face(game, post, PI)
@@ -7669,10 +7298,12 @@ func _overhaul(game: Node3D) -> void:
 	var out: bool = not late.burn_tame and late.burn_left <= 0.0
 	late.receive_hit(99999.0, Vector3.FORWARD)
 	await wait(0.5)
-	expect(fizzled and lit and out and player.health < 100.0 and Skills.tree_of("sweeper_fire") == "sweeper" and int(Skills.find("sweeper_fire").tier) == 2, "The growths of a Striker that burnt come off charred and only fizzle out; once the fire is out a Charger is as dangerous as before")
+	expect(fizzled and lit and out and player.health < 100.0, "The growths of a Striker that burnt come off charred and only fizzle out; once the fire is out a Charger is as dangerous as before")
 	_wipe(game)
 	await wait(0.5)
-	skills.reset()
+	skills.active = false
+	skills.picks = {}
+	skills.chosen = Skills.DEFAULT
 	player.health = 100.0
 	player.inventory.erase("flamer")
 	player.equip_weapon("rifle", true)
@@ -7731,7 +7362,7 @@ func _overhaul(game: Node3D) -> void:
 	game.start_run()
 	game.mission.plain()
 	game.preparation_left = 9999.0
-	skills.reset()
+	skills.active = false
 	var hud: SurvivalHUD = game.hud
 	var shelf: Vector3 = game.cabin.points.shop
 	var bench := Vector3.ZERO
@@ -7749,7 +7380,7 @@ func _overhaul(game: Node3D) -> void:
 	var back: bool = game.buy_weapon("ak") and game.sell_weapon("ak") and player.current_weapon == "pistol" and game.credits == 3000 - 300 + 150
 	# Two rifles are carried without a sling (v0.68); a third takes the place of the one the
 	# buyer names.
-	var two: bool = game.buy_weapon("g36") and game.buy_weapon("m14") and player.carried("primary").size() == 2 and game.credits == 2850 - 450 - 320
+	var two: bool = issue(game, "g36") and issue(game, "m14") and player.carried("primary").size() == 2 and game.credits == 2850 - 450 - 320
 	var choices: Array = player.replaceable("ak")
 	var usual: String = game.outgoing("ak")
 	var picks_one: bool = choices.size() == 2 and usual == "m14" and choices[0] == "m14" and choices.has("g36") and game.weapon_cost("ak") == 300 - 160 and game.weapon_cost("ak", "g36") == 300 - 225 and game.outgoing("ak", "pistol") == "m14"
@@ -7757,18 +7388,18 @@ func _overhaul(game: Node3D) -> void:
 	expect(opened and lone and armed and back and two and picks_one and chosen and hud.counter == screen, "The shop takes a weapon back for half its price (never the last one), and the buyer chooses which weapon goes for a new one")
 	# --- its screen: a list, the weapon picked in it turning in a picture, one button
 	hud._open_tab("weapons")
-	screen.pick("weapon", "g36")
+	screen.pick("weapon", "ump")
 	var rifles := 0
 	for id in Survivor.ORDER:
-		if str(Survivor.WEAPONS[id].get("group", "weapons")) == "weapons":
+		if str(Survivor.WEAPONS[id].get("group", "weapons")) == "weapons" and (WeaponFinds.sells(id) or player.inventory.has(id)):
 			rifles += 1
-	var shown_gun: Node3D = screen.stage.models.get("g36")
+	var shown_gun: Node3D = screen.stage.models.get("ump")
 	var bare := shown_gun != null
 	if bare:
 		for node in shown_gun.find_children("*", "", true, false):
 			bare = bare and not str(node.name).begins_with("Hand") and str(node.name) != "Support"
-		bare = bare and (shown_gun.get_meta("size") as Vector3).z > 0.6 and shown_gun.find_child("Magazine", true, false) != null and shown_gun.find_child("Mod_reddot", true, false) != null
-	var offered: bool = screen.row_buttons.size() == rifles and screen.stage.shown == "g36" and screen.stage.visible and screen.action != null and screen.action.text.begins_with("TAUSCHEN") and not screen.action.disabled
+		bare = bare and (shown_gun.get_meta("size") as Vector3).z > 0.4 and shown_gun.find_child("Magazine", true, false) != null and shown_gun.find_child("Mod_reddot", true, false) != null
+	var offered: bool = screen.row_buttons.size() == rifles and screen.stage.shown == "ump" and screen.stage.visible and screen.action != null and screen.action.text.begins_with("TAUSCHEN") and not screen.action.disabled
 	screen.pick("weapon", "ak")
 	var mine: bool = screen.action.text.begins_with("VERKAUFEN") and str(screen.weapon_state("ak")[0]).begins_with("DABEI")
 	# A part is shown on its weapon before it is bought.
@@ -7890,322 +7521,388 @@ func _blast_harm(game: Node3D, style: String) -> float:
 	player.health = 100.0
 	return lost
 
-## The wish of a tree of abilities: one weapon of the tree's list, named by the player,
-## that is cheaper and earlier in the farm's shop. (What it does to the caches of the
-## second mission: _hive_wish.)
-func _wish(game: Node3D) -> void:
+## The four classes (Skills): their rules, what each choice does, the special weapon with
+## its charge, and the page on which they are chosen.
+func _classes(game: Node3D) -> void:
 	var player: Survivor = game.player
 	var skills: Skills = game.skills
 	game.profile.mode = "survival"
 	game.profile.modifiers = false
 	game.team_enabled = false
-	game.start_run()
-	game.mission.plain()
-	game.preparation_left = 9999.0
-	skills.reset()
-	skills.wishes.clear()
+	var kept_totals: Dictionary = game.profile.totals.duplicate()
+	var kept_class: String = game.profile.skill_tree
+	var kept_picks: Dictionary = game.profile.skills.duplicate(true)
+	_wipe_all(game)
+	# --- the rules
+	var whole := Skills.CLASSES.size() == 4
+	var weapons := {}
+	var keys := {}
+	for id: String in Skills.CLASSES:
+		var data: Dictionary = Skills.CLASSES[id]
+		weapons[str(data.weapon)] = true
+		whole = whole and (data.stages as Array).size() == Skills.STAGE_LEVELS.size() and Survivor.kind_of(str(data.weapon)) == "special" and Skills.class_of(str(data.weapon)) == id and not (data.base.gives as Dictionary).is_empty() and WeaponFinds.FITS.has(id)
+		for stage: Array in data.stages:
+			whole = whole and stage.size() == 2 and str(stage[0].label) != str(stage[1].label)
+			for perk: Dictionary in stage:
+				whole = whole and str(perk.note).length() > 10 and not (perk.gives as Dictionary).is_empty()
+				for key: String in perk.gives:
+					keys[key] = true
+	var steps: bool = Skills.stages_at(1) == 0 and Skills.stages_at(2) == 1 and Skills.stages_at(5) == 2 and Skills.stages_at(8) == 3 and Skills.stages_at(11) == 3 and Skills.stages_at(16) == 4
+	var earned: bool = Skills.level_of(0) == 1 and Skills.level_of(499) == 1 and Skills.level_of(500) == 2 and Skills.level_of(8263) == 6 and Skills.level_of(9999999) == Skills.LEVELS
+	expect(whole and weapons.size() == 4 and keys.size() >= 30 and steps and earned, "Four classes, each with a base ability, a special weapon of its own and four stages of two choices that open at level 2, 5, 8 and 12")
+	# --- choosing, and what a profile holds
+	var own := Skills.new()
+	own.level = 5
+	var first: bool = own.chosen == "sturm" and own.value("pierce") == 1.0 and own.value("reserve") == 0.0 and own.value("kill_speed") > 0.0 and own.value("frenzy") == 0.0
+	var second: bool = own.pick("sturm", 0, 1) and own.value("pierce") == 0.0 and own.value("reserve") > 0.0 and not own.pick("sturm", 2, 1) and not own.pick("nobody", 0, 1) and not own.pick("sturm", 0, 2) and own.choose("jaeger") and own.value("reserve") == 0.0 and own.value("damage_special") > 0.0 and not own.choose("nonsense") and own.chosen == "jaeger"
+	var read := Skills.new()
+	read.level = 16
+	read.adopt(own.picks, "sturm")
+	var stored: bool = read.chosen == "sturm" and read.pick_of("sturm", 0) == 1
+	# (A profile of the three trees: its ranks say nothing any more, its tree its next of kin.)
+	read.adopt({"sweeper_damage": 3, "jaeger": "nonsense", "grenadier": [1.0, 7, "x"]}, "breacher")
+	var former: bool = read.chosen == "grenadier" and read.picks.size() == 1 and read.pick_of("grenadier", 0) == 1 and read.pick_of("grenadier", 1) == 1 and read.pick_of("grenadier", 2) == 0
+	read.adopt("nonsense", "")
+	former = former and read.chosen == Skills.DEFAULT and read.picks.is_empty()
+	expect(first and second and stored and former, "Of an open stage A counts until B is chosen, never both; only the class in force has an effect; the choices are kept with the profile, and a profile from the time of the trees gets its tree's nearest relative")
+	# --- in the menu the class is changed, in the middle of a night not
 	skills.active = true
-	_wipe(game)
-	await frames(3)
-	# --- the lists: one ability with two ranks in each tree, lists that differ
-	var shaped := true
-	var all_plain := {}
-	var all_heavy := {}
-	for tree: String in Skills.TREES:
-		var skill: Dictionary = Skills.find(tree + "_wish")
-		var plain: Array = Skills.WISHES[tree].plain
-		var heavy: Array = Skills.WISHES[tree].heavy
-		shaped = shaped and not skill.is_empty() and int(skill.ranks) == 2 and Skills.tree_of(tree + "_wish") == tree and plain.size() >= 2 and heavy.size() >= 2
-		for id: String in plain:
-			shaped = shaped and Survivor.WEAPONS.has(id) and int(Survivor.WEAPONS[id].slot) != 3 and not HiveCaches.sells(id)
-			all_plain[id] = int(all_plain.get(id, 0)) + 1
-		for id: String in heavy:
-			shaped = shaped and Survivor.WEAPONS.has(id) and int(Survivor.WEAPONS[id].slot) == 3 and not HiveCaches.sells(id) and Skills.weapon_tree(id) == ""
-			all_heavy[id] = int(all_heavy.get(id, 0)) + 1
-		for other: String in Skills.TREES:
-			if other != tree:
-				var shared := 0
-				for id: String in plain + heavy:
-					shared += 1 if (Skills.WISHES[other].plain as Array).has(id) or (Skills.WISHES[other].heavy as Array).has(id) else 0
-				# (Two trees may share a weapon that fits both; no list is half another's.)
-				shaped = shaped and shared * 2 < plain.size() + heavy.size()
-	var covered := true
-	for id: String in HiveCaches.found_only():
-		covered = covered and (all_plain.has(id) or all_heavy.has(id))
-	expect(shaped and covered, "Each tree has a wish with two ranks and a list of its own - light weapons for the first rank, heavy ones for the second -; a weapon is in two lists at the most where it fits both, and every weapon that has to be found can be wished for in some tree")
-	# --- naming it: by rank, by tree in force, and safely from a profile
-	var none: bool = skills.wish_list("sweeper").is_empty() and not skills.set_wish("sweeper", "shotgun") and skills.wish() == ""
-	skills.ranks = {"sweeper_damage": 3, "sweeper_wish": 1, "breacher_heavy": 3, "breacher_wish": 2}
-	skills.chosen = "sweeper"
-	var first: bool = skills.wish_list("sweeper") == (["p90", "mp7", "shotgun", "hornet"] as Array[String]) and not skills.set_wish("sweeper", "minigun") and not skills.set_wish("sweeper", "m14") and skills.set_wish("sweeper", "shotgun") and skills.wish() == "shotgun"
-	var second: bool = skills.wish_list("breacher").has("mg") and skills.set_wish("breacher", "mg") and skills.wish() == "shotgun" and skills.wish("breacher") == "mg"
-	skills.chosen = "breacher"
-	var switched: bool = skills.wish() == "mg"
-	# (A rank taken back: the heavy wish rests, and counts again with the rank.)
-	skills.ranks["breacher_wish"] = 1
-	var rests: bool = skills.wish() == ""
-	skills.ranks["breacher_wish"] = 2
-	var cycled: Array[String] = []
-	skills.wishes["hunter"] = ""
-	skills.ranks["hunter_wish"] = 2
-	for i in range(6):
-		skills.wishes["hunter"] = skills.next_wish("hunter")
-		cycled.append(str(skills.wishes["hunter"]))
-	var kept := Skills.new()
-	kept.adopt({"sweeper_wish": 2, "hunter_wish": 5}, "sweeper")
-	kept.adopt_wishes({"sweeper": "minigun", "hunter": "launcher", "breacher": "nonsense", "nobody": "mg", "x": 7})
-	var safe: bool = kept.wish() == "minigun" and kept.wish("hunter") == "" and kept.wishes.size() == 1 and kept.rank("hunter_wish") == 2
-	kept.adopt_wishes("nonsense")
-	safe = safe and kept.wishes.is_empty() and kept.wish() == ""
-	var written: bool = game.set_wish("breacher", "launcher") and str(game.profile.wishes.get("breacher", "")) == "launcher" and (game.profile.kept().wishes as Dictionary).has("breacher") and not game.set_wish("breacher", "sniper")
-	expect(none and first and second and switched and rests and cycled == (["m14", "badger", "revolver", "sniper", "svd", ""] as Array[String]) and safe and written, "A wish is named out of the tree's list - a heavy weapon only with the second rank -, the one that counts is that of the tree in force, a click goes through the list and back to none, it is kept with the profile, and what a profile holds that is no wish is left out")
-	# --- on the farm: cheaper, and where the shop has it from a round on, earlier
-	skills.set_wish("breacher", "launcher")
-	var early: bool = game.weapon_round("launcher") == int(Survivor.WEAPONS.launcher.from_round) - Skills.WISH_ROUNDS and game.weapon_round("mg") == int(Survivor.WEAPONS.mg.from_round) and game.weapon_round("rifle") == 0
-	var cheap: bool = game.shelf("launcher") == game.price(int(round(int(Survivor.WEAPONS.launcher.price) * (1.0 - Skills.WISH_CUT)))) and game.shelf("mg") == game.price(int(Survivor.WEAPONS.mg.price))
-	skills.open_all = false
-	game.credits = 5000
-	game.wave = int(Survivor.WEAPONS.launcher.from_round) - Skills.WISH_ROUNDS
-	game.cabin.set_shop_open(true, true)
-	player.position = beside(game, "shop", Vector3.ZERO)
-	game.open_shop()
-	var before: int = game.credits
-	var bought: bool = game.state == "shop" and not game.buy_weapon("mg2") and game.buy_weapon("launcher") and before - game.credits == game.price(int(round(int(Survivor.WEAPONS.launcher.price) * (1.0 - Skills.WISH_CUT))))
-	game.resume_run()
-	skills.chosen = "sweeper"
-	var others: bool = game.weapon_round("launcher") == int(Survivor.WEAPONS.launcher.from_round) and game.shelf("launcher") == game.price(int(Survivor.WEAPONS.launcher.price)) and game.shelf("shotgun") < game.price(int(Survivor.WEAPONS.shotgun.price))
-	expect(early and cheap and bought and others, "On the farm the weapon wished for costs a quarter less and is in the shop two rounds earlier (the launcher from round %d); with another tree in force it is that tree's wish that counts" % game.weapon_round("launcher"))
-	# --- the page: the wish is named there, by a click
+	skills.level = Skills.LEVELS
 	game.state = "menu"
-	skills.chosen = "breacher"
+	var chosen: bool = game.choose_class("sturm") and game.choose_option("sturm", 3, 0) and game.profile.skill_tree == "sturm" and (game.profile.skills as Dictionary).has("sturm")
 	game.hud.show_menu("skills")
-	var shown := 0
-	var chip: Button = null
-	for node in game.hud.modal.find_children("*", "Button", true, false):
-		if (node as Button).text.begins_with("WUNSCH"):
-			shown += 1
-			if (node as Button).text.contains(str(Survivor.WEAPONS.launcher.label)):
-				chip = node as Button
-	var had_chip: bool = chip != null
-	if had_chip:
-		chip.pressed.emit()
+	var page := []
+	for name: String in ["Class_sturm", "Class_jaeger", "Class_grenadier", "Class_sanitaeter", "Option_0_A", "Option_0_B", "Option_3_A", "Option_3_B"]:
+		var button: Button = game.hud.modal.find_child(name, true, false)
+		if button != null and not button.disabled:
+			page.append(name)
+	var click: Button = game.hud.modal.find_child("Class_jaeger", true, false)
+	if click != null:
+		click.pressed.emit()
 	await frames(2)
-	var clicked: bool = had_chip and skills.wish() == "mg" and str(game.profile.wishes.get("breacher", "")) == "mg"
+	var clicked: bool = skills.chosen == "jaeger"
+	click = game.hud.modal.find_child("Option_1_B", true, false)
+	if click != null:
+		click.pressed.emit()
+	await frames(2)
+	clicked = clicked and skills.pick_of("jaeger", 1) == 1 and skills.has("mark") and not skills.has("trophy")
 	game.hud.hide_menu()
+	skills.picks = {}
+	game.choose_class("sturm")
 	game.state = "playing"
-	expect(shown == 3 and clicked, "The page of abilities shows the wish of every tree that has the rank with the weapon's name, and a click on it names the next of the list")
-	_wipe(game)
-	skills.reset()
-	skills.wishes.clear()
-	game.profile.wishes = {}
-	game.wave = 0
-	player.inventory.erase("launcher")
-	player.equip_weapon("rifle", true)
-	await frames(3)
-
-## What a wish does to the caches of the second mission (called with its map loaded):
-## dealt 200 nights with and without it.
-func _hive_wish(game: Node3D, sites: Array) -> void:
-	var caches: HiveCaches = game.hive.caches
-	var skills: Skills = game.skills
-	var certain := true
-	var report: Array[String] = []
-	for wish: String in ["shotgun", "m14", "mg", "minigun"]:
-		var heavy: bool = int(Survivor.WEAPONS[wish].slot) == 3
-		var plain_early := 0
-		var anywhere := 0
-		var sealed_with := 0
-		for night in range(1, 201):
-			var without: Dictionary = HiveCaches.deal(night, sites)
-			var with: Dictionary = HiveCaches.deal(night, sites, wish)
-			var places: Array = []
-			for index: int in with:
-				if str(with[index]) == wish:
-					places.append(index)
-			# Exactly one cache holds it, in the villa or the station; a light one never
-			# behind a lock.
-			certain = certain and places.size() == 1 and with == HiveCaches.deal(night, sites, wish)
-			if places.size() == 1:
-				var place: Dictionary = sites[places[0]]
-				certain = certain and int(place.depth) <= HiveCaches.WISH_DEPTH and (heavy or not bool(place.sealed)) and with.size() >= without.size() and with.size() <= without.size() + 1
-				sealed_with += 1 if bool(place.sealed) else 0
-			for index: int in without:
-				if str(without[index]) == wish:
-					anywhere += 1
-					plain_early += 1 if int(sites[index].depth) <= HiveCaches.WISH_DEPTH else 0
-		# (Without the wish: not in every night, and that early in fewer than three of
-		# four - for a heavy one in none: the dice put those deep into the facility.)
-		certain = certain and anywhere < 200 and plain_early < 150
-		report.append("%s %d/%d" % [wish, anywhere, plain_early])
-	var plain_deal: Dictionary = HiveCaches.deal(7, sites)
-	var no_wish: bool = HiveCaches.deal(7, sites, "") == plain_deal and HiveCaches.deal(7, sites, "rifle") == plain_deal and HiveCaches.deal(7, sites, "nonsense") == plain_deal
-	# A night that begins: the wish of the tree in force is the night's own.
-	var ranks_then: Dictionary = skills.ranks.duplicate()
-	var tree_then: String = skills.chosen
-	var wishes_then: Dictionary = skills.wishes.duplicate()
-	skills.ranks = {"hunter_damage": 3, "hunter_wish": 1}
-	skills.chosen = "hunter"
-	skills.wishes = {"hunter": "m14"}
-	caches.begin("landing")
-	var lies := 0
-	for site: Dictionary in caches.sites:
-		lies += 1 if str(site.holds) == "m14" and str(site.state) == "shut" and int(site.depth) <= HiveCaches.WISH_DEPTH and not bool(site.sealed) else 0
-	var begun: bool = caches.wish == "m14" and lies == 1
-	skills.ranks = ranks_then
-	skills.chosen = tree_then
-	skills.wishes = wishes_then
-	caches.begin("landing")
-	expect(certain and no_wish and begun and caches.wish == "", "In 200 nights of the second mission the weapon wished for lies every time in exactly one cache of the villa or the station - a light one never behind a lock -, where the dice alone leave it out of some nights and put it that early in far fewer (of 200 nights without the wish, with it at all / that early: %s); no wish and a weapon that cannot be wished for deal the night as ever, and a night that begins takes the wish of the tree in force" % ", ".join(PackedStringArray(report)))
-
-## The breacher's tree: heavy gear, explosives and armour - his own blasts are a scratch to
-## him, and his are the only hits that go through the Crusher's shell.
-func _breacher(game: Node3D) -> void:
-	var player: Survivor = game.player
-	var skills: Skills = game.skills
-	game.profile.mode = "survival"
-	game.profile.modifiers = false
-	game.team_enabled = false
 	game.start_run()
 	game.mission.plain()
 	game.preparation_left = 9999.0
-	skills.reset()
-	skills.active = true
-	_wipe(game)
-	await frames(4)
+	skills.level = Skills.LEVELS
+	player.reset_survivor()
+	var fixed: bool = not game.choose_class("jaeger") and not game.choose_option("sturm", 0, 1) and skills.chosen == "sturm"
+	expect(chosen and page.size() == 8 and clicked and fixed, "The page of the classes shows the four and the two choices of each stage; a click puts a class in force or takes a choice, and in the middle of a mission nothing of it changes")
+	# --- the special weapon: there from the start, half loaded, on a key of its own
+	_wipe_all(game)
 	var stand := Vector3(0, 0.05, 22.0)
 	face(game, stand, PI)
-	await frames(2)
-	# --- the tree, and what a profile saved with the old one keeps of it
-	var entries: Array = Skills.TREES.breacher.skills
-	var full := {}
-	var all_ranks := 0
-	for entry: Dictionary in entries:
-		full[str(entry.id)] = int(entry.ranks)
-		all_ranks += int(entry.ranks)
-	var old := Skills.new()
-	old.adopt({"breacher_armour": 3, "breacher_plates": 2, "breacher_frag": 3, "breacher_shield": 1, "breacher_head": 3, "breacher_shield2": 1, "breacher_squad": 1}, "breacher")
-	var moved: bool = old.chosen == "breacher" and old.rank("breacher_armour") == 3 and old.rank("breacher_plates") == 2 and old.rank("breacher_frag") == 3 and old.rank("breacher_squad") == 1 and old.spent("breacher") == 9 and old.ranks.size() == 4
-	var texts: bool = Skills.note(Skills.find("breacher_frag"), 3) == "Eigene Explosionen schaden dir 90 % weniger, fremde 36 %" and Skills.note(Skills.find("breacher_frag"), 1) == "Eigene Explosionen schaden dir 30 % weniger, fremde 12 %" and Skills.note(Skills.find("breacher_plates"), 3) == "Westen fangen 60 % mehr ab, Kugeln schaden 24 % weniger" and Skills.note(Skills.find("breacher_charge"), 2) == "Deine Sprengsätze: +30 % Schaden, +20 % Radius" and Skills.note(Skills.find("breacher_shell"), 1) == "Crusher-Panzer: schweres Gerät, Sprengsätze 75 % durch" and Skills.note(Skills.find("sweeper_damage"), 3) == "+24 % Schaden gegen gewöhnliche Infizierte"
-	var gear: bool = Skills.heavy_gear("mg") and Skills.heavy_gear("mg2") and Skills.heavy_gear("minigun") and Skills.heavy_gear("launcher") and Skills.heavy_gear("shotgun") and Skills.heavy_gear("autoshotgun") and Skills.heavy_gear("sniper") and Skills.heavy_gear("fifty") and not Skills.heavy_gear("rifle") and not Skills.heavy_gear("ak") and not Skills.heavy_gear("revolver") and not Skills.heavy_gear("nonsense")
-	expect(entries.size() == 10 and all_ranks == 22 and str(Skills.TREES.breacher.focus) == "Schweres Gerät, Sprengstoff, Panzerung" and moved and texts and gear, "The breacher's tree is one of heavy gear, explosives and armour: nine abilities with more ranks than a player has points; a profile saved with the old tree keeps its points in the abilities that are still there and has the others free; heavy gear is the shotguns and whatever is carried as a heavy weapon")
-	# --- his own explosives are a scratch to him, and other blasts hurt him less
-	player.plate_level = 0
-	skills.chosen = "breacher"
-	var plain_harm: float = _blast_harm(game, "blast")
-	skills.ranks = {"breacher_frag": 1}
-	var first_harm: float = _blast_harm(game, "blast")
-	skills.ranks = {"breacher_frag": 3}
-	var own_harm: float = _blast_harm(game, "blast")
-	var charger_harm: float = _blast_harm(game, "charger")
-	var frag_harm: float = _blast_harm(game, "frag")
-	var shares: bool = is_equal_approx(skills.harm_factor("blast", ""), Skills.OWN_BLAST_LEFT) and is_equal_approx(skills.harm_factor("burst", ""), 0.64) and is_equal_approx(skills.harm_factor("frag", "cru"), 0.64) and is_equal_approx(skills.harm_factor("", "common"), 1.0)
-	skills.chosen = "sweeper"
-	var other_harm: float = _blast_harm(game, "blast")
-	skills.chosen = "breacher"
-	expect(plain_harm > 20.0 and is_equal_approx(first_harm, plain_harm * 0.7) and is_equal_approx(own_harm, plain_harm * 0.1) and own_harm < 5.0 and is_equal_approx(charger_harm, plain_harm * 0.64) and is_equal_approx(frag_harm, plain_harm * 0.64) and is_equal_approx(other_harm, plain_harm) and shares and is_equal_approx(Skills.OWN_BLAST_LEFT, 0.1), "A shell of his own two metres away takes %.1f off a breacher with every rank of the ability, a tenth of the %.1f it takes off anybody else (seven tenths with one rank); a Charger's blast and a grenade of the C.R.U. hurt him 36 %% less; with another tree in force none of it counts" % [own_harm, plain_harm])
-	# --- his explosives reach further and hit harder
-	var dummy: Infected = game.spawn_enemy("mauler")
-	var rim: Infected = game.spawn_enemy("mauler")
-	for foe: Infected in [dummy, rim]:
+	await frames(3)
+	var size: int = player.magazine_of("minigun")
+	var issued: bool = player.inventory.has("minigun") and int(player.inventory.minigun.ammo) == int(ceil(size * Survivor.SPECIAL_START)) and player.current_weapon == "rifle" and player.reserve_cap("minigun") == 0 and is_equal_approx(player.special_share(), 0.5) and player.inventory.size() == 3
+	player.position = beside(game, "shop", game.cabin.points.supply)
+	game.credits = 9000
+	game.cabin.set_shop_open(true, true)
+	game.open_shop()
+	var refused: bool = game.state == "shop" and not game.buy_weapon("minigun") and not game.buy_weapon("launcher") and not game.buy_weapon("g36") and not game.sell_weapon("minigun") and game.credits == 9000 and game.buy_weapon("ak")
+	game.resume_run()
+	face(game, stand, PI)
+	player._select_slot(int(Survivor.KINDS.special.key))
+	var drawn: bool = player.current_weapon == "minigun"
+	player._select_slot(int(Survivor.KINDS.special.key))
+	drawn = drawn and player.current_weapon == "ak"
+	expect(issued and refused and drawn, "The special weapon of the class is there from the start, half loaded and with no ammunition to buy; it is neither sold nor bought, as little as a weapon that has to be found, and its key takes it in hand and puts it away again")
+	# --- what loads it
+	player.inventory.minigun.ammo = 0
+	player.special_part = 0.0
+	player.scored("mauler", "common", false)
+	var by_one: float = player.special_share()
+	player.scored("charger", "special", false)
+	var by_two: float = player.special_share()
+	player.scored("crusher", "special", false)
+	var by_boss: float = player.special_share()
+	var loads: bool = is_equal_approx(by_one, 0.025) and is_equal_approx(by_two, 0.085) and is_equal_approx(by_boss, 0.285)
+	# (Its own kills do not: only the belt feed gives something back.)
+	skills.picks = {"sturm": [0, 0, 0, 1]}
+	player.special_echo = 1.0
+	player.equip_weapon("minigun", true)
+	var held: int = player.ammo
+	player.scored("mauler", "common", false)
+	var fed: int = player.ammo - held
+	skills.picks = {}
+	player.scored("mauler", "common", false)
+	var unfed: bool = player.ammo == held + fed
+	player.special_echo = 0.0
+	player.charge_special(5.0)
+	var full: bool = player.ammo == size and player.special_share() == 1.0
+	player.ammo = 0
+	player.shot_cooldown = 0.0
+	await frames(4)
+	var put_away: bool = player.current_weapon == "ak"
+	expect(loads and fed == 8 and unfed and full and put_away, "Kills load the special weapon - 2.5 %% for a common infected, 6 %% for a special one, 20 %% for a boss -, its own kills do not, the belt feed gives eight rounds back for each (%d), and empty it goes back on his shoulder" % fed)
+	# --- STURM
+	player.equip_weapon("rifle", true)
+	player.kill_left = 0.0
+	var slow: float = player.reload_of("rifle")
+	var walk := skills.value("kill_speed")
+	player.scored("mauler", "common", false)
+	var quick: float = player.reload_of("rifle")
+	skills.picks = {"sturm": [1, 1, 0, 0]}
+	var pouches: int = player.reserve_cap("rifle")
+	player.quick_kills = 0
+	player.quick_left = 0.0
+	player.ammo = 1
+	for i in range(4):
+		player.scored("mauler", "common", false)
+	var not_yet: bool = player.ammo == 1
+	player.scored("mauler", "common", false)
+	var refilled: bool = player.ammo == player.magazine_size()
+	skills.picks = {"sturm": [1, 1, 1, 0]}
+	player.health = 20.0
+	player.scored("mauler", "common", false)
+	var mended: float = player.health
+	player.health = 100.0
+	player.armor = 0.0
+	var alone: float = player._class_ward()
+	var ring: Array = []
+	for i in range(4):
+		var foe: Infected = game.spawn_enemy("mauler")
 		foe.set_physics_process(false)
-		foe.max_health = 5000.0
-		foe.health = 5000.0
-	dummy.position = Vector3(0, 0.05, 44.0)
+		foe.position = stand + Vector3(sin(i * 1.5) * 3.0, 0, cos(i * 1.5) * 3.0)
+		ring.append(foe)
+	await frames(3)
+	var crowded: float = player._class_ward()
+	_wipe_all(game)
+	await frames(3)
+	expect(is_equal_approx(quick, slow * 0.75) and walk == 0.2 and pouches == int(round(int(Survivor.WEAPONS.rifle.reserve_max) * 1.4)) and not_yet and refilled and is_equal_approx(mended, 26.0) and alone == 1.0 and is_equal_approx(crowded, 0.75), "STURM: after a kill he reloads a quarter faster, carries 40 %% more ammunition (%d), five quick kills fill the magazine, below thirty health a kill mends six, and four enemies around him hurt him a quarter less" % pouches)
+	# A bullet through the first body, only with that choice.
+	var holes: Array = []
+	for option in [1, 0]:
+		skills.picks = {"sturm": [option, 0, 0, 0]}
+		var row: Array = []
+		for i in range(2):
+			var body: Infected = game.spawn_enemy("mauler")
+			body.set_physics_process(false)
+			body.position = Vector3(0, 0.05, 27.0 + i * 1.4)
+			body.health = 1000.0
+			row.append(body)
+		face(game, stand, PI)
+		await frames(3)
+		player.equip_weapon("rifle", true)
+		player.climb = 0.0
+		player.ammo = 20
+		player.camera.look_at((row[0] as Infected).global_position + Vector3(0, 1.1, 0))
+		player.shot_cooldown = 0.0
+		player.reload_left = 0.0
+		player.trigger_held = false
+		player.shoot()
+		await frames(2)
+		holes.append([1000.0 - (row[0] as Infected).health, 1000.0 - (row[1] as Infected).health])
+		_wipe_all(game)
+		await frames(3)
+	expect(holes[0][0] > 0.0 and holes[0][1] == 0.0 and holes[1][0] > 0.0 and holes[1][1] > 0.0, "DURCHSCHLAG: a bullet of the carbine goes on through the first body (%s)" % str(holes))
+	# --- JÄGER
+	skills.choose("jaeger")
+	skills.picks = {}
+	player.issue_special()
+	var changed: bool = player.inventory.has("fifty") and not player.inventory.has("minigun")
+	var target: Infected = game.spawn_enemy("charger")
+	target.set_physics_process(false)
+	target.position = Vector3(0, 0.05, 44.0)
+	var plain: Infected = game.spawn_enemy("mauler")
+	plain.set_physics_process(false)
+	plain.position = Vector3(9, 0.05, 44.0)
+	await frames(2)
+	var factors: bool = is_equal_approx(skills.damage_factor(target), 1.2) and is_equal_approx(skills.damage_factor(plain), 1.0)
+	player.calm = false
+	var usual: float = player._bonus(Survivor.WEAPONS.rifle, plain, false)
+	player.calm = true
+	var calm: float = player._bonus(Survivor.WEAPONS.rifle, plain, false)
+	player.calm = false
+	player.health = 50.0
+	player.scored("charger", "special", false)
+	var trophy: float = player.health
+	player.health = 100.0
+	_wipe_all(game)
+	await frames(3)
+	var near: Infected = game.spawn_enemy("mauler")
+	near.set_physics_process(false)
+	near.position = stand + Vector3(0, 0, 1.4)
+	skills.picks = {"jaeger": [0, 0, 1, 0]}
+	await frames(2)
+	player._keep_off(near.global_position)
+	var thrown: bool = near.knock.length() > 0.5 and is_equal_approx(player.keep_off_wait, 20.0)
+	_wipe_all(game)
+	await frames(3)
+	expect(changed and factors and is_equal_approx(calm, usual * 1.4) and is_equal_approx(trophy, 62.0) and thrown, "JÄGER: 20 % more damage to special infected, 40 % more from a calm shot, twelve health for a special kill, and now and then whoever strikes him is thrown back")
+	# --- GRENADIER
+	skills.active = false
+	var foreign_harm: float = _blast_harm(game, "blast")
+	skills.active = true
+	skills.choose("grenadier")
+	# (With the shaped charge: the big one reaches further, for himself as well.)
+	skills.picks = {"grenadier": [1, 0, 0, 0]}
+	var own_harm: float = _blast_harm(game, "blast")
+	skills.picks = {}
+	var other_harm: float = _blast_harm(game, "charger")
+	var rim: Infected = game.spawn_enemy("mauler")
+	var big: Infected = game.spawn_enemy("crusher")
+	for foe: Infected in [rim, big]:
+		foe.set_physics_process(false)
+		foe.max_health = 50000.0
+		foe.health = 50000.0
 	rim.position = Vector3(7.0, 0.05, 44.0)
+	big.position = Vector3(0, 0.05, 44.0)
 	await frames(2)
 	var at := Vector3(0, 0.95, 44.0)
-	skills.ranks = {}
 	game.blast(at, 6.5, 0.0, 280.0)
-	var small_hit: float = 5000.0 - dummy.health
-	var small_rim: float = 5000.0 - rim.health
-	dummy.health = 5000.0
-	skills.ranks = {"breacher_charge": 2}
+	var far_hit: float = 50000.0 - rim.health
+	var usual_hit: float = 50000.0 - big.health
+	rim.health = 50000.0
+	big.health = 50000.0
+	big.bulk = 0.0
+	skills.picks = {"grenadier": [1, 0, 0, 0]}
 	game.blast(at, 6.5, 0.0, 280.0)
-	var big_hit: float = 5000.0 - dummy.health
-	var big_rim: float = 5000.0 - rim.health
-	# (A grenade thrown at the survivors is nobody's own: it stays as it is.)
-	dummy.health = 5000.0
-	rim.health = 5000.0
-	game.blast(at, 6.5, 0.0, 280.0, "frag")
-	var foreign: bool = is_equal_approx(5000.0 - dummy.health, 280.0) and rim.health == 5000.0
-	dummy.health = 5000.0
-	expect(is_equal_approx(small_hit, 280.0) and small_rim == 0.0 and is_equal_approx(big_hit, 364.0) and is_equal_approx(big_rim, 364.0 * (1.0 - 0.6 * 7.0 / 7.8)) and foreign and game.shell_gain == 1.0, "With the bigger charge a breacher's blast hits 30 %% harder (%.0f against %.0f) and reaches a fifth further: an infected seven metres away, out of reach before, takes %.0f" % [big_hit, small_hit, big_rim])
-	# --- heavy gear in his hands
-	skills.ranks = full
-	var harder: bool = is_equal_approx(skills.damage_factor(dummy, false, "mg"), 1.24) and is_equal_approx(skills.damage_factor(dummy, true, "shotgun"), 1.24) and is_equal_approx(skills.damage_factor(dummy, false, "rifle"), 1.0) and is_equal_approx(skills.damage_factor(dummy, false), 1.0)
-	var loaded: bool = player.reserve_cap("launcher") == 25 and player.reserve_cap("mg") == 560 and player.reserve_cap("rifle") == 180 and is_equal_approx(player.reload_of("mg"), float(Survivor.WEAPONS.mg.reload_time) * 0.7) and is_equal_approx(player.reload_of("rifle"), float(Survivor.WEAPONS.rifle.reload_time))
-	var steady: bool = is_equal_approx(skills.steadier("minigun"), 0.5) and is_equal_approx(skills.steadier("shotgun"), 0.5) and skills.steadier("rifle") == 0.0 and is_equal_approx(skills.value("carry"), 0.5)
-	player.unlock("launcher")
-	await frames(2)
-	var drum: bool = player.current_weapon == "launcher" and player.max_reserve() == 25 and is_equal_approx(player.drum_time("load"), float(Survivor.DRUM.load[0]) * 0.7)
-	face(game, stand, PI)
-	player.climb = 0.0
-	player.shot_cooldown = 0.0
-	player.shoot()
-	var kicked: float = player.camera.rotation.x
-	var shell_boost := 0.0
-	for node in game.ordnance.get_children():
-		if node is Throwable and (node as Throwable).impact:
-			shell_boost = (node as Throwable).boost
-			node.queue_free()
-	skills.chosen = "sweeper"
-	var resting: bool = player.reserve_cap("launcher") == 18 and is_equal_approx(player.reload_of("mg"), float(Survivor.WEAPONS.mg.reload_time)) and is_equal_approx(skills.damage_factor(dummy, false, "mg"), 1.0) and skills.steadier("minigun") == 0.0
-	skills.chosen = "breacher"
-	expect(harder and loaded and steady and drum and absf(kicked - float(Survivor.WEAPONS.launcher.kick) * 0.5) < 0.002 and is_equal_approx(shell_boost, 1.24) and resting, "Heavy gear in a breacher's hands: a quarter more damage (the launcher's shell too), loaded 30 %% faster - its drum as well -, 40 %% more in reserve (25 shells for 18), half the kick (%.3f); the carbine stays as it is, and so does all of it with another tree in force" % kicked)
-	# --- his vest takes the same share of a hit and lasts longer
-	skills.chosen = "sweeper"
+	var near_hit: float = 50000.0 - rim.health
+	var armour_hit: float = 50000.0 - big.health
+	_wipe_all(game)
+	game.boss = null
+	await frames(3)
+	var room: bool = player.pocket("grenade") == int(Survivor.GOODS.grenade.max) + 2 and player.pocket("molotov") == int(Survivor.GOODS.molotov.max)
+	player.items.grenade = 0
+	player.grenade_kills = 0
+	for i in range(15):
+		player.scored("mauler", "common", false)
+	var supplied: bool = int(player.items.grenade) == 1
+	player.items.grenade = 0
+	skills.picks = {"grenadier": [0, 0, 1, 0]}
+	player.plate_level = 0
 	player.health = 100.0
 	player.armor = 100.0
 	player.receive_damage(50.0, Vector3.INF, "")
 	var worn: float = 100.0 - player.armor
-	var through: float = 100.0 - player.health
-	skills.chosen = "breacher"
-	player.health = 100.0
-	player.armor = 100.0
-	player.receive_damage(50.0, Vector3.INF, "")
-	expect(is_equal_approx(worn, 30.0) and is_equal_approx(through, 20.0) and is_equal_approx(100.0 - player.armor, 30.0 / 1.6) and is_equal_approx(100.0 - player.health, 20.0), "A breacher's vest takes the same share of a hit and gives 60 %% more before it is used up (%.2f armour for a hit that costs anybody else %.0f)" % [100.0 - player.armor, worn])
 	player.armor = 0.0
 	player.health = 100.0
-	# --- the Crusher's shell: only his heavy gear and his explosives go through it
-	# (A grown one: of a young one no single blast takes more than BULK_HIT.)
-	var round_was: int = game.wave
-	game.wave = game.ROUNDS.size()
-	var giant: Infected = game.spawn_enemy("crusher")
-	game.wave = round_was
-	giant.set_physics_process(false)
-	giant.position = Vector3(-14.0, 0.05, 44.0)
+	var drum: int = player.magazine_of("launcher")
+	expect(foreign_harm > 20.0 and is_equal_approx(own_harm, foreign_harm * 0.3) and is_equal_approx(other_harm, foreign_harm) and far_hit > 0.0 and near_hit == 0.0 and armour_hit > usual_hit * 1.2 and room and supplied and is_equal_approx(worn, 30.0 / 1.4) and drum == 9, "GRENADIER: his own blast takes %.1f off him where others lose %.1f, it reaches a quarter further or hits the big ones harder (%.0f against %.0f), fifteen kills bring a grenade, his vest lasts longer, and the M32 holds nine" % [own_harm, foreign_harm, armour_hit, usual_hit])
+	# --- SANITÄTER
+	skills.choose("sanitaeter")
+	skills.picks = {"sanitaeter": [1, 0, 1, 0]}
+	game.start_run()
+	game.mission.plain()
+	game.preparation_left = 9999.0
+	skills.level = Skills.LEVELS
+	var tank: int = player.magazine_of("flamer")
+	player.health = 10.0
+	player.receive_damage(50.0, Vector3.INF, "")
+	var stood: bool = player.health == 50.0 and not player.down and game.state == "playing"
+	player.ward_left = 0.0
+	player.health = 80.0
+	var top: float = skills.value("regen_cap")
+	player.health = 10.0
+	player.receive_damage(50.0, Vector3.INF, "")
+	var once: bool = game.state == "lose"
+	expect(tank == int(round(int(Survivor.WEAPONS.flamer.magazine) * 1.5)) and top == 85.0 and skills.value("lift") == 1.0 and stood and once, "SANITÄTER: a bigger tank (%d), health that comes back up to 85, and once in a mission he gets up by himself - the second time the night is over" % tank)
+	# --- and it leaves no trace
+	skills.active = false
+	skills.picks = {}
+	skills.choose(Skills.DEFAULT)
+	game.profile.totals = kept_totals
+	game.profile.skill_tree = kept_class
+	game.profile.skills = kept_picks
+	game.start_run()
+	expect(player.inventory.size() == 2 and player.special_weapon() == "" and skills.value("kill_reload") == 0.0, "Switched off, the classes have no effect at all")
+
+## The weapons that are found: which are sold and which lie in a crate, the three to choose
+## from, and the crate beside the shop after every second round.
+func _crates(game: Node3D) -> void:
+	var player: Survivor = game.player
+	var finds: WeaponFinds = game.weapon_finds
+	# --- every weapon is sold, found or special, and the three offered are three
+	var sorted := true
+	for id: String in Survivor.ORDER:
+		var ways := int(WeaponFinds.sells(id)) + int(WeaponFinds.found_only().has(id)) + int(Survivor.kind_of(id) == "special")
+		sorted = sorted and ways == 1
+	for id: String in WeaponFinds.FITS:
+		for weapon: String in WeaponFinds.FITS[id]:
+			sorted = sorted and WeaponFinds.found_only().has(weapon)
+	var fair := true
+	var cheap := 0.0
+	var dear := 0.0
+	var offered := {}
+	var dice := RandomNumberGenerator.new()
+	for id: String in Skills.CLASSES:
+		for step in range(200):
+			dice.seed = step
+			var owned := ["rifle", "pistol", "g36", "m14"]
+			var three: Array = WeaponFinds.deal_three(dice, id, owned, WeaponFinds.WORTH[step % 4])
+			var suited := false
+			var unlike := {}
+			for weapon: String in three:
+				unlike[weapon] = true
+				offered[weapon] = true
+				suited = suited or (WeaponFinds.FITS[id] as Array).has(weapon)
+				fair = fair and WeaponFinds.found_only().has(weapon) and not owned.has(weapon)
+				if step % 4 == 0:
+					cheap += float(Survivor.WEAPONS[weapon].price) / 600.0
+				elif step % 4 == 3:
+					dear += float(Survivor.WEAPONS[weapon].price) / 600.0
+			fair = fair and unlike.size() == 3 and suited
+	dice.seed = 5
+	fair = fair and WeaponFinds.deal_three(dice, "sturm", [], 400, "svd").has("svd")
+	expect(sorted and fair and dear > cheap * 1.4 and offered.size() >= WeaponFinds.found_only().size() - 2, "Every weapon is either sold, found or a special one; a find offers three different weapons he has not got, one of them suits his class in any case, and later ones are dearer (%d on average, then %d)" % [int(cheap), int(dear)])
+	# --- the crate by the shop
+	game.profile.mode = "survival"
+	game.profile.modifiers = false
+	game.team_enabled = false
+	game.start_run()
+	game.mission.plain()
+	game.preparation_left = 9999.0
+	_wipe_all(game)
+	finds.round_over(1)
+	var none: bool = finds.pending.is_empty() and finds.crate == null
+	finds.round_over(2)
 	await frames(3)
-	giant.set_shell("on")
-	var whole: float = giant.health
-	var chest: Vector3 = giant.global_position + Vector3(0, 0.9, 0)
-	skills.ranks = {"breacher_heavy": 3}
-	var held: bool = giant.hardened() and is_equal_approx(skills.damage_factor(giant, false, "mg"), 1.24) and is_equal_approx(skills.shell_gain(), 1.0)
-	game.blast(chest, 6.5, 0.0, 280.0)
-	var dulled: float = whole - giant.health
-	giant.health = whole
-	skills.ranks = {"breacher_heavy": 3, "breacher_shell": 1}
-	var breaks: bool = is_equal_approx(skills.shell_gain(), 3.0) and is_equal_approx(skills.damage_factor(giant, false, "mg"), 1.24 * 3.0) and is_equal_approx(skills.damage_factor(giant, true, "launcher"), 1.24 * 3.0) and is_equal_approx(skills.damage_factor(giant, false, "rifle"), 1.0) and is_equal_approx(skills.damage_factor(giant, false), 1.0)
-	game.blast(chest, 6.5, 0.0, 280.0)
-	var cracked: float = whole - giant.health
-	giant.health = whole
-	# Open, it takes what it always took.
-	giant.set_shell("")
-	var open: bool = not giant.hardened() and is_equal_approx(skills.damage_factor(giant, false, "mg"), 1.24)
-	game.blast(chest, 6.5, 0.0, 280.0)
-	var bare: float = whole - giant.health
-	expect(held and breaks and open and is_equal_approx(dulled, 280.0 * Infected.SHELL_SHARE) and is_equal_approx(cracked, 280.0 * 0.75) and is_equal_approx(bare, 280.0) and game.shell_gain == 1.0, "Behind its shell the Crusher takes a quarter of a blast (%.0f) - of a breacher's with the last ability three quarters (%.0f), and of his heavy gear as well; the carbine rings off as ever, and an open Crusher takes what it always took (%.0f)" % [dulled, cracked, bare])
-	# --- the Prowler: what staggers it and what shoots it off somebody is a matter of weight
-	# (Prowler.HEAVY_SHOCK, PIN_BREAK); a breacher's shell has that weight as far as its
-	# blast reaches, where anybody else's has it only near the middle.
-	skills.ranks = full
-	var shell_hit: float = float(Throwable.BLAST[2]) * (1.0 + skills.value("damage_heavy")) * (1.0 + skills.value("blast_power"))
-	var edge := 1.0 - 0.6
-	expect(is_equal_approx(shell_hit, 280.0 * 1.24 * 1.3) and float(Throwable.BLAST[2]) * edge < Prowler.HEAVY_SHOCK and shell_hit * edge >= Prowler.HEAVY_SHOCK and float(Throwable.BLAST[2]) < Prowler.PIN_BREAK and shell_hit >= Prowler.PIN_BREAK, "A breacher's shell from the launcher (%.0f at its middle, %.0f at its rim) still staggers the Prowler at the rim of its blast and shoots it off whoever it has pinned with one hit; anybody else's (%.0f, %.0f) does neither there" % [shell_hit, shell_hit * edge, float(Throwable.BLAST[2]), float(Throwable.BLAST[2]) * edge])
-	_wipe(game)
-	skills.reset()
-	player.inventory.erase("launcher")
-	player.equip_weapon("rifle", true)
+	var stands: bool = finds.pending.size() == 1 and is_instance_valid(finds.crate)
+	var off: float = finds.crate.global_position.distance_to(game.shop_position()) if stands else INF
+	var offers: Array = finds.pending[0] if stands else []
+	# (The mark is for whoever is not beside it.)
+	face(game, Vector3(0, 0.05, 22.0), PI)
+	var marked: bool = " ".join(PackedStringArray(game.markers().map(func(mark: Dictionary) -> String: return str(mark.get("text", ""))))).contains("WAFFENKISTE")
+	var at: Vector3 = finds.crate.global_position if stands else Vector3.ZERO
+	face(game, at + at.direction_to(Vector3(game.shop_position().x, at.y, game.shop_position().z)) * 0.9 + Vector3(0, 0.05, 0), 0.0)
+	# (The counter is within reach as well: he looks at the crate.)
+	player.camera.look_at(at + Vector3(0, 0.3, 0))
 	await frames(3)
+	var asked: bool = finds.prompt().contains("eine von drei")
+	finds.use()
+	var opened: bool = game.state == "pick" and game.hud.current_menu == "pick" and get_tree().paused
+	var buttons := 0
+	for id: String in offers:
+		buttons += 1 if game.hud.modal.find_child("Take_" + id, true, false) != null else 0
+	# Closed without a choice it waits.
+	game.resume_run()
+	var waits: bool = finds.pending.size() == 1 and is_instance_valid(finds.crate) and player.inventory.size() == 2
+	finds.round_over(4)
+	var both: bool = finds.pending.size() == 2 and not (finds.pending[1] as Array).any(func(id: String) -> bool: return offers.has(id))
+	finds.use()
+	var taken_one := str(offers[1]) if offers.size() == 3 else ""
+	game.take_pick(taken_one)
+	await frames(3)
+	var got: bool = player.inventory.has(taken_one) and player.current_weapon == taken_one and game.state == "playing" and finds.pending.size() == 1 and is_instance_valid(finds.crate)
+	finds.use()
+	game.take_pick(str((finds.pending[0] as Array)[0]))
+	await frames(3)
+	var gone: bool = finds.pending.is_empty() and finds.prompt() == "" and not is_instance_valid(finds.crate)
+	expect(none and stands and off < 5.5 and offers.size() == 3 and marked and asked and opened and buttons == 3 and waits and both and got and gone, "After every second round a crate stands %.1f m from the shop with three weapons to choose from; closed without a choice it waits, a second one waits behind the first, and the one that is chosen goes along (%s)" % [off, taken_one])
+	finds.round_over(6)
+	game.start_run()
+	expect(finds.pending.is_empty() and not is_instance_valid(finds.crate), "A new night begins without a crate")
+
 
 ## What came with v0.19: the operators Phantom, Havoc and Ghost - tough, never killed, gone
 ## behind a flashbang and back from somewhere else, loud on the Fireteam's radio -, their
@@ -8220,7 +7917,7 @@ func _operators(game: Node3D) -> void:
 	game.start_run()
 	game.mission.plain()
 	game.preparation_left = 9999.0
-	game.skills.reset()
+	game.skills.active = false
 	_wipe(game)
 	await frames(4)
 	# --- three of a kind
@@ -8578,8 +8275,8 @@ func _sandbox(game: Node3D) -> void:
 	game.open_shop()
 	var counter: bool = game.state == "shop" and game.closest_station().is_empty()
 	# One that only comes late in a night, and one of a tree of abilities he may not have.
-	var late: bool = game.buy_weapon("minigun")
-	var classy: bool = game.buy_weapon("nitro") and player.inventory.has("nitro")
+	var late: bool = issue(game, "minigun")
+	var classy: bool = issue(game, "nitro") and player.inventory.has("nitro")
 	player.items.grenade = 0
 	var sold: bool = game.buy_item("grenade") and int(player.items.grenade) == 1
 	game.resume_run()
@@ -8657,10 +8354,10 @@ func _sandbox(game: Node3D) -> void:
 	await frames(3)
 	var over: bool = game.phase == "preparing" and game.alive_count == 0 and game.state == "playing"
 	game.finish(false)
-	expect(began and over and game.state == "menu" and not room.on and not cabin.daylight and cabin.environment.fog_enabled and not game.sounds.dry and not game.skills.open_all and is_equal_approx(Engine.time_scale, 1.0) and game.profile.best(Profile.board(game.profile.difficulty, "endless")).size() == runs_before, "A real round can be started and ended from the test room, and leaving it brings the night back as it was - with nothing on the leaderboard")
+	expect(began and over and game.state == "menu" and not room.on and not cabin.daylight and cabin.environment.fog_enabled and not game.sounds.dry and game.skills.level == Skills.level_of(Skills.experience(game.profile.totals)) and is_equal_approx(Engine.time_scale, 1.0) and game.profile.best(Profile.board(game.profile.difficulty, "endless")).size() == runs_before, "A real round can be started and ended from the test room, and leaving it brings the night back as it was - with nothing on the leaderboard")
 	game.team_enabled = false
 	game.start_run()
-	expect(not room.on and game.mode == kept_mode and game.credits == 120 and cabin.environment.fog_enabled and not game.skills.open_all and game.team.is_empty(), "The next night is an ordinary one again")
+	expect(not room.on and game.mode == kept_mode and game.credits == 120 and cabin.environment.fog_enabled and game.skills.level == Skills.level_of(Skills.experience(game.profile.totals)) and game.team.is_empty(), "The next night is an ordinary one again")
 
 ## Takes every enemy off the field, also those a shot from the front would not (a shield).
 ## What the voice that was started last is playing (see FieldAudio._start).
@@ -9440,24 +9137,24 @@ func _hive(game: Node3D) -> void:
 	game.start_run()
 	await frames(3)
 	expect(home and game.cabin == farm and game.mode == "story" and not hive.on and game.phase == "preparing" and game.credits == 120 and player.global_position.y > -1.0 and not farm.path_between(farm.points.yard_south, farm.points.hall).is_empty(), "Back in the menu the farm is in the world again, and the next night there is an ordinary one")
-	# --- the farm is untouched by the caches: its shop sells every weapon, as it always did
+	# --- the farm has no caches; its shop sells the same standard weapons
 	game.credits = 5000
 	game.wave = 9
 	player.position = (farm.points.shop as Vector3) + Vector3(0, 0.05, 0)
 	game.open_shop()
 	var on_sale := 0
 	var farm_note := false
-	for tab: String in ["weapons", "sidearms", "heavy", "class"]:
+	for tab: String in ["weapons", "sidearms", "heavy"]:
 		hud._open_tab(tab)
 		for entry: Dictionary in hud.counter.entries:
 			on_sale += 1 if str(entry.get("kind", "")) == "weapon" else 0
 			farm_note = farm_note or str(entry.get("head", "")).contains("Waffenlagern")
-	var farm_sells: bool = game.buy_weapon("g36") and player.inventory.has("g36")
+	var farm_sells: bool = not game.buy_weapon("g36") and game.buy_weapon("ump") and player.inventory.has("ump")
 	game.resume_run()
 	var no_side := true
 	for marker in game.markers():
 		no_side = no_side and not marker.has("side")
-	expect(on_sale == Survivor.ORDER.size() and not farm_note and farm_sells and no_side and not hive.caches.on and hive.caches.prompt() == "", "On the farm nothing has changed: its shop lists and sells every weapon (%d), and no cache is a side goal there" % on_sale)
+	expect(on_sale == WeaponFinds.STANDARD.size() and not farm_note and farm_sells and no_side and not hive.caches.on and hive.caches.prompt() == "", "On the farm the shop sells the same standard weapons (%d), and no cache is a side goal there" % on_sale)
 	profile.mode = kept_mode
 	profile.mission = kept_mission
 	# --- nothing stands in a doorway of the map: no wall, no plinth or wainscot that runs
@@ -9506,7 +9203,7 @@ func _hive_caches(game: Node3D) -> void:
 	game.open_shop()
 	var listed: Array[String] = []
 	var note := false
-	for tab: String in ["weapons", "sidearms", "heavy", "class"]:
+	for tab: String in ["weapons", "sidearms", "heavy"]:
 		hud._open_tab(tab)
 		for entry: Dictionary in hud.counter.entries:
 			if str(entry.get("kind", "")) == "weapon":
@@ -9514,26 +9211,12 @@ func _hive_caches(game: Node3D) -> void:
 			note = note or str(entry.get("head", "")).contains("Waffenlagern")
 	var refused: bool = not game.buy_weapon("g36") and not game.buy_weapon("minigun") and not player.inventory.has("g36")
 	var plain: bool = game.buy_weapon("ak") and player.inventory.has("ak") and player.inventory.has("pistol")
-	# (The trees of abilities at a locker: the weapon of a tree under the rule it always had -
-	# three points, the tree in force -, the tree in force changed on the spot, and what he
-	# carries of the other tree stays his until he trades it in.)
-	var ranks_then: Dictionary = game.skills.ranks.duplicate()
-	var tree_then: String = game.skills.chosen
-	game.skills.ranks = {"sweeper_damage": 3, "breacher_heavy": 3, "hunter_damage": 2}
-	game.skills.chosen = "sweeper"
-	var own_tree: bool = game.may_switch_tree() and not game.buy_weapon("fifty") and not game.buy_weapon("nitro") and game.buy_weapon("flamer") and player.inventory.has("flamer")
-	var changed: bool = game.choose_tree("breacher") and player.inventory.has("flamer") and player.current_weapon == "flamer" and game.skills.weapon_barred("flamer") == "SÄUBERER nicht aktiv" and not game.buy_weapon("nitro")
-	var other_tree: bool = game.buy_weapon("fifty") and player.inventory.has("fifty") and game.choose_tree("hunter") and game.skills.weapon_barred("nitro") == "3 Punkte in JÄGER" and not game.buy_weapon("nitro")
-	game.skills.ranks = ranks_then
-	game.skills.chosen = tree_then
-	game.profile.skill_tree = tree_then
-	expect(own_tree and changed and other_tree, "At a locker of the second mission the weapon of a tree is sold under the rule it always had; the tree in force is changed there on the spot, the weapon of the tree left behind stays in his hands, and the locker sells that of the new one")
 	game.resume_run()
-	var short := listed.size() == HiveCaches.STANDARD.size()
+	var short := listed.size() == WeaponFinds.STANDARD.size()
 	for id in listed:
-		short = short and HiveCaches.sells(id)
-	var only_found := HiveCaches.found_only()
-	expect(short and note and refused and plain and listed.has("rifle") and listed.has("pistol") and listed.has("flamer") and listed.has("nitro") and listed.has("fifty") and only_found.size() >= 12 and only_found.has("minigun") and not only_found.has("rifle"), "The weapon lockers of the second mission sell the standard weapons only - the carbine, one rifle, one submachine gun, the sidearm and the weapons of the trees (%s) -, say where the others are, and refuse the rest" % ", ".join(PackedStringArray(listed)))
+		short = short and WeaponFinds.sells(id)
+	var only_found := WeaponFinds.found_only()
+	expect(short and note and refused and plain and listed.has("rifle") and listed.has("pistol") and only_found.size() >= 12 and only_found.has("nitro") and not only_found.has("minigun") and not only_found.has("rifle"), "The weapon lockers of the second mission sell the standard weapons only - the same as the shop of the farm (%s) -, say where the others are, and refuse the rest" % ", ".join(PackedStringArray(listed)))
 	player.inventory = {"rifle": {"ammo": 30, "reserve": 180, "level": 0}}
 	player.equip_weapon("rifle", true)
 	# --- every night a share of the places holds a cache, other ones from night to night,
@@ -9564,7 +9247,7 @@ func _hive_caches(game: Node3D) -> void:
 		for index: int in dealt:
 			seen[index] = true
 			var weapon := str(dealt[index])
-			standard_found += 1 if HiveCaches.sells(weapon) or not Survivor.WEAPONS.has(weapon) or twice.has(weapon) else 0
+			standard_found += 1 if WeaponFinds.sells(weapon) or not Survivor.WEAPONS.has(weapon) or twice.has(weapon) else 0
 			twice[weapon] = true
 			var price := float(Survivor.WEAPONS[weapon].price)
 			var lock := "sealed" if bool(sites[index].sealed) else "plain"
@@ -9615,8 +9298,10 @@ func _hive_caches(game: Node3D) -> void:
 	var not_yet: bool = str(shed.state) == "opening"
 	for k in range(4):
 		caches._process(0.5)
-	var lies_ready: bool = str(shed.state) == "open" and hive.prompt().contains(str(Survivor.WEAPONS.revolver.label)) and not player.inventory.has("revolver")
+	var lies_ready: bool = str(shed.state) == "open" and hive.prompt().contains("eine von drei") and (shed.offers as Array).size() == 3 and (shed.offers as Array).has("revolver") and not player.inventory.has("revolver")
 	game.interact()
+	lies_ready = lies_ready and game.state == "pick" and game.hud.current_menu == "pick"
+	game.take_pick("revolver")
 	var got: bool = player.inventory.has("revolver") and player.current_weapon == "revolver" and player.inventory.has("rifle") and str(shed.state) == "empty" and player.ammo == int(Survivor.WEAPONS.revolver.magazine) and player.reserve == player.reserve_cap("revolver")
 	player.shot_cooldown = 0.0
 	player.shoot()
@@ -9637,8 +9322,13 @@ func _hive_caches(game: Node3D) -> void:
 	game.interact()
 	for k in range(8):
 		caches._process(0.5)
-	var swap_note: bool = hive.prompt().contains("bleibt hier")
+	var two_more: Array = (crate.offers as Array).duplicate()
 	game.interact()
+	game.take_pick("nonsense")
+	game.interact()
+	game.take_pick("shotgun")
+	var swap_note: bool = two_more.size() == 3 and (crate.offers as Array).is_empty() and hive.prompt().contains("bleibt hier")
+
 	var swapped: bool = player.inventory.has("shotgun") and not player.inventory.has("rifle") and str(crate.holds) == "rifle" and str(crate.state) == "open"
 	game.interact()
 	var back: bool = player.inventory.has("rifle") and not player.inventory.has("shotgun") and str(crate.holds) == "shotgun"
@@ -9689,8 +9379,9 @@ func _hive_caches(game: Node3D) -> void:
 	cage.answer = 999.0
 	for k in range(41):
 		caches._process(0.5)
-	var open: bool = str(cage.state) == "open" and game.stats.objectives == tasks_before + 1 and hive.prompt().contains("nehmen")
+	var open: bool = str(cage.state) == "open" and game.stats.objectives == tasks_before + 1 and hive.prompt().contains("eine von drei")
 	game.interact()
+	game.take_pick("mg")
 	var heavy: bool = player.inventory.has("mg") and player.current_weapon == "mg" and str(cage.state) == "empty"
 	expect(warns.contains(str(int(HiveCaches.SEALED_SECONDS))) and held and came >= 2 and bodies >= 2 and stopped and open and heavy, "A sealed cache takes %d seconds beside it: it goes on only while the survivor stays near (held down or on the ground as well), stands still when he walks off and goes on when he is back - and for as long as it lasts packs come for it, in a stage in which nobody comes by himself as well (%d in five seconds, %d through the ways in, %d of them standing)" % [int(HiveCaches.SEALED_SECONDS), came, bodies, standing])
 	# Strikers and Chargers are thinned wherever this mission dices a kind, and in the farm's rounds.
@@ -9714,6 +9405,7 @@ func _hive_caches(game: Node3D) -> void:
 	for k in range(8):
 		caches._process(0.5)
 	game.interact()
+	game.take_pick("mp7")
 	var found_after: bool = player.inventory.has("mp7") and str(later.state) == "open"
 	game.retry_checkpoint()
 	await frames(3)
@@ -9769,7 +9461,7 @@ func _hive_caches(game: Node3D) -> void:
 	expect(way.size() > 400 and nearest >= 5.0 and in_way_rooms <= 1 and cut_off == "", "No cache stands on the main way - the nearest (%s) is %.1f m beside it, at the dead end of a gallery; no other is in a room the way leads through - and every one can be walked to%s" % [nearest_id, nearest, "" if cut_off == "" else " (not: %s)" % cut_off])
 	# --- the workbenches and equipment stations between the supply points
 	await _hive_stations(game, way)
-	_hive_wish(game, map.caches)
+
 	hive.prowl.set_process(true)
 	hive.set_process(true)
 
@@ -9973,11 +9665,11 @@ func _hive_stations(game: Node3D, way: Array[Vector3]) -> void:
 			hud._open_tab(str(tab[0]))
 			strays += 0 if hud.shop_tab in HiveStations.TABS and (hud.shop_tab == str(tab[0])) == (str(tab[0]) in HiveStations.TABS) else 1
 			for entry: Dictionary in hud.counter.entries:
-				strays += 1 if (str(entry.get("kind", "")) == "weapon" and not player.inventory.has(str(entry.id))) or str(entry.get("kind", "")) == "bench" or entry.has("trees") else 0
+				strays += 1 if (str(entry.get("kind", "")) == "weapon" and not player.inventory.has(str(entry.id))) or str(entry.get("kind", "")) == "bench" else 0
 		hud.counter._show_carried("g36")
 		strays += 0 if hud.shop_tab == "weapons" and str(hud.counter.picked.get("kind", "")) == "weapon" else 1
-		var tree_then: String = game.skills.chosen
-		var refused: bool = not game.buy_weapon("ak") and not player.inventory.has("ak") and player.inventory.size() >= 2 and not game.sell_weapon("g36") and player.inventory.has("g36") and not game.may_switch_tree() and not game.choose_tree("breacher" if tree_then != "breacher" else "hunter") and game.skills.chosen == tree_then and not game.buy_upgrade("mags", "g36")
+		var class_then: String = game.skills.chosen
+		var refused: bool = not game.buy_weapon("ak") and not player.inventory.has("ak") and player.inventory.size() >= 2 and not game.sell_weapon("g36") and player.inventory.has("g36") and not game.may_switch_class() and not game.choose_class("jaeger" if class_then != "jaeger" else "sturm") and game.skills.chosen == class_then and not game.buy_upgrade("mags", "g36")
 		var before: int = game.credits
 		var part: String = "silencer" if station == rack else "scope"
 		# (Squad supplies only sell with a squad: without one, KEIN TEAM, see ShopScreen.)
@@ -9988,7 +9680,7 @@ func _hive_stations(game: Node3D, way: Array[Vector3]) -> void:
 	# (And a weapon locker is what it was.)
 	face(game, beside(game, "shop", map.points.supply_station, 1), 0.0)
 	game.open_shop()
-	var locker: bool = not game.gear_only() and game.may_switch_tree() and hud.shop_tab == "weapons" and hud.counter.tabs.get_child_count() == SurvivalHUD.SHOP_TABS.size()
+	var locker: bool = not game.gear_only() and not game.may_switch_class() and hud.shop_tab == "weapons" and hud.counter.tabs.get_child_count() == SurvivalHUD.SHOP_TABS.size()
 	game.resume_run()
 	expect(gear_ok and " ".join(PackedStringArray(opened)) == "weapons gear" and locker, "Equipment stations expose attachment editors for carried weapons alongside gear, consumables and squad supplies at normal prices; they never buy or sell weapons, upgrade statistics or change classes, while weapon lockers retain the full shop")
 	# --- on the map in the corner, and after a defeat taken up again
@@ -10059,7 +9751,7 @@ func _hive_rare(game: Node3D) -> void:
 					faults += 1
 				else:
 					slots[str(Survivor.ATTACHMENTS[weapon][part].slot)] = true
-			faults += 0 if own <= 1 and (own == 1 or not parts.is_empty()) and not HiveCaches.sells(weapon) else 1
+			faults += 0 if own <= 1 and (own == 1 or not parts.is_empty()) and not WeaponFinds.sells(weapon) else 1
 			with_parts += 1 if not parts.is_empty() else 0
 			with_both += 1 if not parts.is_empty() and own == 1 else 0
 			bare += 1 if not parts.is_empty() and own == 0 else 0
@@ -10094,6 +9786,7 @@ func _hive_rare(game: Node3D) -> void:
 	var offer := hive.prompt()
 	var glints: bool = (locker.tag as Label3D).text.contains("SELTEN") and (locker.shine as OmniLight3D).light_color.is_equal_approx(HiveCaches.GOLD) and is_instance_valid(locker.get("glint")) and (locker.glint as CPUParticles3D).emitting
 	game.interact()
+	game.take_pick("g36")
 	var record: Dictionary = player.inventory.get("g36", {})
 	var better: bool = record.has("rare") and is_equal_approx(player.damage_of("g36"), plain_harm * 1.12) and is_equal_approx(float(player.gun().damage), plain_shot * 1.12) and is_equal_approx(float(player.gun().kick), plain_kick) and player.fitted("sight") == "reddot" and player.owns_part("g36", "reddot") and player.fitted("muzzle") == "" and float(player.gun().get("zoom", 0.0)) == 40.0 and player.weapon_label().begins_with("★") and player.ammo == player.magazine_size() and game.trade_in("g36") > plain_worth
 	player.raise("g36", "damage")
@@ -10117,9 +9810,10 @@ func _hive_rare(game: Node3D) -> void:
 	for k in range(8):
 		caches._process(0.5)
 	game.interact()
+	game.take_pick("revolver")
 	var no_parts: bool = player.inventory.has("revolver") and player.inventory.revolver.has("rare") and not player.inventory.revolver.has("fitted") and is_equal_approx(player.reload_of("revolver"), plain_reload - float(Survivor.WEAPONS.revolver.reload_time) * 0.15) and is_equal_approx(player.damage_of("revolver"), float(Survivor.WEAPONS.revolver.damage))
 	var shown: bool = said.contains("SELTEN") and said.contains("12 % Schaden") and said.contains("Rotpunktvisier") and float(shop_numbers.harm) > float(ShopScreen.figures("g36").harm) and hud.counter.line_effect("g36", "damage").contains(ShopScreen._plain(plain_harm * 1.12 + float(Survivor.UPGRADES.damage.step)))
-	expect(offer.contains("SELTEN") and offer.contains("12 % Schaden") and offer.contains("Rotpunktvisier") and glints and better and on_top and no_parts and bought and shown, "A rare weapon is seen as one in its cache and in what [E] offers, and arrives better than a plain one of its kind - a G36 that hits 12 % harder with a red dot fitted, a Magnum that reloads 15 % quicker and has no parts, as it takes none -, the workbench's levels come on top, the lockers show what it has and pay more for it, and what they sell is never rare")
+	expect(offer.contains("SELTEN") and glints and better and on_top and no_parts and bought and shown, "A rare weapon is seen as one in its cache and in the choice, and arrives better than a plain one of its kind - a G36 that hits 12 % harder with a red dot fitted, a Magnum that reloads 15 % quicker and has no parts, as it takes none -, the workbench's levels come on top, the lockers show what it has and pay more for it, and what they sell is never rare")
 	# --- it stays rare: laid down in a cache and taken back, and after a checkpoint
 	var crate: Dictionary = sites[caches._index_of("depot_kiste")]
 	player.equip_weapon("g36", true)
@@ -10129,6 +9823,7 @@ func _hive_rare(game: Node3D) -> void:
 	for k in range(8):
 		caches._process(0.5)
 	game.interact()
+	game.take_pick("m14")
 	var m14_mag: int = player.magazine_of("m14") if player.inventory.has("m14") else 0
 	var laid_down: bool = player.inventory.has("m14") and not player.inventory.has("g36") and str(crate.holds) == "g36" and (crate.record as Dictionary).has("rare") and m14_mag == 24 and player.ammo == 24 and hive.prompt().contains("SELTEN")
 	game.interact()
@@ -10323,11 +10018,6 @@ func _hive_bot(game: Node3D, limit: float) -> void:
 		if player.inventory.has(id):
 			carried.append(id)
 	print("BOT_CACHES opened=%d carries=%s" % [hive.caches.opened, ",".join(PackedStringArray(carried))])
-	var wish_at := "-"
-	for site: Dictionary in hive.caches.sites:
-		if hive.caches.wish != "" and str(site.holds) == hive.caches.wish or (site.has("held") and str(site.get("held", "")) == hive.caches.wish and hive.caches.wish != ""):
-			wish_at = "%s depth=%d sealed=%s state=%s" % [str(site.id), int(site.depth), str(site.sealed), str(site.state)]
-	print("BOT_WISH wish=%s lies=%s carried=%s" % [hive.caches.wish if hive.caches.wish != "" else "-", wish_at, str(player.inventory.has(hive.caches.wish))])
 	var company: Array[String] = []
 	for mate in game.team:
 		company.append("%s:%d%s@%dm" % [mate.look, mate.kills, " down" if mate.down else "", int(mate.global_position.distance_to(player.global_position))])
@@ -10398,7 +10088,7 @@ func _crusher_pull(game: Node3D, giant: Infected, id: String) -> Dictionary:
 						player.melee_cooldown = 0.0
 						player.melee()
 					"launcher":
-						game.blast(giant.global_position + Vector3(0, 0.9, 0) - Vector3(0, 0, 0.6), Throwable.BLAST[0], 0.0, float(Throwable.BLAST[2]) * (1.0 + Survivor.UPGRADE_SHARE * player.weapon_level + game.skills.value("damage_heavy")))
+						game.blast(giant.global_position + Vector3(0, 0.9, 0) - Vector3(0, 0, 0.6), Throwable.BLAST[0], 0.0, float(Throwable.BLAST[2]) * (1.0 + Survivor.UPGRADE_SHARE * player.weapon_level))
 					"grenade":
 						game.blast(giant.global_position + Vector3(0, 0.15, -1.0), Throwable.BLAST[0], 0.0, float(Throwable.BLAST[2]))
 					"claymore":
@@ -10418,6 +10108,7 @@ func _crusher_pull(game: Node3D, giant: Infected, id: String) -> Dictionary:
 ## Seconds a fight takes against a Crusher of `health`, firing without a break at the
 ## weapon's own pace (its magazine, its reload), the Crusher's shell and guard by their
 ## own clocks; `pull` from _crusher_pull. Averaged over `runs` fights.
+var load_share := 0.0
 func _crusher_fight(game: Node3D, giant: Infected, id: String, pull: Dictionary, head: bool, health: float, runs: int = 3) -> float:
 	var player: Survivor = game.player
 	var data: Dictionary = player.gun() if Survivor.WEAPONS.has(id) else {}
@@ -10486,22 +10177,24 @@ func _crusher_fight(game: Node3D, giant: Infected, id: String, pull: Dictionary,
 			next = interval
 			ammo -= 1
 			if ammo <= 0:
+				if Survivor.WEAPONS.has(id) and Survivor.kind_of(id) == "special":
+					break
 				loading = reload
 		total += t
+		load_share = (0.0 if run == 0 else load_share) + (1.0 - giant.health / health) / runs
 	giant.burn_left = 0.0
 	return total / runs
 
 ## Puts a weapon into the survivor's hands as it comes (`best` false) or as good as the
 ## game lets it get: the workbench's every level, a rare one's damage and what else it can
-## have, and the tree that serves it best against a Crusher with all its ranks.
-func _crusher_arm(game: Node3D, id: String, best: bool, tree: String) -> void:
+## have, and the class that serves it best against a Crusher with every stage open.
+func _crusher_arm(game: Node3D, id: String, best: bool, class_id: String) -> void:
 	var player: Survivor = game.player
 	var skills: Skills = game.skills
-	skills.chosen = tree if best else ""
-	skills.ranks = {}
-	if best:
-		for line in Skills.TREES[tree].skills:
-			skills.ranks[str(line.id)] = int(line.ranks)
+	skills.active = best
+	skills.level = Skills.LEVELS
+	skills.chosen = class_id if Skills.CLASSES.has(class_id) else Skills.DEFAULT
+	skills.picks = {"grenadier": [1, 0, 0, 0]}
 	if not Survivor.WEAPONS.has(id):
 		return
 	if not player.inventory.has(id):
@@ -10531,7 +10224,7 @@ func crusher_ttk(game: Node3D) -> void:
 	var levels: Array = ["normal", Profile.DIFFICULTIES.keys()[Profile.DIFFICULTIES.size() - 1]]
 	var arms: Array = Survivor.ORDER.duplicate()
 	arms.append_array(["melee", "grenade", "claymore"])
-	var trees: Array = Skills.TREES.keys()
+	var trees: Array = Skills.CLASSES.keys()
 	for level in levels:
 		game.profile.difficulty = str(level)
 		game.start_run()
@@ -10569,7 +10262,7 @@ func crusher_ttk(game: Node3D) -> void:
 				for aim in ["body", "head"]:
 					var t: Array = fastest[aim]
 					var p: Dictionary = fastest.pull
-					print("TTK %s %s %s %s r6=%.1f r8=%.1f r10=%.1f pull=%.0f/%.0f shut=%.0f tree=%s" % [level, "best" if best else "plain", id, aim, t[0], t[1], t[2], float(p[aim]), float(p["guard"]), float(p["shut_" + aim]), fastest.tree])
+					print("TTK %s %s %s %s r6=%.1f r8=%.1f r10=%.1f pull=%.0f/%.0f shut=%.0f class=%s" % [level, "best" if best else "plain", id, aim, t[0], t[1], t[2], float(p[aim]), float(p["guard"]), float(p["shut_" + aim]), fastest.tree])
 				await frames(1)
 	print("TTK_COMPLETE")
 	get_tree().quit()
@@ -12506,6 +12199,13 @@ func _hive_endless(game: Node3D) -> void:
 	var player: Survivor = game.player
 	var inside: bool = is_instance_valid(hive.map.tokyo) and TokyoHall.plan_of(hive.map.tokyo.origin).has_point(Vector2(player.global_position.x, player.global_position.z))
 	var started: bool = hive.endless and hive.stage == "endless" and inside and game.credits == HiveDirector.ENDLESS_CREDITS and not is_instance_valid(hive.nadja)
+	var finds: WeaponFinds = game.weapon_finds
+	finds.endless(0.0)
+	finds.endless(1.0)
+	var one: bool = finds.pending.size() == 1 and is_instance_valid(finds.crate) and finds.crate.global_position.distance_to(finds._shop()) < 5.5
+	finds.endless(WeaponFinds.ENDLESS_EVERY + 1.0)
+	finds.endless(WeaponFinds.ENDLESS_EVERY + 2.0)
+	expect(one and finds.pending.size() == 2, "The endless night has a weapon crate beside a locker from the start and another every three minutes")
 	var first: Array = hive._endless_plan()
 	hive.stage_time = HiveDirector.ENDLESS_RAMP * 4.0 + 1.0
 	var later: Array = hive._endless_plan()

@@ -253,7 +253,7 @@ func focused_object() -> Node3D:
 	return null if index < 0 else finds[index].node
 
 func _full(kind: String) -> bool:
-	return int(game.player.items[kind]) >= int(Survivor.GOODS[kind].max)
+	return int(game.player.items[kind]) >= int(game.player.pocket(kind))
 
 func prompt() -> String:
 	var index := _at_hand()
@@ -262,7 +262,7 @@ func prompt() -> String:
 	var kind := str(finds[index].kind)
 	var title := str(Survivor.GOODS[kind].label)
 	if _full(kind):
-		return "%s  ·  kein Platz mehr (%d / %d)" % [title, int(game.player.items[kind]), int(Survivor.GOODS[kind].max)]
+		return "%s  ·  kein Platz mehr (%d / %d)" % [title, int(game.player.items[kind]), int(game.player.pocket(kind))]
 	return "[E] %s nehmen" % title
 
 ## [E]: takes the find that is aimed at, if there is room for it. True if it was for a find.

@@ -73,13 +73,12 @@ var totals := {"missions": 0, "victories": 0, "kills": 0, "special_kills": 0, "c
 ## come along.
 var skin := "main"
 var squad: Array = ["viper", "scorpion"]
-## Ranks bought in the trees of abilities (see Skills); empty while those are out of
-## service, and then it is not written to the file at all.
+## Class -> its four choices of A (0) or B (1); checked by Skills.adopt. (A file from the
+## time of the trees has ranks here, which count for nothing any more.)
 var skills: Dictionary = {}
-## The tree of abilities the player has specialised in ("" for none).
+## The class in force ("" before anything was chosen; also the name of one of the old
+## trees, see Skills.FORMER).
 var skill_tree := ""
-## Tree -> the weapon wished for in it (see Skills.WISHES); checked by Skills.adopt_wishes.
-var wishes: Dictionary = {}
 ## Who goes on with the survivor from the station of the second mission: "fireteam", the
 ## two who came with him, or two of the three operators, named by their looks - while the
 ## squad and the third of them stay behind at the station. Since v0.79 also one operator
@@ -143,8 +142,6 @@ func read(parsed: Dictionary) -> void:
 	if parsed.get("skills") is Dictionary:
 		skills = parsed.skills
 	skill_tree = str(parsed.get("skill_tree", ""))
-	if parsed.get("wishes") is Dictionary:
-		wishes = parsed.wishes
 	company = known_company(str(parsed.get("company", "")))
 	# (A file from before v0.79 has no picks: the operators of its company, else its squad.)
 	var saved: Variant = parsed.get("picks")
@@ -170,8 +167,6 @@ func kept() -> Dictionary:
 		out["skills"] = skills
 	if skill_tree != "":
 		out["skill_tree"] = skill_tree
-	if not wishes.is_empty():
-		out["wishes"] = wishes
 	if company != "fireteam":
 		out["company"] = company
 	return out

@@ -149,7 +149,7 @@ static func run(v: Node, game: Node3D) -> void:
 	for line: String in WeaponSkins.SKINS[Rewards.skin_of(first_id)].boost:
 		stronger = stronger and is_equal_approx(player.rare(wa, line), float(WeaponSkins.SKINS[Rewards.skin_of(first_id)].boost[line]))
 	stronger = stronger and player.magazine_of("rifle") == int(round(30 * 1.1))
-	var masked: bool = player.mask_level == Rewards.MASK_LEVEL and is_equal_approx(player.filter_capacity(), Survivor.MASK_SECONDS[2] * (1.0 + game.skills.value("filter") + Rewards.MASK_BONUS)) and player.filter_left > 0.0
+	var masked: bool = player.mask_level == Rewards.MASK_LEVEL and is_equal_approx(player.filter_capacity(), Survivor.MASK_SECONDS[2] * (1.0 + Rewards.MASK_BONUS)) and player.filter_left > 0.0
 	v.expect(one_slot and two_slots and carried and limits and skinned and stronger and masked and int(player.items.medpack) == Rewards.MEDPACKS,
 		"A skin brings its weapon only with the backpack, and one (%s comes along, %s stays to be found); the backpack gives a place more for each kind, the crate's mask and two medpacks come along; skins give their small boost (carried %s limits %s skinned %s stronger %s masked %s)" % [wa, wb, carried, limits, skinned, stronger, masked])
 	# A skin can be taken off again; the plain look comes back.

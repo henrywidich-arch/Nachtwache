@@ -79,10 +79,10 @@ static func build(hud: SurvivalHUD, column: VBoxContainer, mode: String) -> Cont
 	column.add_child(table)
 	var gain: Dictionary = game.last_gain
 	var earned: Label = null
-	if Skills.IN_SERVICE and not gain.is_empty():
+	if not gain.is_empty():
 		var text := "+%d Erfahrung   ·   Stufe %d" % [int(gain.xp), int(gain.level)]
-		if int(gain.raised) > 0:
-			text += "   ·   %s je Weg: im Hauptmenü unter FÄHIGKEITEN vergeben" % ("1 neuer Punkt" if int(gain.raised) == 1 else "%d neue Punkte" % int(gain.raised))
+		if int(gain.get("stages", 0)) > 0:
+			text += "   ·   Neue Wahl in allen Klassen: KARRIERE, KLASSE"
 		earned = hud.label(text, 16, SurvivalHUD.MINT, true)
 		column.add_child(earned)
 	# (v0.79) A won mission gives a crate (Rewards); v0.88: a long night more, and the

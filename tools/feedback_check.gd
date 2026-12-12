@@ -101,7 +101,7 @@ func run(game: Node3D) -> void:
 	victim.global_position = player.global_position + Vector3(0, 0, -1.3)
 	victim.set_physics_process(false)
 	victim.health = 1000.0
-	game.skills.reset()
+	game.skills.active = false
 	player.melee_cooldown = 0.0
 	player.melee()
 	var delayed: bool = victim.health == 1000.0

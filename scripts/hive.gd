@@ -3286,6 +3286,8 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	stage_time += delta
+	if endless:
+		game.weapon_finds.endless(stage_time)
 	_run_heli(delta)
 	_show_fuses()
 	_show_fuel()

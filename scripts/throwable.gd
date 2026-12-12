@@ -35,8 +35,12 @@ var friendly := false
 ## Fired from the launcher by this survivor: its blast hurts him alone of the survivors
 ## (never a companion or the partner in a co-op match).
 var shooter: Node
-## The heal grenade: 1 if its field also raises the fallen (the thrower's improvement).
+## The heal grenade: what its field does beyond healing (HealField.RAISES and the others).
 var level := 0
+## A grenade that stays where it strikes (Skills: "sticky"), and the body it hangs on.
+var sticky := false
+var stuck_to: Infected
+var stuck_at := Vector3.ZERO
 var armed_in := 0.1
 ## The shell's body, turned along its flight.
 var shell: Node3D
@@ -69,6 +73,11 @@ func _ready() -> void:
 		body_entered.connect(func(_body: Node) -> void:
 			if armed_in <= 0.0:
 				fuse = 0.0)
+	if sticky:
+		collision_mask = 1 | 4 | 16
+		contact_monitor = true
+		max_contacts_reported = 2
+		body_entered.connect(_stick)
 	var bounce := PhysicsMaterial.new()
 	bounce.bounce = 0.32
 	bounce.friction = 0.95
@@ -114,6 +123,15 @@ func _ready() -> void:
 	body.material_override = paint
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(body)
+
+func _stick(body: Node) -> void:
+	if freeze:
+		return
+	set_deferred("freeze", true)
+	if body is Infected:
+		stuck_to = body
+		stuck_at = global_position - stuck_to.global_position
+	game.sounds.play_at("click", global_position, 2.0, 1.4)
 
 static func _part(parent: Node3D, mesh: Mesh, at: Vector3, color: Color, metallic: float) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
@@ -206,6 +224,8 @@ func _physics_process(delta: float) -> void:
 		shell.look_at(global_position + ahead, Vector3.RIGHT if absf(ahead.y) > 0.98 else Vector3.UP)
 		# It spins as it flies.
 		shell.rotate_object_local(Vector3.FORWARD, fuse * 30.0)
+	if stuck_to != null and is_instance_valid(stuck_to):
+		global_position = stuck_to.global_position + stuck_at
 	fuse -= delta
 	armed_in -= delta
 	if fuse > 0.0:
@@ -220,8 +240,10 @@ func _physics_process(delta: float) -> void:
 		game.blast(global_position + Vector3(0, 0.15, 0), 6.0, 70.0, 110.0, "frag")
 	elif kind == "grenade" and impact and shooter != null:
 		game.shell_blast(global_position + Vector3(0, 0.15, 0), shooter, BLAST[0], float(BLAST[1]), BLAST[2] * boost)
+		if game.skills.has("special_fire"):
+			game.fire_burst(global_position, null, true)
 	elif kind == "grenade":
-		game.blast(global_position + Vector3(0, 0.15, 0), BLAST[0], 0.0 if friendly else float(BLAST[1]), BLAST[2] * boost)
+		game.blast(global_position + Vector3(0, 0.15, 0), BLAST[0], 0.0 if friendly else float(BLAST[1]), BLAST[2] * boost, "blast", shooter if friendly else null)
 	elif hostile:
 		# Thrown at the survivors (an operator's): it blinds them, not the infected.
 		game.blind(global_position + Vector3(0, 0.2, 0))

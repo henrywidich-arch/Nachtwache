@@ -12,7 +12,7 @@ Ein verlassener Hof bei Nacht, Regen und Nebel – und darunter ein geheimes Lab
 
 Die Hauptszene ist `scenes/main.tscn`. Die Karte wird von `scripts/cabin.gd` erzeugt und erscheint auch im 3D-Editor; Änderungen am Skript siehst du nach erneutem Öffnen der Szene.
 
-Im Hauptmenü führt **SPIELEN** zur Auswahl der beiden Karten. Links wählst du Karte, Schwierigkeit, Modus, Modifikatoren und Bots; rechts stehen die Spieler, Raum öffnen/beitreten und der Missionsstart. **KARRIERE** bündelt **KLASSE** (Fähigkeiten) und **SKINS** (mit Charaktervorschau). **TESTRAUM** hat einen eigenen Menüpunkt zwischen Karriere und Einstellungen. **PATCHNOTES** zwischen Bestenliste und Beenden zeigt die Änderungen je Version.
+Im Hauptmenü führt **SPIELEN** zur Auswahl der beiden Karten. Links wählst du Karte, Schwierigkeit, Modus, Modifikatoren und Bots; rechts stehen die Spieler, Raum öffnen/beitreten und der Missionsstart. **KARRIERE** bündelt **KLASSE** (siehe „Klassen“) und **SKINS** (mit Charaktervorschau). **TESTRAUM** hat einen eigenen Menüpunkt zwischen Karriere und Einstellungen. **PATCHNOTES** zwischen Bestenliste und Beenden zeigt die Änderungen je Version.
 
 ## Steuerung
 
@@ -231,7 +231,7 @@ Drei Elite-Einheiten von Helix, die euch jagen – im Spiel heißen sie **Operat
 - **Blendgranate:** Alle 18 bis 28 Sekunden – und sofort, wenn sie viel Leben verlieren – werfen sie eine Blendgranate, verschwinden dahinter und **tauchen woanders wieder auf**, am liebsten in deinem Rücken. Die Warnung „BLENDGRANATE! Wegsehen!“ ist ernst gemeint: Je direkter du hinsiehst und je näher sie platzt, desto länger und greller ist das Bild weiß – bis zu drei Sekunden, dazu ein Pfeifen im Ohr. Wer ihr den Rücken zudreht, bekommt nur ein Viertel ab; hinter einer Wand gar nichts. Bots, die sie sehen, halten gut zweieinhalb Sekunden das Feuer. Solange einer verschwunden ist, kann ihn nichts treffen.
 - **Sie kommen dir nach.** Phantom arbeitet auf mittlere Entfernung, Havoc sucht die Nähe, Ghost bleibt eigentlich 20 bis 34 Meter weg. Aber wer sich im Haus verschanzt, wird besucht: Sieht ein Operator sein Ziel länger als fünf Sekunden nicht, rückt er Schritt für Schritt nach – nach einer knappen Viertelminute steht auch Ghost auf fünf bis elf Meter vor dir. Und ist ein Operator der Letzte, der von einer Runde übrig ist, kommt er sofort: Die Runde endet mit einem Duell auf kurze Distanz, nicht mit Versteckspielen.
 - **Sie reden.** Über **euren eigenen Funk** (blaue Zeile) – beim Kommen, im Kampf, wenn einer von euch liegt, beim Abhauen.
-- Die Infizierten lassen sie in Ruhe, wie die C.R.U. Für deine Fähigkeiten zählen sie als C.R.U.-Soldaten: **Panzerbrechend** und der Rest des Brecher-Wegs wirken auch gegen sie (der Weg „Jäger“ nicht – der ist für Spezial-Infizierte). Kopfschüsse zählen bei ihnen weniger.
+- Die Infizierten lassen sie in Ruhe, wie die C.R.U. Für deine Klasse zählen sie als C.R.U.-Soldaten: Die Hohlladung des Grenadiers wirkt gegen sie, die Schwachstellen des Jägers nicht. Kopfschüsse zählen bei ihnen weniger.
 - **Wie viele kommen:** in der Geschichte je nach Stufe – Leicht **einer**, Normal **zwei**, Schwer und Albtraum **alle drei** –, aber jeder in einer eigenen Runde, nie zwei gleichzeitig, nie neben einem Crusher und nie in der letzten Runde. Welche es sind, wechselt von Nacht zu Nacht. Im **Endlosmodus** kommt ab Runde 5 alle vier Runden einer, ab Runde 13 kommen zwei zusammen, ab Runde 25 alle drei.
 - Eigene Spezialfähigkeiten haben sie noch nicht: Das kommt später.
 
@@ -263,21 +263,27 @@ Du hast **zwei Primärwaffenplätze**, **einen schweren Waffenplatz** und **eine
 | M9 Pistole | Sekundär | Startwaffe | 15 | Immer dabei, unbegrenzte Reservemunition; Magazine werden weiterhin nachgeladen. Am Boden wird automatisch eine Sekundärwaffe gezogen, die dann ebenfalls unbegrenzte Reserve hat |
 | .44 Magnum | Sekundär | 220 | 6 | Sechs Schuss, jeder ein Hammer |
 | Scharfschützengewehr | Schwer | 450 | 5 | Zielfernrohr (rechte Maustaste), Repetierer; die Kugel geht durch bis zu vier Körper |
-| SVD Dragunow | Schwer | 650 | 10 | Das zweite Scharfschützengewehr: **halbautomatisch**, ein Schuss pro Klick ohne Repetieren, zehn Schuss. Pro Treffer schwächer als der Repetierer, dafür rund dreimal so schnell; die Kugel geht durch zwei Körper. **Erst nach Runde 2** im Shop |
-| M32 Granatwerfer | Schwer | 900 | 6 | Sechs 40-mm-Granaten in einer Trommel, zünden beim Aufschlag; ein Schuss pro Sekunde, nach jedem dreht die Trommel weiter. **Nachladen wie beim Vorbild:** Der Vorderrahmen schwingt auf (2,1 s), die leeren Hülsen fallen heraus, dann geht Granate für Granate in die Trommel (je 1 s), zuklappen (1 s) – ein Druck auf den Abzug bricht das Laden ab und klappt zu. In die Hand nehmen dauert 1,2 s. Das Geschoss fliegt im **Bogen** und so langsam, dass du ihm nachsehen kannst (gut eine Sekunde für 20 m): Gerade gehalten kommt es nach rund 20 m herunter, für weitere Ziele hältst du höher. Die **rechte Maustaste** zeigt Flugbahn und Einschlagpunkt; der Werfer bleibt dabei neben der Sichtlinie. **Erst nach Runde 4** im Shop |
-| Maschinengewehr | Schwer | 800 | 100 | Gurtgefüttert aus einem Kasten unter der Waffe: **100 Schuss und 400 in Reserve**, 700 Schuss pro Minute, etwas mehr Schaden pro Kugel als das M4A4. Dafür streut es aus der Hüfte, und der Kastenwechsel dauert gut vier Sekunden. **Erst nach Runde 3** im Shop |
-| M21E | Schwer | 950 | 75 | Maschinengewehr im Kaliber 7,62 mit 75-Schuss-Trommel (rund 670 Schuss pro Minute, 38 Schaden): trifft härter als das MG und tritt kräftiger, lädt in 4 s. Ab Runde 4, ohne Aufsätze. |
-| Minigun | Schwer | 1500 | 200 | Läuft kurz an und feuert dann 1300 Schuss pro Minute; macht langsam. **Erst nach Runde 6** im Shop |
+| SVD Dragunow | Schwer | 650 | 10 | Das zweite Scharfschützengewehr: **halbautomatisch**, ein Schuss pro Klick ohne Repetieren, zehn Schuss. Pro Treffer schwächer als der Repetierer, dafür rund dreimal so schnell; die Kugel geht durch zwei Körper. |
+| Maschinengewehr | Schwer | 800 | 100 | Gurtgefüttert aus einem Kasten unter der Waffe: **100 Schuss und 400 in Reserve**, 700 Schuss pro Minute, etwas mehr Schaden pro Kugel als das M4A4. Dafür streut es aus der Hüfte, und der Kastenwechsel dauert gut vier Sekunden. |
+| M21E | Schwer | 950 | 75 | Maschinengewehr im Kaliber 7,62 mit 75-Schuss-Trommel (rund 670 Schuss pro Minute, 38 Schaden): trifft härter als das MG und tritt kräftiger, lädt in 4 s. |
 
-### Klassenwaffen
+### Spezialwaffen und Waffenkisten
 
-Im Shop-Reiter **Klasse**: je eine Waffe pro Weg der Fähigkeiten, alle drei **schwere Waffen**. Kaufen kann sie nur, wer **diesen Weg gewählt und drei Punkte darin** hat (siehe „Fähigkeiten“); im Koop zählt der eigene Weg.
+**Spezialwaffen** gehören zur Klasse (siehe „Klassen“) und haben einen eigenen Platz und eine eigene Taste (**Y**; noch einmal gedrückt: zurück zur vorigen Waffe). Du startest mit halber Ladung. Aufgeladen werden sie durch Abschüsse mit anderen Waffen (2,5 % je gewöhnlichem Infizierten, 6 % je Spezial-Infiziertem, 5 % je Soldat, 20 % je Boss) und durch Schaden an Bossen. Munition, Ausbau und Verkauf gibt es für sie nicht; leer wandern sie von selbst auf den Rücken.
 
-| Waffe | Weg | Preis | Besonderheit |
+| Waffe | Klasse | Volle Ladung | Besonderheit |
 |---|---|---|---|
-| Flammenwerfer | Säuberer | 700 | Ein Feuerstrahl bis zehn Meter, solange du die Taste hältst (Tank für 9 Sekunden, zwei Tanks Reserve). Wen der Strahl trifft, der nimmt Schaden und **brennt zweieinhalb Sekunden weiter**. Feuer geht um Schilde herum |
-| Doppelbüchse .600 | Jäger | 650 | Zwei Läufe, zwei Schuss, jeder so hart wie anderthalb Treffer des Scharfschützengewehrs – und **gegen Spezial-Infizierte noch einmal die Hälfte mehr**. Kimme und Korn, kippt zum Laden auf |
-| M107 Kaliber .50 | Brecher | 900 | Halbautomatisches schweres Scharfschützengewehr: **schießt von sich aus durch Schilde, ignoriert die Panzerung der C.R.U.** und geht durch bis zu fünf Körper. Fünf Schuss, starker Rückstoß |
+| Minigun | Sturm | 200 Schuss | Läuft kurz an und feuert dann 1300 Schuss pro Minute |
+| M107 Kaliber .50 | Jäger | 5 Schuss | Schießt durch Schilde, ignoriert die Panzerung der C.R.U. und geht durch bis zu fünf Körper |
+| M32 Granatwerfer | Grenadier | 6 Granaten | 40 mm, zünden beim Aufschlag; ein Schuss pro Sekunde |
+| Flammenwerfer | Sanitäter | 9 Sekunden | Feuerstrahl bis zehn Meter, Getroffene brennen weiter |
+
+**Im Shop** gibt es auf jeder Karte nur noch die Standardwaffen: M4A4, AK-47, P90, UMP45, M9, USP, Glock 18 und Desert Eagle. **Alles andere wird gefunden**, immer als Wahl **eine von drei**, und mindestens eine der drei passt zu deiner Klasse:
+
+- **Farm und Appenweier:** Nach jeder zweiten Runde steht eine **Waffenkiste** neben dem Waffenshop. Spätere Kisten haben bessere Waffen. Wer sie nicht öffnet oder ohne Wahl zurückgeht, findet sie später noch vor.
+- **Mission 2 und Tokio:** Jedes Waffenlager abseits des Wegs bietet drei Waffen an. Seltene Waffen mit Extras gibt es dort weiterhin.
+
+Im Koop hat jeder seine eigenen Kisten. Die Preise in den Tabellen oben zählen bei gefundenen Waffen für den Tausch: Muss eine alte weichen, bekommst du an der Kiste die Hälfte ihres Preises.
 
 ### Aufsätze für M4A4, UMP45, AK-47 und G36
 
@@ -291,7 +297,7 @@ In der Shop-Liste **Aufsätze**, für jede dieser Waffen eigens zu kaufen. Die L
 
 ### Ausrüstung aus dem Shop
 
-Der Shop hat acht Reiter mit Symbolen: **Waffen**, **Pistolen**, **Schwer**, **Nahkampf**, **Klasse**, **Ausrüstung**, **Verbrauch** und **Team**. Hinter dem Tresen steht die Händlerin. Preise und Geldbeutel verwenden überall **◈**. Im Nahkampf-Reiter stehen der kostenlose Waffenstoß und sechs kaufbare Waffen: Messer (180 ◈), Baseballschläger (250 ◈), Machete (350 ◈), Brecheisen (400 ◈), Brechaxt (650 ◈) und Vorschlaghammer (800 ◈), vor dem Schwierigkeitsfaktor.
+Der Shop hat sieben Reiter mit Symbolen: **Waffen**, **Pistolen**, **Schwer**, **Nahkampf**, **Ausrüstung**, **Verbrauch** und **Team**. Hinter dem Tresen steht die Händlerin. Preise und Geldbeutel verwenden überall **◈**. Im Nahkampf-Reiter stehen der kostenlose Waffenstoß und sechs kaufbare Waffen: Messer (180 ◈), Baseballschläger (250 ◈), Machete (350 ◈), Brecheisen (400 ◈), Brechaxt (650 ◈) und Vorschlaghammer (800 ◈), vor dem Schwierigkeitsfaktor.
 
 So ist er aufgebaut (seit v0.18):
 
@@ -340,8 +346,6 @@ Befehle für beide Bots: **4** (oder **X**) = Position halten (an der Stelle, au
 
 **Am Anfang der Nacht halten sich die Bots zurück:** In Runde 1 machen ihre Schüsse 40 % des vollen Schadens, und sie warten knapp eine Sekunde, bevor sie auf einen neuen Gegner schießen – die ersten Abschüsse gehören dir. Mit jeder Runde legen sie zu, ab Runde 7 sind sie bei voller Stärke (`GREEN_DAMAGE`, `GREEN_WAIT`, `SEASONED_ROUND` in `scripts/teammate.gd`). Die Team-Upgrades aus dem Shop kommen obendrauf.
 
-**Aufträge übernehmen** die Bots erst, wenn du es ihnen mit einer Fähigkeit beigebracht hast (siehe „Fähigkeiten“): Dann läuft der jeweils nächste freie Bot von selbst los, erledigt die Sache etwa halb so schnell wie du und kommt zurück. In der Auftragsliste steht, wer gerade hilft. Mit **4** oder **X** (Position halten) bleiben sie bei dir.
-
 Wer steht und nichts zu bekämpfen hat, **behält seine Blickrichtung** und dreht sich nicht mit dir mit. Willst du dir die Modelle in Ruhe ansehen: **4** oder **X** drücken – dann bleiben sie stehen, auch wenn du nah herangehst (bei „bei mir bleiben“ machen sie dir ab zwei Metern Platz).
 
 **Skins & Trupp** (Hauptmenü): Hier wählst du, wie du selbst aussiehst – so sieht dich dein Koop-Mitspieler, und so seilst du dich am Anfang ab – und welche zwei Bots mitkommen.
@@ -357,29 +361,49 @@ Wer steht und nichts zu bekämpfen hat, **behält seine Blickrichtung** und dreh
 
 Was du selbst trägst, bleibt für die Bots wählbar: Du kannst als Viper spielen und trotzdem Viper im Trupp haben. Zum Ausprobieren lässt sich der Trupp auch beim Start festlegen: `SPIELEN.cmd` um ` -- --squad=raven,viper` ergänzen. Die Zähler stehen in der Laufbahn deines Profils (`user://nachtwache_profile.json`); automatische Testläufe schreiben dort nichts hinein.
 
-### Fähigkeiten
+### Klassen
 
-Im Hauptmenü unter **FÄHIGKEITEN** stehen drei Wege. **Deine Punkte kannst du frei auf alle drei verteilen – im Einsatz wirkt aber immer nur einer: der aktive.** Nur seine Fähigkeiten zählen, nur seine Klassenwaffe gibt es im Shop:
+Unter **KARRIERE → KLASSE** wählst du eine von vier Klassen. Sie gilt für den ganzen Einsatz; davor kannst du Klasse und Wahlen jederzeit kostenlos ändern. Jede Klasse bringt eine Fähigkeit und ihre Spezialwaffe sofort mit, dazu kommen vier Wahlen zwischen A und B. Im Koop hat jeder seine eigene Klasse, auch zweimal dieselbe ist erlaubt. Bots haben keine.
 
-| Weg | Schwerpunkt | Fähigkeiten | Klassenwaffe |
-|---|---|---|---|
-| **Säuberer** | gegen die Masse der Infizierten | mehr Schaden und Kopfschuss-Schaden gegen gewöhnliche Infizierte, schneller nachladen, weniger Schaden durch sie, mehr Reservemunition, **Spürtrupp** (die Bots bergen Zugangscodes, Probenkoffer und Festplatten), **Ausgebrannt** (was dein Flammenwerfer anzündet, platzt harmlos – siehe unten); zuletzt: Gewehrkugeln durchschlagen einen Infizierten | Flammenwerfer |
-| **Jäger** | gegen Spezial-Infizierte | mehr Schaden gegen sie und weniger durch sie, der Maskenfilter hält länger, weniger Säureschaden, einen Leech schneller abschütteln, **Techniker** (die Bots schalten Sicherungen und den Funkmast ein und öffnen Versorgungskisten); zuletzt: jeder erlegte Spezial-Infizierte heilt | Doppelbüchse .600 |
-| **Brecher** | gegen die Soldaten der C.R.U. | ihre Panzerung hält weniger ab, weniger Schaden durch Kugeln und Granaten, **das Scharfschützengewehr schießt durch den Schild**, **Wachposten** (die Bots halten markierte Stellungen, starten den Generator und starten ihn und das Hack-Modul neu, wenn sie stehen); zuletzt: auch Magnum, AK-47 und **beide Schrotflinten** schießen durch den Schild, mit halbem Schaden (der Stoß der Schrotflinte geht nicht hindurch) | M107 Kaliber .50 |
+**STURM** – Gegen die Masse: immer in Bewegung, immer am Feuern. Sofort dabei: **SCHWUNG** (Nach einem Abschuss lädst du 4 Sekunden lang 25 % schneller nach).
 
-So funktioniert es:
+| Ab Stufe | A | B |
+|---|---|---|
+| 2 | **DURCHSCHLAG:** Gewehrkugeln durchschlagen den ersten Gegner. | **VOLLE TASCHEN:** +40 % Reservemunition für alle Waffen. |
+| 5 | **ADRENALIN:** Nach einem Abschuss bist du 4 Sekunden lang 20 % schneller. | **DICKES FELL:** 25 % weniger Schaden, wenn vier Gegner nah an dir sind. |
+| 8 | **BLUTRAUSCH:** Fünf schnelle Abschüsse füllen dein Magazin. | **ZWEITE LUFT:** Unter 30 Leben heilt dich jeder Abschuss um 6. |
+| 12 | **ENTFESSELT:** Die Minigun läuft sofort, und du bleibst mit ihr voll beweglich. | **GURTZUFÜHRUNG:** Jeder Abschuss mit der Minigun gibt 8 Schuss zurück. |
 
-- Deine Laufbahn ergibt **Erfahrung**: jeder Abschuss 1, jeder Spezial-Infizierte 4, jeder C.R.U.-Soldat 6, jeder Auftrag 60, jede Wiederbelebung 30, jeder gewonnene Einsatz 500. Erfahrung ergibt **Stufen** (Stufe 2 bei 500, Stufe 5 bei 5.000, Stufe 10 bei 22.500), jede Stufe ab der zweiten **einen Punkt**. Was du bisher gespielt hast, zählt schon mit. Nach jedem Einsatz steht auf dem Schlussbild, was er gebracht hat.
-- Ein Punkt kauft einen Rang (der Knopf **+** neben der Fähigkeit). Die zweite Reihe eines Wegs öffnet sich ab **drei**, die dritte ab **sieben** Punkten in diesem Weg.
-- Ab **drei Punkten** in einem Weg verkauft der Shop dessen **Klassenwaffe** – solange dieser Weg aktiv ist.
-- **AKTIVIEREN** auf der Seite der Fähigkeiten schaltet einen Weg scharf – jederzeit im Hauptmenü, kostenlos, und **ohne dass ein Punkt verloren geht**. Der aktive Weg trägt die Marke **AKTIV**; der Hauptmenü-Knopf nennt ihn. Der allererste Punkt, den du vergibst, aktiviert seinen Weg gleich mit.
-- Du kannst also einen Weg ganz ausbauen oder zwei zur Hälfte und vor jeder Nacht wählen, welchen du nimmst. Die Punkte in den anderen Wegen ruhen so lange.
-- **PUNKTE ZURÜCK · NEU VERTEILEN** nimmt alle Punkte zurück – kostenlos.
-- **Ausgebrannt** (Säuberer, zweite Reihe): Solange ein Gegner von **deinem Flammenwerfer** brennt, schadet es dem Trupp nicht, wenn er platzt. Ein **Charger** reißt weiter die Infizierten um sich mit, tut euch aber nichts; die **Wucherungen eines Strikers** fallen verkohlt ab und verglimmen nur. Ist das Feuer aus (zweieinhalb Sekunden nach dem letzten Strahl), ist er wieder gefährlich. Im Koop gilt es für alles, was derjenige mit der Fähigkeit anzündet.
-- Bei Stufe 16 ist Schluss: 15 Punkte – so viele wie bisher, genug für (fast) alle Ränge eines Wegs oder für den größeren Teil von zweien (Stufe 16 bei 60.000 Erfahrung).
-- Die Punkte stehen in deinem Profil; im Koop hat jeder seine eigenen. Der Hauptmenü-Knopf zeigt, wie viele noch frei sind.
+**JÄGER** – Gegen Spezial-Infizierte und Bosse: wenige Schüsse, die sitzen. Sofort dabei: **SCHWACHSTELLEN** (+20 % Schaden gegen Spezial-Infizierte und Bosse).
 
-Die Zahlen stehen in `scripts/skills.gd` (`TREES`, `TIER_NEEDS`, `WEAPON_NEEDS`, `WORTH`). `IN_SERVICE := false` nimmt alles wieder außer Betrieb.
+| Ab Stufe | A | B |
+|---|---|---|
+| 2 | **RUHIGE HAND:** Nach 1 Sekunde Zielen macht der erste Schuss 40 % mehr Schaden. | **PIRSCH:** Zielen macht dich nicht mehr langsamer. |
+| 5 | **TROPHÄE:** Jeder erlegte Spezial-Infizierte heilt dich um 12. | **MARKIEREN:** Dein Ziel nimmt 15 % mehr Schaden vom ganzen Team. |
+| 8 | **SPARSAM:** Kopftreffer geben die Kugel zurück. | **ABSTAND:** Alle 20 Sekunden stößt du einen Angreifer zurück. |
+| 12 | **VOLLTREFFER:** Ein tödlicher Schuss mit der M107 kostet keine Kugel. | **ERSCHÜTTERUNG:** Treffer mit der M107 betäuben kurz, auch die Großen. |
+
+**GRENADIER** – Sprengstoff: räumt Türen, Höfe und Panzerung frei. Sofort dabei: **SPRENGMEISTER** (Eigene Explosionen schaden dir 70 % weniger, und du trägst zwei Splittergranaten mehr).
+
+| Ab Stufe | A | B |
+|---|---|---|
+| 2 | **GROSSE LADUNG:** +25 % Radius für alle deine Explosionen. | **HOHLLADUNG:** +30 % Explosionsschaden gegen Gepanzerte und Bosse. |
+| 5 | **NACHSCHUB:** Alle 15 Abschüsse bekommst du eine Splittergranate. | **KLEBELADUNG:** Deine Splittergranaten haften, wo sie auftreffen, auch an Gegnern. |
+| 8 | **DRUCKWELLE:** Wer deine Explosion überlebt, ist 2 Sekunden benommen. | **PLATTENTRÄGER:** Deine Rüstung hält 40 % länger. |
+| 12 | **GROSSE TROMMEL:** Der M32 fasst neun statt sechs Granaten. | **BRANDSATZ:** Granaten aus dem M32 hinterlassen Feuer. Dich und dein Team verbrennt es nicht. |
+
+**SANITÄTER** – Hält das Team am Leben und hält den Schwarm fern. Sofort dabei: **SCHNELLE HILFE** (Du hilfst doppelt so schnell auf).
+
+| Ab Stufe | A | B |
+|---|---|---|
+| 2 | **FELDSCHER:** Wem du aufhilfst, dem kann 5 Sekunden lang nichts passieren. | **ZÄH:** Dein Leben erholt sich von allein bis 85 statt bis 60. |
+| 5 | **GROSSES FELD:** Deine Heilgranaten wirken 35 % weiter und 50 % länger. | **KAMPFSTOFF:** Wer in deinem Heilfeld steht, macht danach 8 Sekunden lang 15 % mehr Schaden. |
+| 8 | **SCHUTZENGEL:** Liegt jemand am Boden, läufst du 25 % schneller und steckst 30 % weniger ein. | **LETZTE RESERVE:** Einmal pro Einsatz stehst du von allein wieder auf. |
+| 12 | **GROSSER TANK:** Der Flammenwerfer fasst 50 % mehr. | **AUSGEBRANNT:** Was du anzündest, platzt harmlos: Charger und Wucherungen tun niemandem mehr weh. |
+
+Deine Laufbahn ergibt **Erfahrung**: jeder Abschuss 1, jeder Spezial-Infizierte 4, jeder C.R.U.-Soldat 6, jeder Auftrag 60, jede Wiederbelebung 30, jeder gewonnene Einsatz 500. Erfahrung ergibt **Stufen** bis 16 (Stufe 2 bei 500, Stufe 5 bei 5.000, Stufe 8 bei 14.000, Stufe 12 bei 33.000). Die Erfahrung aus der Zeit der alten Wege zählt weiter.
+
+Alle Zahlen stehen in `scripts/skills.gd` (`CLASSES`, `STAGE_LEVELS`, `WORTH`), die der Kisten in `scripts/weapon_finds.gd`, die der Ladung in `scripts/player.gd` (`SPECIAL_…`).
 
 ## Testraum
 
@@ -528,7 +552,9 @@ Was am Mac anders ist:
 | `scripts/lab_specimen.gd` | Die Infizierten in den Probentanks des Labors |
 | `scripts/sound.gd` | Lädt die Sounds aus `assets/sounds`, Lautstärken (`MIX`), Hall drinnen/draußen |
 | `scripts/music.gd` | Die Musik: welche Datei zu welchem Teil der Nacht gehört (`PHASES`), wann gewechselt und wie lange übergeblendet wird |
-| `scripts/skills.gd` | Die drei Wege der Fähigkeiten (`TREES`), Erfahrung, Stufen und Punkte, und was jede Fähigkeit bewirkt. `IN_SERVICE` nimmt sie in Betrieb |
+| `scripts/skills.gd` | Die vier Klassen (`CLASSES`), Erfahrung und Stufen, und was jede Wahl bewirkt |
+| `scripts/class_menu.gd` | Die Seite KLASSE in der Karriere |
+| `scripts/weapon_finds.gd`, `scripts/weapon_pick_menu.gd` | Welche Waffen es im Shop gibt und welche in Waffenkisten; die Kiste neben dem Shop und die Wahl eine von drei |
 | `scripts/verification.gd` | Automatische Prüfungen, Bot-Durchlauf, Koop-Test |
 | `SPIELEN.command`, `tools/make_mac_package.js` | Start auf dem Mac (sucht Godot, bereitet beim ersten Mal die Spieldaten vor); der Packer für das Mac-Paket, der `SPIELEN.command` in der ZIP als startbar kennzeichnet |
 

@@ -16,13 +16,13 @@ const RADIO_INK := Color("e9dfa3")
 const SHOP_NOTES := {
 	"ak": "Kaliber 7,62: schlägt hart zu, tritt kräftig", "p90": "Kompakt und sehr schnell", "ump": "Schwere MP, Kaliber .45", "kobalt": "Dienstkarabiner der C.R.U., kobaltblau mit blauen Lichtlinien: schnell, ruhig, kaum Rückstoß, 32 Schuss, flinkes Nachladen", "falke": "Kampfgewehr im Kaliber 7,62, graublau: schlägt von allen Sturmgewehren am härtesten zu, 20 Schuss im Kastenmagazin, tritt kräftig", "wirbel": "Sturmgewehr mit 45-Schuss-Trommel obenauf, die sich bei jedem Schuss weiterdreht – schlägt fast wie die AK zu, schießt aber anderthalbmal so lange", "mp7": "Kompakte MP, 950 Schuss in der Minute, das Magazin im Griff – ohne Kimme und Korn, nimmt Aufsätze", "badger": "Schallgedämpft, präzise, stark", "shotgun": "Pump-Action: breiter Schrotkegel, der durch zwei Körper weitergeht – für das Rudel in der Tür, wirft Getroffene zurück",
 	"pistol": "Leicht, schnell gezogen", "hornet": "Maschinenpistole im Pistolenformat: 1200 Schuss in der Minute, das lange Magazin ist in anderthalb Sekunden leer – stark auf kurze Distanz", "revolver": "Sechs Schuss, jeder ein Hammer", "autoshotgun": "Halbautomatisch, Kastenmagazin: drei Ladungen in der Sekunde, der Schrot geht durch Körper weiter",
-	"sniper": "Zielfernrohr, durchschlägt mehrere Körper", "launcher": "Sechs 40-mm-Granaten in der Trommel, einzeln geladen, zünden beim Aufschlag", "mg": "100 Schuss im Kasten und vier Kästen Reserve", "mg2": "Maschinengewehr im Kaliber 7,62 mit 75-Schuss-Trommel: trifft härter als das MG, tritt kräftiger", "minigun": "Läuft an, dann mäht sie alles nieder",
-	"g36": "750 Schuss in der Minute, genau und ruhig im Rückstoß: das beste Sturmgewehr im Regal", "m14": "Ein Schuss pro Abzug: schlägt hart ein, geht durch einen Körper, sehr genau", "svd": "Halbautomatisches Scharfschützengewehr mit Zielfernrohr",
+	"sniper": "Zielfernrohr, durchschlägt mehrere Körper", "launcher": "Sechs 40-mm-Granaten in der Trommel, zünden beim Aufschlag", "mg": "100 Schuss im Kasten und vier Kästen Reserve", "mg2": "Maschinengewehr im Kaliber 7,62 mit 75-Schuss-Trommel: trifft härter als das MG, tritt kräftiger", "minigun": "Läuft an, dann mäht sie alles nieder",
+	"g36": "750 Schuss in der Minute, genau und ruhig im Rückstoß: eines der besten Sturmgewehre", "m14": "Ein Schuss pro Abzug: schlägt hart ein, geht durch einen Körper, sehr genau", "svd": "Halbautomatisches Scharfschützengewehr mit Zielfernrohr",
 	"flamer": "Feuerstrahl bis zehn Meter: wen er trifft, der brennt weiter", "nitro": "Zwei Läufe, zwei Hämmer – anderthalbfach gegen Spezial-Infizierte",
 	"fifty": "Schießt durch Schilde und Panzerung und durchschlägt vier Körper"
 }
 ## The lists of the shop.
-const SHOP_TABS := [["weapons", "WAFFEN"], ["sidearms", "PISTOLEN"], ["heavy", "SCHWER"], ["melee", "NAHKAMPF"], ["class", "KLASSE"], ["gear", "AUSRÜSTUNG"], ["use", "VERBRAUCH"], ["team", "TEAM"]]
+const SHOP_TABS := [["weapons", "WAFFEN"], ["sidearms", "PISTOLEN"], ["heavy", "SCHWER"], ["melee", "NAHKAMPF"], ["gear", "AUSRÜSTUNG"], ["use", "VERBRAUCH"], ["team", "TEAM"]]
 ## What is carried in the pockets and used with one key: item, key, short name. The
 ## syringe is not counted: its tile shows the seconds until it is ready again.
 ## (The key is read from the game's bindings: item, the action of its key, short name.)
@@ -38,7 +38,7 @@ const KEY_HELP := [
 	[["reload"], "Nachladen"], [["sprint"], "Sprinten"], [["jump"], "Springen / Hindernis überwinden"], [["crouch"], "Ducken (halten oder umschalten)"],
 	[["interact"], "Benutzen, aufhelfen, Shop"], [["flashlight"], "Taschenlampe · halten: nächste Runde"], [["syringe"], "Heilspritze"], [["melee"], "Nahkampf"],
 	[["weapon_1"], "Primärwaffen durchwechseln"], [["weapon_2"], "Schwere Waffen durchwechseln"],
-	[["weapon_3"], "Sekundärwaffen (ohne: Wurfzeug)"], [["weapon_4"], "Wurfzeug in die Hand nehmen"], [["#Mausrad"], "Nächste / vorige Waffe"], [["#Mittlere Maustaste"], "Weg zum Ziel einblenden"],
+	[["weapon_3"], "Sekundärwaffen (ohne: Wurfzeug)"], [["weapon_4"], "Wurfzeug in die Hand nehmen"], [["weapon_5"], "Spezialwaffe deiner Klasse · noch einmal: vorige Waffe"], [["#Mausrad"], "Nächste / vorige Waffe"], [["#Mittlere Maustaste"], "Weg zum Ziel einblenden"],
 	[["throw_grenade"], "Splittergranate (halten, loslassen)"], [["throw_flash"], "Blendgranate"], [["throw_molotov"], "Molotow"],
 	[["throw_heal"], "Heilgranate"], [["place_claymore"], "Mine legen"], [["place_medpack"], "Medpack hinlegen"],
 	[["squad_follow"], "Team: folgen"], [["squad_hold"], "Team: halten"], [["squad_free"], "Team: frei"],
@@ -813,11 +813,13 @@ func group_lines() -> Array:
 	for kind in Survivor.KINDS:
 		var key: String = game.keys_of("weapon_%d" % int(Survivor.KINDS[kind].key), 1)
 		var owned: Array = player.carried(kind)
+		if kind == "special" and owned.is_empty():
+			continue
 		var held: bool = owned.has(player.current_weapon) and not player.throw_in_hand
 		var shown := player.current_weapon if owned.has(player.current_weapon) else str(player.last_of.get(kind, ""))
 		if not owned.has(shown):
 			shown = "" if owned.is_empty() else str(owned[0])
-		var text := "%s   %s   %s" % [ShopScreen.KIND_WORDS[kind], "–" if shown == "" else str(player.weapon_title(shown)), key]
+		var text := "%s   %s   %s" % [ShopScreen.KIND_WORDS[kind], "–" if shown == "" else str(player.weapon_title(shown)) + ("   %d %%" % int(player.special_share() * 100.0) if kind == "special" else ""), key]
 		if owned.size() > 1:
 			text = "+%d   %s" % [owned.size() - 1, text]
 		out.append({"key": key, "kind": kind, "text": text, "held": held, "empty": owned.is_empty(), "more": maxi(0, owned.size() - 1)})
@@ -1072,6 +1074,8 @@ func _process(delta: float) -> void:
 		ammo_label.add_theme_font_size_override("font_size", ammo_size)
 	ammo_label.modulate = DANGER if player.ammo <= player.magazine_size() / 5 else Color.WHITE
 	reserve_label.text = "/ ∞" if player.infinite_ammo() else "/ %d" % player.reserve
+	if Survivor.kind_of(player.current_weapon) == "special":
+		reserve_label.text = "LADUNG %d %%" % int(player.special_share() * 100.0)
 	# With a throwable in the hand: how many of it, and what it is.
 	if player.throw_kind != "" and player.items.has(player.throw_kind):
 		ammo_label.text = "%d" % int(player.items[player.throw_kind])
@@ -1321,14 +1325,6 @@ func _toggle_modifiers() -> void:
 	game.profile.toggle_modifiers()
 	show_menu(current_menu)
 
-func _choose_tree(tree: String) -> void:
-	game.choose_tree(tree)
-	show_menu("skills")
-
-func _reset_skills(tree: String) -> void:
-	game.reset_skills(tree)
-	show_menu("skills")
-
 func _mode_label() -> String:
 	return "MODUS  ·  %s" % ("ENDLOS" if game.profile.mode == "endless" else "GESCHICHTE")
 
@@ -1462,7 +1458,7 @@ func show_menu(mode: String) -> void:
 	modal.show()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# Dark on the left where the menu stands, the scene showing through on the right.
-	var wide: bool = mode in ["play", "career", "changelog", "shop", "bench", "settings", "controls", "graphics", "reticle", "skins", "board", "skills", "test", "crates", "locker", "crate_pool"]
+	var wide: bool = mode in ["play", "career", "changelog", "shop", "bench", "settings", "controls", "graphics", "reticle", "skins", "board", "skills", "pick", "test", "crates", "locker", "crate_pool"]
 	var background := TextureRect.new()
 	var gradient := Gradient.new()
 	gradient.colors = PackedColorArray([Color(0.02, 0.026, 0.032, 0.97), Color(0.02, 0.026, 0.032, 0.9 if wide else 0.72), Color(0.02, 0.026, 0.032, 0.3 if wide else 0.04)])
@@ -1552,7 +1548,9 @@ func show_menu(mode: String) -> void:
 		"skins":
 			first = _menu_skins(column)
 		"skills":
-			first = _menu_skills(column)
+			first = preload("res://scripts/class_menu.gd").build(self, column)
+		"pick":
+			first = preload("res://scripts/weapon_pick_menu.gd").build(self, column)
 		"test":
 			first = _menu_test(column)
 		"loading":
@@ -2166,173 +2164,6 @@ func _menu_board(column: VBoxContainer) -> Control:
 
 func _menu_skins(column: VBoxContainer) -> Control:
 	return preload("res://scripts/career_menu.gd").skins(self, column)
-
-func _next_wish(tree: String) -> void:
-	game.set_wish(tree, game.skills.next_wish(tree))
-	show_menu("skills")
-
-func _learn(id: String) -> void:
-	game.learn_skill(id)
-	show_menu("skills")
-
-## The three trees of abilities side by side. A point counts in all three: each tree has
-## the full number to itself. One tree is in force (the others rest), and which one can be
-## changed here at once. Taking a tree's points back costs nothing either. While the trees
-## are out of service (Skills) the page only shows what is to come.
-func _menu_skills(column: VBoxContainer) -> Control:
-	var skills: Skills = game.skills
-	var totals: Dictionary = game.profile.totals
-	var head := HBoxContainer.new()
-	column.position.y = 22
-	head.add_theme_constant_override("separation", 22)
-	var back := back_button(show_menu.bind("career"))
-	head.add_child(back)
-	head.add_child(label("KLASSE", 36, IVORY, true))
-	if not Skills.IN_SERVICE:
-		var mark := label("IN WARTUNG", 18, INK, true)
-		var plate := StyleBoxFlat.new()
-		plate.bg_color = AMBER
-		plate.set_corner_radius_all(2)
-		plate.content_margin_left = 10
-		plate.content_margin_right = 10
-		plate.content_margin_top = 2
-		plate.content_margin_bottom = 2
-		mark.add_theme_stylebox_override("normal", plate)
-		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(mark)
-	column.add_child(head)
-	# Level and points, beside the heading: the trees below need the height.
-	var earned := Skills.experience(totals)
-	var level := Skills.level_of(earned)
-	var status := "STUFE %d   ·   %d Erfahrung" % [level, earned]
-	if level < Skills.LEVELS:
-		status += "   ·   nächste Stufe bei %d" % Skills.needed(level + 1)
-	status += "   ·   %d %s je Weg" % [level - 1, "Punkt" if level == 2 else "Punkte"]
-	var standing := label(status, 17, MINT, true)
-	standing.size_flags_vertical = Control.SIZE_SHRINK_END
-	head.add_child(standing)
-	if Skills.IN_SERVICE:
-		if skills.chosen == "":
-			_text(column, "Jeder Punkt zählt in allen drei Wegen: Du vergibst ihn in jedem einmal. Im Einsatz wirkt nur einer – der aktive, mit seiner Klassenwaffe.", 15)
-		else:
-			_text(column, "Aktiv: %s. Jeder Punkt zählt in allen drei Wegen, im Einsatz wirkt nur der aktive. Wechseln geht sofort und kostet nichts – hier und am Waffenshop." % Skills.TREES[skills.chosen].label, 15)
-	else:
-		_text(column, "Drei Wege mit je einem Schwerpunkt. Noch nicht in Betrieb: Hier steht, was kommt. Punkte lassen sich\nerst vergeben, wenn alles fertig ist – bis dahin ändert nichts davon einen Einsatz. Die Zahlen gelten je Rang.", 15)
-	_gap(column, 2)
-	var trees := HBoxContainer.new()
-	trees.add_theme_constant_override("separation", 12)
-	column.add_child(trees)
-	for tree_id in Skills.TREES:
-		var tree: Dictionary = Skills.TREES[tree_id]
-		var panel := PanelContainer.new()
-		var back_plate := _plate(0.55)
-		back_plate.border_color = tree.color
-		back_plate.border_width_top = 3
-		panel.add_theme_stylebox_override("panel", back_plate)
-		panel.custom_minimum_size = Vector2(372, 0)
-		var list := VBoxContainer.new()
-		list.add_theme_constant_override("separation", 1)
-		panel.add_child(list)
-		# Its name, and beside it the mark that it is in force or the button that puts it so.
-		var mine: bool = skills.chosen == tree_id
-		var inside: int = skills.spent(tree_id)
-		var name_row := HBoxContainer.new()
-		var name_label := label(str(tree.label), 28, tree.color, true)
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_row.add_child(name_label)
-		if mine:
-			var badge := label("AKTIV", 14, INK, true)
-			var seal := StyleBoxFlat.new()
-			seal.bg_color = tree.color
-			seal.set_corner_radius_all(2)
-			seal.content_margin_left = 10
-			seal.content_margin_right = 10
-			seal.content_margin_top = 2
-			seal.content_margin_bottom = 2
-			badge.add_theme_stylebox_override("normal", seal)
-			badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			name_row.add_child(badge)
-		elif Skills.IN_SERVICE:
-			var pick := _chip("AKTIVIEREN", _choose_tree.bind(tree_id), true, 118)
-			pick.custom_minimum_size = Vector2(118, 28)
-			pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			name_row.add_child(pick)
-		list.add_child(name_row)
-		# The tree in force stands out: a frame in its colour. The resting ones stay a shade
-		# darker, but every one of them takes points.
-		if Skills.IN_SERVICE and mine:
-			back_plate.border_width_left = 1
-			back_plate.border_width_right = 1
-			back_plate.border_width_bottom = 1
-			back_plate.bg_color = back_plate.bg_color.lightened(0.045)
-		elif Skills.IN_SERVICE and skills.chosen != "":
-			panel.modulate = Color(1, 1, 1, 0.74)
-		list.add_child(label("%s   ·   %d von %d" % [tree.focus, inside, level - 1], 14, MUTED))
-		# The weapon only this tree may buy, and only while it is in force.
-		for weapon in tree.weapons:
-			var open: bool = skills.weapon_barred(str(weapon)) == ""
-			var state := "FREI  ✓" if open else ("wenn aktiv" if inside >= Skills.WEAPON_NEEDS else "ab %d Punkten" % Skills.WEAPON_NEEDS)
-			list.add_child(label("KLASSENWAFFE  ·  %s  ·  %s" % [Survivor.WEAPONS[weapon].label, state], 13, MINT if open else AMBER, true))
-		var tier := 0
-		for skill in tree.skills:
-			if int(skill.tier) != tier:
-				tier = int(skill.tier)
-				_gap(list, 1)
-				var need: int = Skills.TIER_NEEDS[tier - 1]
-				list.add_child(label("REIHE %d%s" % [tier, "" if need == 0 else "   ·   ab %d Punkten in diesem Weg" % need], 12, AMBER, true))
-			var have := skills.rank(str(skill.id))
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 8)
-			var title := label(str(skill.label), 17, IVORY if have > 0 or not Skills.IN_SERVICE else MUTED, true)
-			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(title)
-			row.add_child(label("●".repeat(have) + "○".repeat(int(skill.ranks) - have), 14, tree.color))
-			if Skills.IN_SERVICE:
-				var more := _chip("+", _learn.bind(str(skill.id)), false, 34)
-				more.custom_minimum_size = Vector2(34, 22)
-				# (Flat, so that a row is no taller than its name: nine abilities must fit.)
-				for state in ["normal", "hover", "pressed", "disabled"]:
-					var flat := more.get_theme_stylebox(state) as StyleBoxFlat
-					flat.content_margin_top = 0
-					flat.content_margin_bottom = 0
-				more.disabled = skills.barred(str(skill.id), totals) != ""
-				more.tooltip_text = skills.barred(str(skill.id), totals)
-				row.add_child(more)
-			list.add_child(row)
-			if Skills.IN_SERVICE and have > 0 and (skill.gives as Dictionary).has("wish"):
-				# The wish: in place of its note the weapon that is named, and a click names
-				# the next one of the list.
-				var named: String = str(skills.wishes.get(tree_id, ""))
-				if not skills.wish_list(tree_id).has(named):
-					named = ""
-				var pick := _chip("WUNSCH  ·  %s  ▸" % ("KEINE GEWÄHLT" if named == "" else str(Survivor.WEAPONS[named].label)), _next_wish.bind(tree_id), named != "", 0)
-				pick.custom_minimum_size = Vector2(0, 21)
-				pick.add_theme_font_size_override("font_size", 13)
-				pick.tooltip_text = "%s. Klick: nächste Waffe der Liste. In Mission 2 liegt sie sicher in einem frühen Waffenlager, auf dem Hof kostet sie %d %% weniger und kommt %d Runden früher." % [Skills.note(skill, have), int(Skills.WISH_CUT * 100.0), Skills.WISH_ROUNDS]
-				for state in ["normal", "hover", "pressed", "disabled"]:
-					var slim := pick.get_theme_stylebox(state) as StyleBoxFlat
-					slim.content_margin_top = 0
-					slim.content_margin_bottom = 0
-				list.add_child(pick)
-				continue
-			var note := label(Skills.note(skill, maxi(1, have)), 13, MUTED)
-			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			note.custom_minimum_size.x = 346
-			list.add_child(note)
-		trees.add_child(panel)
-	_gap(column, 2)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 12)
-	if Skills.IN_SERVICE:
-		# The points of one tree back, for nothing: the other two keep theirs.
-		for tree_id in Skills.TREES:
-			var undo := _chip("PUNKTE ZURÜCK  ·  %s" % Skills.TREES[tree_id].label, _reset_skills.bind(tree_id), false, 244)
-			undo.custom_minimum_size = Vector2(244, 46)
-			undo.tooltip_text = "Nimmt die Punkte dieses Wegs zurück: Du kannst sie neu vergeben. Die anderen Wege behalten ihre."
-			undo.disabled = skills.spent(tree_id) == 0
-			foot.add_child(undo)
-	column.add_child(foot)
-	return back
 
 ## The counter of the weapon shop or the workbench: a screen of its own (ShopScreen) that is
 ## built once and refreshes itself when something is bought.

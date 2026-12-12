@@ -18,21 +18,21 @@ const WEAPONS := {
 	# (rotor: steps to a turn, see _rotor). In its numbers it lies between the AK and the
 	# M21E: 370 damage a second while it fires (AK 360, M21E 380), a magazine half as big
 	# again as the AK's, a slower reload. Sold from round three. Parts: see ATTACHMENTS.
-	"wirbel": {"label": "WIRBEL W-45", "slot": 1, "price": 600, "from_round": 3, "sound": "wirbel", "magazine": 45, "reserve_max": 270, "reload_time": 3.0, "interval": 0.095, "casing": "rifle", "damage": 37.0, "head_multiplier": 2.4, "spread": 0.016, "kick": 0.0125, "flash": 1.2, "rotor": 8, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
+	"wirbel": {"label": "WIRBEL W-45", "slot": 1, "price": 600, "sound": "wirbel", "magazine": 45, "reserve_max": 270, "reload_time": 3.0, "interval": 0.095, "casing": "rifle", "damage": 37.0, "head_multiplier": 2.4, "spread": 0.016, "kick": 0.0125, "flash": 1.2, "rotor": 8, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
 	# The FALKE (tools/blender_make_falke.py): a battle rifle of the modern modular kind, grey-blue,
 	# 7.62 from a straight box of twenty. It hits hardest of the automatic rifles and fires
 	# slower than the G36: 460 a second while it fires (G36 440, WIRBEL 390), but it holds
 	# twenty and kicks harder, and its reload is slow. Sold from round three. cycle: its
 	# charging handle runs back with the bolt at every shot and its trigger moves (as on the
 	# WIRBEL, without a drum). Parts: see ATTACHMENTS.
-	"falke": {"label": "FALKE SK-17", "slot": 1, "price": 650, "from_round": 3, "sound": "falke", "magazine": 20, "reserve_max": 160, "reload_time": 2.6, "interval": 0.1, "casing": "rifle", "damage": 46.0, "head_multiplier": 2.5, "spread": 0.0105, "kick": 0.0165, "flash": 1.25, "punch": 1.15, "settle": 0.55, "cycle": true, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
+	"falke": {"label": "FALKE SK-17", "slot": 1, "price": 650, "sound": "falke", "magazine": 20, "reserve_max": 160, "reload_time": 2.6, "interval": 0.1, "casing": "rifle", "damage": 46.0, "head_multiplier": 2.5, "spread": 0.0105, "kick": 0.0165, "flash": 1.25, "punch": 1.15, "settle": 0.55, "cycle": true, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
 	# (v0.95) The KOBALT (tools/blender_make_kobalt.py): the service carbine of the blue C.R.U.
 	# soldiers on the FALKE's frame, cobalt blue, a fine line of blue light laid into it, and a blue muzzle
 	# flash (flash_color). Fine-tuned between the G36 and the FALKE: quick (770 a minute) and
 	# steady, 32 rounds; its hits do less than the FALKE's, but it barely climbs, and its
 	# reload is the quickest of the rifles sold from round three. glow: the
 	# light in it glows up a little with every shot (WeaponView.glow_shot).
-	"kobalt": {"label": "KOBALT K-9", "slot": 1, "price": 560, "from_round": 3, "sound": "g36", "magazine": 32, "reserve_max": 224, "reload_time": 2.05, "interval": 0.078, "casing": "rifle", "damage": 33.0, "head_multiplier": 2.8, "spread": 0.0078, "kick": 0.0078, "flash": 0.9, "flash_color": "6fb8ff", "glow": true, "settle": 0.62, "cycle": true, "cues": [[0.15, "g36_mag_out"], [0.62, "g36_mag_in"], [0.85, "g36_bolt"]]},
+	"kobalt": {"label": "KOBALT K-9", "slot": 1, "price": 560, "sound": "g36", "magazine": 32, "reserve_max": 224, "reload_time": 2.05, "interval": 0.078, "casing": "rifle", "damage": 33.0, "head_multiplier": 2.8, "spread": 0.0078, "kick": 0.0078, "flash": 0.9, "flash_color": "6fb8ff", "glow": true, "settle": 0.62, "cycle": true, "cues": [[0.15, "g36_mag_out"], [0.62, "g36_mag_in"], [0.85, "g36_bolt"]]},
 	"p90": {"label": "P90", "slot": 1, "price": 100, "sound": "p90", "magazine": 50, "reserve_max": 250, "reload_time": 2.15, "interval": 0.075, "damage": 23.0, "head_multiplier": 3.0, "spread": 0.016, "kick": 0.0072, "flash": 0.85},
 	# cues: when in its reload each step is heard. Parts for it: see ATTACHMENTS.
 	"ump": {"label": "UMP45", "slot": 1, "price": 220, "sound": "ump", "magazine": 25, "reserve_max": 200, "reload_time": 2.3, "interval": 0.1, "damage": 31.0, "head_multiplier": 2.8, "spread": 0.013, "kick": 0.0095, "flash": 0.9, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
@@ -51,7 +51,7 @@ const WEAPONS := {
 	# share of a pellet's force that reaches the next body behind, and the one behind that
 	# (see _carry; armour, shields and the big ones stop it).
 	"shotgun": {"label": "SCHROTFLINTE", "slot": 1, "price": 250, "sound": "shotgun", "magazine": 8, "reserve_max": 48, "reload_time": 0.4, "interval": 0.7, "damage": 24.0, "head_multiplier": 1.5, "spread": 0.1, "kick": 0.066, "flash": 2.2, "pellets": 12, "carry": [0.7, 0.5], "shells": true, "punch": 3.1, "settle": 0.72, "push": 8.5},
-	# group: the shop tab it is sold on. from_round: the round after which the shop has it.
+	# group: the shop tab it is sold on (which are sold at all: WeaponFinds.STANDARD).
 	"pistol": {"label": "M9 PISTOLE", "slot": 2, "price": 60, "group": "sidearms", "sound": "pistol", "magazine": 15, "reserve_max": 120, "reload_time": 1.35, "interval": 0.15, "damage": 26.0, "head_multiplier": 3.0, "spread": 0.012, "kick": 0.014, "flash": 0.8},
 	"usp": {"label": "USP .45", "slot": 2, "price": 260, "group": "sidearms", "sound": "pistol", "magazine": 12, "reserve_max": 120, "reload_time": 1.65, "interval": 0.22, "semi": true, "damage": 55.0, "head_multiplier": 2.7, "spread": 0.009, "kick": 0.021, "flash": 0.9},
 	"g18": {"label": "G18 AUTOMATIK", "slot": 2, "price": 380, "group": "sidearms", "sound": "pistol", "magazine": 18, "reserve_max": 162, "reload_time": 1.8, "interval": 0.065, "damage": 24.0, "head_multiplier": 2.5, "spread": 0.018, "kick": 0.012, "flash": 0.65},
@@ -61,7 +61,7 @@ const WEAPONS := {
 	# under three physics steps, so that it really fires every third one: 1200 a minute.
 	# Beside the G18 (900 a minute, 24 a hit, 18 rounds) it hits lighter and holds longer:
 	# 320 a second while it fires, 480 a magazine (the G18: 360 and 432).
-	"hornet": {"label": "HORNISSE MP-9", "slot": 2, "price": 380, "group": "sidearms", "from_round": 3, "sound": "hornet", "magazine": 30, "reserve_max": 180, "reload_time": 1.7, "interval": 0.049, "damage": 16.0, "head_multiplier": 2.4, "spread": 0.022, "kick": 0.0075, "flash": 0.7, "casing": "9mm", "buzz": 1.0, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
+	"hornet": {"label": "HORNISSE MP-9", "slot": 2, "price": 380, "group": "sidearms", "sound": "hornet", "magazine": 30, "reserve_max": 180, "reload_time": 1.7, "interval": 0.049, "damage": 16.0, "head_multiplier": 2.4, "spread": 0.022, "kick": 0.0075, "flash": 0.7, "casing": "9mm", "buzz": 1.0, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
 	"revolver": {"label": ".44 MAGNUM", "slot": 2, "price": 220, "group": "sidearms", "sound": "revolver", "magazine": 6, "reserve_max": 60, "reload_time": 2.4, "interval": 0.5, "damage": 110.0, "head_multiplier": 2.4, "spread": 0.006, "kick": 0.05, "flash": 1.5, "punch": 2.0, "settle": 0.8},
 	"autoshotgun": {"label": "AUTO-SCHROTFLINTE", "slot": 3, "price": 500, "group": "heavy", "sound": "autoshotgun", "magazine": 12, "reserve_max": 72, "reload_time": 2.0, "interval": 0.3, "damage": 17.0, "head_multiplier": 1.5, "spread": 0.085, "kick": 0.038, "flash": 2.0, "pellets": 10, "carry": [0.65, 0.4], "punch": 3.4, "settle": 0.7, "push": 4.5, "slam": 1.0},
 	# scope: field of view through the sight. pierce: how many more bodies a bullet goes
@@ -71,25 +71,25 @@ const WEAPONS := {
 	# Combat Arms: one shell a second (its shot takes as long), six in a revolving drum
 	# that is loaded shell by shell (drum: see DRUM; reload_time is one shell). draw:
 	# seconds after it is taken in hand before it can fire.
-	"launcher": {"label": "M32 GRANATWERFER", "slot": 3, "price": 900, "group": "heavy", "from_round": 4, "sound": "launcher", "magazine": 6, "reserve_max": 18, "reload_time": 1.0, "interval": 1.0, "damage": 0.0, "head_multiplier": 1.0, "spread": 0.0, "kick": 0.05, "flash": 0.9, "punch": 2.2, "settle": 0.8, "grenade": true, "drum": true, "draw": 1.2},
+	"launcher": {"label": "M32 GRANATWERFER", "slot": 3, "price": 900, "group": "class", "sound": "launcher", "magazine": 6, "reserve_max": 18, "reload_time": 1.0, "interval": 1.0, "damage": 0.0, "head_multiplier": 1.0, "spread": 0.0, "kick": 0.05, "flash": 0.9, "punch": 2.2, "settle": 0.8, "grenade": true, "drum": true, "draw": 1.2},
 	# spin: seconds the barrels need to come up to speed before the first shot.
 	# The machine gun: a hundred rounds in the box and four boxes more. Shares its key with
 	# the minigun.
-	"mg": {"label": "MASCHINENGEWEHR", "slot": 3, "price": 800, "group": "heavy", "from_round": 3, "sound": "mg", "magazine": 100, "reserve_max": 400, "reload_time": 4.2, "interval": 0.085, "damage": 30.0, "head_multiplier": 2.2, "spread": 0.022, "kick": 0.0085, "flash": 1.2, "cues": [[0.14, "mag_out"], [0.6, "mag_in"], [0.86, "bolt"]]},
+	"mg": {"label": "MASCHINENGEWEHR", "slot": 3, "price": 800, "group": "heavy", "sound": "mg", "magazine": 100, "reserve_max": 400, "reload_time": 4.2, "interval": 0.085, "damage": 30.0, "head_multiplier": 2.2, "spread": 0.022, "kick": 0.0085, "flash": 1.2, "cues": [[0.14, "mag_out"], [0.6, "mag_in"], [0.86, "bolt"]]},
 	# The M21E (its id is mg2), the second machine gun: heavier rounds from a drum of 75 that
 	# hangs under it on the left and comes off whole. Shares its key with the machine gun and
 	# the minigun.
-	"mg2": {"label": "M21E", "slot": 3, "price": 950, "group": "heavy", "from_round": 4, "sound": "mg2", "magazine": 75, "reserve_max": 300, "reload_time": 4.0, "interval": 0.09, "damage": 38.0, "head_multiplier": 2.2, "spread": 0.02, "kick": 0.011, "flash": 1.3, "cues": [[0.14, "mag_out"], [0.6, "mag_in"], [0.86, "bolt"]]},
-	"minigun": {"label": "MINIGUN", "slot": 3, "price": 1500, "group": "heavy", "from_round": 6, "sound": "minigun", "magazine": 200, "reserve_max": 600, "reload_time": 4.5, "interval": 0.045, "damage": 21.0, "head_multiplier": 1.8, "spread": 0.03, "kick": 0.0035, "flash": 1.1, "spin": 0.55},
+	"mg2": {"label": "M21E", "slot": 3, "price": 950, "group": "heavy", "sound": "mg2", "magazine": 75, "reserve_max": 300, "reload_time": 4.0, "interval": 0.09, "damage": 38.0, "head_multiplier": 2.2, "spread": 0.02, "kick": 0.011, "flash": 1.3, "cues": [[0.14, "mag_out"], [0.6, "mag_in"], [0.86, "bolt"]]},
+	"minigun": {"label": "MINIGUN", "slot": 3, "price": 1500, "group": "class", "sound": "minigun", "magazine": 200, "reserve_max": 600, "reload_time": 4.5, "interval": 0.045, "damage": 21.0, "head_multiplier": 1.8, "spread": 0.03, "kick": 0.0035, "flash": 1.1, "spin": 0.55},
 	# semi: one shot for every pull of the trigger. zoom and aim_spread: see ATTACHMENTS.
 	"m14": {"label": "M14", "slot": 1, "price": 320, "sound": "m14", "semi": true, "magazine": 20, "reserve_max": 140, "reload_time": 2.3, "interval": 0.2, "damage": 100.0, "head_multiplier": 2.6, "spread": 0.006, "kick": 0.028, "flash": 1.3, "punch": 1.6, "settle": 0.6, "zoom": 38.0, "aim_spread": 0.3, "pierce": 1},
-	"svd": {"label": "SVD DRAGUNOW", "slot": 3, "price": 650, "group": "heavy", "from_round": 2, "sound": "svd", "semi": true, "magazine": 10, "reserve_max": 60, "reload_time": 2.7, "interval": 0.38, "damage": 165.0, "head_multiplier": 2.4, "spread": 0.02, "kick": 0.04, "flash": 1.4, "punch": 1.8, "settle": 0.85, "scope": 15.0, "pierce": 1},
-	# The three below belong to a tree of abilities each (Skills.TREES, weapons): the shop
-	# sells them only to somebody who has put points into that tree.
+	"svd": {"label": "SVD DRAGUNOW", "slot": 3, "price": 650, "group": "heavy", "sound": "svd", "semi": true, "magazine": 10, "reserve_max": 60, "reload_time": 2.7, "interval": 0.38, "damage": 165.0, "head_multiplier": 2.4, "spread": 0.02, "kick": 0.04, "flash": 1.4, "punch": 1.8, "settle": 0.85, "scope": 15.0, "pierce": 1},
+	# The weapons of the group "class" are the special weapons of the classes
+	# (Skills.CLASSES): neither sold nor found.
 	# flame: no bullets but a stream of fire (see _flame); its magazine is its tank.
 	"flamer": {"label": "FLAMMENWERFER", "slot": 3, "price": 700, "group": "class", "sound": "flamer", "magazine": 150, "reserve_max": 300, "reload_time": 3.2, "interval": 0.06, "damage": 9.0, "head_multiplier": 1.0, "spread": 0.0, "kick": 0.0, "flash": 0.0, "flame": true},
 	# special: factor on what it does to special infected.
-	"nitro": {"label": "DOPPELBÜCHSE .600", "slot": 3, "price": 650, "group": "class", "sound": "nitro", "semi": true, "magazine": 2, "reserve_max": 36, "reload_time": 2.5, "interval": 0.25, "damage": 430.0, "head_multiplier": 1.8, "spread": 0.012, "kick": 0.085, "flash": 1.9, "punch": 3.0, "settle": 0.85, "zoom": 42.0, "aim_spread": 0.3, "special": 1.5, "pierce": 1},
+	"nitro": {"label": "DOPPELBÜCHSE .600", "slot": 3, "price": 650, "group": "heavy", "sound": "nitro", "semi": true, "magazine": 2, "reserve_max": 36, "reload_time": 2.5, "interval": 0.25, "damage": 430.0, "head_multiplier": 1.8, "spread": 0.012, "kick": 0.085, "flash": 1.9, "punch": 3.0, "settle": 0.85, "zoom": 42.0, "aim_spread": 0.3, "special": 1.5, "pierce": 1},
 	# shield: share of its damage that goes through a shield. armour: share of what a
 	# soldier's armour stops that it still stops against this weapon.
 	"fifty": {"label": "M107 KALIBER .50", "slot": 3, "price": 900, "group": "class", "sound": "fifty", "semi": true, "magazine": 5, "reserve_max": 30, "reload_time": 3.4, "interval": 0.7, "damage": 520.0, "head_multiplier": 2.0, "spread": 0.03, "kick": 0.075, "flash": 2.0, "punch": 3.0, "settle": 0.9, "scope": 11.0, "pierce": 4, "shield": 1.0, "armour": 0.0}
@@ -102,9 +102,24 @@ const ORDER := ["rifle", "ak", "g36", "wirbel", "falke", "kobalt", "p90", "ump",
 ## a single sling adds a third. Heavy weapons and purchased sidearms keep one slot each.
 const KINDS := {
 	"primary": {"key": 1, "label": "PRIMÄRWAFFE", "groups": ["weapons"]},
-	"heavy": {"key": 2, "label": "SCHWERE WAFFE", "groups": ["heavy", "class"]},
-	"secondary": {"key": 3, "label": "SEKUNDÄRWAFFE", "groups": ["sidearms"]}
+	"heavy": {"key": 2, "label": "SCHWERE WAFFE", "groups": ["heavy"]},
+	"secondary": {"key": 3, "label": "SEKUNDÄRWAFFE", "groups": ["sidearms"]},
+	# The special weapon of the class (Skills.CLASSES): a place and a key of its own. It is
+	# neither bought nor found and takes no ammunition; what it holds is its charge.
+	"special": {"key": 5, "label": "SPEZIALWAFFE", "groups": ["class"]}
 }
+## The rifles whose bullets go on through the first body with the ability for it.
+const RIFLES := ["rifle", "ak", "g36", "wirbel", "falke", "kobalt", "badger"]
+## What charges the special weapon, as a share of a full load: a kill by the kind of enemy
+## (Skills.kind_of), the death of a boss, and damage to a boss (for all of its health). It
+## does not charge itself: nothing counts that falls within SPECIAL_ECHO seconds of its
+## last shot. A mission begins with SPECIAL_START of a load.
+const SPECIAL_KILL := {"common": 0.025, "special": 0.06, "cru": 0.05}
+const SPECIAL_BOSS_KILL := 0.2
+const SPECIAL_BOSS_HARM := 0.8
+const SPECIAL_ECHO := 2.5
+const SPECIAL_START := 0.5
+const BOSSES := ["crusher", "prowler"]
 ## The fourth group, on key 4 (and on 3 for whoever carries no sidearm): what is thrown or
 ## laid, in the order the key steps through it. One of them is taken in hand and thrown
 ## (the mine: laid) with the trigger; each still has its own key as well (THROW_KEYS, B).
@@ -320,6 +335,27 @@ var heal_level := 0
 ## Seconds the survivor is still strengthened (a heal field has put him back on his feet):
 ## he takes less and his shots do more, see HealField.
 var buff_left := 0.0
+## Seconds his shots still do HealField.POWER_DAMAGE (a medic's field with that ability).
+var power_left := 0.0
+## What the class in force keeps count of (see Skills.CLASSES): seconds a kill still drives
+## him, quick kills in a row and the seconds since the last, kills towards the next grenade,
+## seconds he has been aiming, seconds until he throws an attacker back again, and whether
+## he has got up by himself already in this mission.
+var kill_left := 0.0
+var quick_kills := 0
+var quick_left := 0.0
+var grenade_kills := 0
+var aim_held := 0.0
+var calm := false
+var keep_off_wait := 0.0
+var reserve_used := false
+## The special weapon: rounds earned that do not make a whole one yet, seconds until kills
+## charge it again, the weapon that was in hand before it, and whether its last shot may
+## still be given back.
+var special_part := 0.0
+var special_echo := 0.0
+var before_special := ""
+var refund_due := false
 ## Seconds left in which nothing can hurt somebody who has just been helped up.
 const REVIVE_WARD := 3.0
 var ward_left := 0.0
@@ -689,7 +725,7 @@ func magazine_size() -> int:
 
 ## What the magazine of a weapon holds: more with the workbench's bigger magazine.
 func magazine_of(id: String, preview: String = "") -> int:
-	var size := int(round(int(WEAPONS[id].magazine) * (1.0 + rare(id, "mags"))))
+	var size := int(round(int(WEAPONS[id].magazine) * (1.0 + rare(id, "mags") + (game.skills.value("special_rounds") if id == game.skills.special() else 0.0))))
 	if upgrade(id, "mags") + int(preview == "mags") > 0:
 		size = size * 3 / 2
 	if is_akimbo(id):
@@ -746,6 +782,9 @@ func upgrade(id: String, line: String) -> int:
 ## Whether a line of the workbench does anything for a weapon: nothing to steady on one
 ## that does not kick, no bigger magazine for two barrels.
 static func upgrade_fits(id: String, line: String) -> bool:
+	# (The special weapon is never reloaded and has no reserve.)
+	if kind_of(id) == "special" and line in ["pouch", "drill"]:
+		return false
 	match line:
 		"brace":
 			return float(WEAPONS[id].kick) > 0.0
@@ -781,7 +820,7 @@ func reload_of(id: String, preview: String = "") -> float:
 
 ## Share of its time a reload of a weapon still takes.
 func _quicker(id: String, preview: String = "") -> float:
-	var factor := 1.0 - minf(0.6, game.skills.quicker(id) + float(UPGRADES.drill.step) * (upgrade(id, "drill") + int(preview == "drill")) + rare(id, "reload"))
+	var factor := 1.0 - minf(0.6, (game.skills.value("kill_reload") if kill_left > 0.0 else 0.0) + float(UPGRADES.drill.step) * (upgrade(id, "drill") + int(preview == "drill")) + rare(id, "reload"))
 	return factor * (1.25 if str((inventory.get(id, {}).get("fitted", {}) as Dictionary).get("style", "")) == "akimbo" else 1.0)
 
 ## Seconds one step of loading the drum takes (see DRUM).
@@ -789,7 +828,11 @@ func drum_time(step: String) -> float:
 	return float(DRUM[step][0]) * _quicker(current_weapon)
 
 func filter_capacity() -> float:
-	return MASK_SECONDS[mask_level] * (1.0 + game.skills.value("filter") + mask_bonus)
+	return MASK_SECONDS[mask_level] * (1.0 + mask_bonus)
+
+## How many of a thing from GOODS fit into the pockets.
+func pocket(id: String) -> int:
+	return int(GOODS[id].get("max", 1)) + (int(game.skills.value("grenade_room")) if id == "grenade" else 0)
 
 ## Takes what was bought at the shop counter.
 func take_item(id: String) -> void:
@@ -847,7 +890,7 @@ func _flight(at: Vector3, speed: Vector3, seconds: float, pull: float, damp: flo
 ## strikes (or until its fuse runs out).
 func throw_path(kind: String) -> PackedVector3Array:
 	# A bottle bursts on the first body it strikes; a grenade flies past them.
-	var mask := (1 | 4 | 16) if Throwable.KINDS[kind].get("breaks", false) else (1 | 16)
+	var mask := (1 | 4 | 16) if Throwable.KINDS[kind].get("breaks", false) or (kind == "grenade" and game.skills.has("sticky")) else (1 | 16)
 	return _flight(_throw_origin(), -camera.global_basis.z * 14.0 + Vector3.UP * 3.2 + velocity * 0.5, float(Throwable.KINDS[kind].fuse), 1.0, 0.3, mask)
 
 func _throw_origin() -> Vector3:
@@ -948,7 +991,8 @@ func throw(kind: String) -> void:
 	var body := Throwable.new()
 	body.game = game
 	body.kind = kind
-	body.level = heal_level
+	body.level = (HealField.RAISES if heal_level > 0 else 0) | (HealField.WIDE if game.skills.has("heal_wide") else 0) | (HealField.POWER if game.skills.has("heal_power") else 0)
+	body.sticky = kind == "grenade" and game.skills.has("sticky")
 	game.ordnance.add_child(body)
 	body.global_position = _throw_origin()
 	body.linear_velocity = -camera.global_basis.z * 14.0 + Vector3.UP * 3.2 + velocity * 0.5
@@ -1039,7 +1083,7 @@ func _melee_strike(blade: Dictionary) -> void:
 			continue
 		struck += 1
 		var push := flat.normalized() if flat.length() > 0.05 else ahead
-		var damage: float = float(blade.damage) * game.skills.damage_factor(enemy, false)
+		var damage: float = float(blade.damage) * game.skills.damage_factor(enemy)
 		# How hard the blow was, for the blood if it kills (CombatEffects.death).
 		enemy.set_meta("melee_blow", [weight, bool(motion.edged)])
 		if game.net.joined:
@@ -1163,8 +1207,11 @@ func max_reserve() -> int:
 	return reserve_cap(current_weapon)
 
 ## How much ammunition for a weapon fits into the pockets; an ability makes them deeper.
+## None for a special weapon: it is charged.
 func reserve_cap(id: String, preview: String = "") -> int:
-	return int(round(int(WEAPONS[id].reserve_max) * (1.0 + game.skills.deeper(id) + float(UPGRADES.pouch.step) * (upgrade(id, "pouch") + int(preview == "pouch")) + rare(id, "reserve"))))
+	if kind_of(id) == "special":
+		return 0
+	return int(round(int(WEAPONS[id].reserve_max) * (1.0 + game.skills.value("reserve") + float(UPGRADES.pouch.step) * (upgrade(id, "pouch") + int(preview == "pouch")) + rare(id, "reserve"))))
 
 ## The weapon in hand as it shoots now: its values from the table, changed by whatever is
 ## fitted to it.
@@ -1268,6 +1315,8 @@ func weapon_title(id: String) -> String:
 
 ## "primary", "secondary" or "heavy": the kind a weapon is of.
 static func kind_of(id: String) -> String:
+	if not WEAPONS.has(id):
+		return ""
 	var group := str(WEAPONS[id].get("group", "weapons"))
 	for kind in KINDS:
 		if (KINDS[kind].groups as Array).has(group):
@@ -1324,8 +1373,164 @@ func other_weapon(id: String) -> String:
 
 ## Lays a weapon down for good, with whatever was fitted to it. Not the one in hand.
 func drop_weapon(id: String) -> void:
-	if id != current_weapon and id != "pistol":
+	if id != current_weapon and id != "pistol" and kind_of(id) != "special":
 		inventory.erase(id)
+
+# ---------------------------------------------------------------- the class and its weapon
+
+## The special weapon he carries: that of his class, or "" (in the test room he may have
+## taken others; then it is the one in hand).
+func special_weapon() -> String:
+	if kind_of(current_weapon) == "special":
+		return current_weapon
+	var own: String = game.skills.special()
+	if inventory.has(own):
+		return own
+	var others := carried("special")
+	return "" if others.is_empty() else str(others[0])
+
+## Puts the special weapon of the class in force on his back, with `share` of a full load,
+## and takes that of any other class away.
+func issue_special(share: float = SPECIAL_START) -> void:
+	var own: String = game.skills.special()
+	if kind_of(current_weapon) == "special" and current_weapon != own:
+		equip_weapon(other_weapon(current_weapon), true)
+	for id: String in carried("special"):
+		if id != own:
+			inventory.erase(id)
+	special_part = 0.0
+	if own != "" and not inventory.has(own):
+		inventory[own] = new_record(own)
+		inventory[own].ammo = int(ceil(magazine_of(own) * share))
+
+## How full the special weapon is, 0 to 1.
+func special_share() -> float:
+	var id := special_weapon()
+	if id == "":
+		return 0.0
+	return clampf((int(inventory[id].ammo) + special_part) / float(magazine_of(id)), 0.0, 1.0)
+
+## Loads the special weapon by a share of a full load.
+func charge_special(share: float) -> void:
+	var id := special_weapon()
+	if id == "" or share <= 0.0:
+		return
+	var size := magazine_of(id)
+	var had := int(inventory[id].ammo)
+	if had >= size:
+		return
+	special_part += share * size
+	var whole := int(special_part)
+	special_part -= whole
+	inventory[id].ammo = mini(size, had + whole)
+	if int(inventory[id].ammo) >= size:
+		special_part = 0.0
+		if game.hud != null and controlled:
+			game.hud.kill_feed("%s VOLL GELADEN  ·  %s" % [WEAPONS[id].label, game.keys_of("weapon_%d" % int(KINDS.special.key), 1)], 0, false)
+			game.sounds.play_sound("equip", -4.0, 1.3)
+
+## He has killed an enemy (on a co-op guest's machine the host says so): what his class
+## makes of it. `what`: the enemy's kind; `sort`: Skills.kind_of.
+func scored(what: String, sort: String, headshot: bool) -> void:
+	var skills: Skills = game.skills
+	if special_echo <= 0.0:
+		charge_special(SPECIAL_BOSS_KILL if what in BOSSES else float(SPECIAL_KILL.get(sort, 0.0)))
+	elif current_weapon == skills.special():
+		var record: Dictionary = inventory[current_weapon]
+		if current_weapon == "minigun":
+			record.ammo = mini(magazine_of(current_weapon), int(record.ammo) + int(skills.value("special_feed")))
+		elif refund_due and skills.has("special_refund"):
+			refund_due = false
+			record.ammo = mini(magazine_of(current_weapon), int(record.ammo) + 1)
+	if skills.has("grenade_every"):
+		grenade_kills += 1
+		if grenade_kills >= int(skills.value("grenade_every")):
+			grenade_kills = 0
+			if int(items.grenade) < pocket("grenade"):
+				take_item("grenade")
+				game.hud.kill_feed("NACHSCHUB  ·  SPLITTERGRANATE", 0, false)
+	if down:
+		return
+	kill_left = Skills.KILL_RUSH
+	if sort == "special":
+		_mend(skills.value("trophy"))
+	if health < Skills.WIND_BELOW:
+		_mend(skills.value("second_wind"))
+	if skills.has("frenzy"):
+		quick_kills = quick_kills + 1 if quick_left > 0.0 else 1
+		quick_left = Skills.FRENZY_GAP
+		if quick_kills >= int(skills.value("frenzy")) and kind_of(current_weapon) != "special":
+			quick_kills = 0
+			if ammo < magazine_size():
+				ammo = magazine_size()
+				reload_left = 0.0
+				loading_shells = false
+				game.hud.kill_feed("BLUTRAUSCH  ·  MAGAZIN VOLL", 0, false)
+				game.sounds.play_sound("mag_in")
+
+func _mend(amount: float) -> void:
+	if amount > 0.0 and health > 0.0:
+		health = minf(100.0, health + amount)
+
+## Counts down what the class keeps count of.
+func _run_class(delta: float) -> void:
+	power_left = maxf(0.0, power_left - delta)
+	kill_left = maxf(0.0, kill_left - delta)
+	quick_left = maxf(0.0, quick_left - delta)
+	keep_off_wait = maxf(0.0, keep_off_wait - delta)
+	special_echo = maxf(0.0, special_echo - delta)
+	# In the test room it loads by itself.
+	if game.sandbox != null and game.sandbox.on and special_echo <= 0.0:
+		for id: String in carried("special"):
+			if id != special_weapon():
+				inventory[id].ammo = magazine_of(id)
+		charge_special(0.15 * delta)
+
+## Whether somebody of the team lies on the ground (for the medic).
+func _mate_down() -> bool:
+	if game.net.active and is_instance_valid(game.net.remote) and game.net.remote.down:
+		return true
+	return game.team.any(func(mate: Teammate) -> bool: return is_instance_valid(mate) and mate.down)
+
+## What his class takes off a blow that hurts him.
+func _class_ward() -> float:
+	var skills: Skills = game.skills
+	var left := 1.0
+	if skills.has("crowd_ward"):
+		var near := 0
+		for node in get_tree().get_nodes_in_group("infected"):
+			var enemy := node as Infected
+			if not enemy.dead and enemy.global_position.distance_to(global_position) < Skills.CROWD_REACH:
+				near += 1
+		if near >= Skills.CROWD_COUNT:
+			left -= skills.value("crowd_ward")
+	if skills.has("guardian_ward") and _mate_down():
+		left -= skills.value("guardian_ward")
+	return left
+
+## Somebody has struck him: now and then the hunter throws whoever it was back.
+func _keep_off(from: Vector3) -> void:
+	if not game.skills.has("keep_off") or keep_off_wait > 0.0 or from == Vector3.INF:
+		return
+	var best: Infected = null
+	var best_gap := 3.2
+	for node in get_tree().get_nodes_in_group("infected"):
+		var enemy := node as Infected
+		var gap := enemy.global_position.distance_to(global_position)
+		if not enemy.dead and gap < best_gap:
+			best_gap = gap
+			best = enemy
+	if best == null:
+		return
+	keep_off_wait = game.skills.value("keep_off")
+	var push := best.global_position - global_position
+	push.y = 0.0
+	push = push.normalized() if push.length() > 0.05 else -global_basis.z
+	if game.net.joined:
+		game.net.report_shove(best, push, 0.0)
+	else:
+		best.shove(push, 7.5, 1.2, 0.0)
+	game.sounds.play_sound("melee_heavy", -3.0, 0.9)
 
 ## The issued M9 always has reserve ammunition. Any sidearm used while down does too.
 func infinite_ammo() -> bool:
@@ -1335,6 +1540,8 @@ func infinite_ammo() -> bool:
 ## its pockets hold.
 func resupply(share: float) -> void:
 	for id in inventory:
+		if kind_of(id) == "special":
+			continue
 		var cap := reserve_cap(id)
 		inventory[id].reserve = mini(cap, int(inventory[id].reserve) + int(ceil(cap * share)))
 
@@ -1401,6 +1608,8 @@ func equip_weapon(id: String, silent: bool = false) -> bool:
 	if not inventory.has(id): return false
 	if down and kind_of(id) != "secondary": return false
 	if id == current_weapon: return true
+	if kind_of(id) == "special" and kind_of(current_weapon) != "special":
+		before_special = current_weapon
 	# Cancelling a reload never transfers rounds; each weapon owns its ammo.
 	reload_left = 0
 	loading_shells = false
@@ -1447,6 +1656,9 @@ func _select_slot(slot: int) -> void:
 	if slot == THROW_GROUP_KEY:
 		select_throwable()
 		return
+	if slot == int(KINDS.special.key):
+		_toggle_special()
+		return
 	for kind in KINDS:
 		if int(KINDS[kind].key) != slot:
 			continue
@@ -1466,6 +1678,35 @@ func _select_slot(slot: int) -> void:
 		elif owned.has(current_weapon):
 			back = str(owned[(owned.find(current_weapon) + 1) % owned.size()])
 		equip_weapon(back if owned.has(back) else str(owned[0]))
+
+## The key of the special weapon: takes it in hand, and pressed again the weapon that was
+## there before. An empty one stays on his back.
+func _toggle_special() -> void:
+	var owned := carried("special")
+	if owned.is_empty():
+		return
+	if throw_in_hand:
+		put_away()
+	if kind_of(current_weapon) == "special":
+		var next: int = owned.find(current_weapon) + 1
+		if next < owned.size():
+			equip_weapon(str(owned[next]))
+		else:
+			_leave_special()
+		return
+	var id := special_weapon() if owned.size() == 1 else str(owned[0])
+	if int(inventory[id].ammo) <= 0:
+		game.hud.announce("%s LÄDT  ·  %d %%" % [WEAPONS[id].label, int(special_share() * 100.0)], "Abschüsse und Treffer gegen Bosse laden sie auf.", 2.0)
+		game.sounds.play_sound("click")
+		return
+	equip_weapon(id)
+
+## Back to the weapon that was in hand before the special one.
+func _leave_special() -> void:
+	var back := before_special if inventory.has(before_special) else other_weapon(current_weapon)
+	if back == "" or kind_of(back) == "special":
+		back = str(inventory.keys().filter(func(id: String) -> bool: return kind_of(id) != "special")[0])
+	equip_weapon(back)
 
 ## The throwables the survivor has, in the order of their key.
 func throwables() -> Array:
@@ -1497,9 +1738,9 @@ func put_away() -> void:
 	if game.hud != null:
 		game.hud.loadout()
 
-## Mouse wheel: the next weapon the survivor owns.
+## Mouse wheel: the next weapon the survivor owns (the special one has its key).
 func _cycle(step: int) -> void:
-	var owned: Array = ORDER.filter(func(id: String) -> bool: return inventory.has(id))
+	var owned: Array = ORDER.filter(func(id: String) -> bool: return inventory.has(id) and kind_of(id) != "special")
 	if owned.size() > 1:
 		equip_weapon(owned[posmod(owned.find(current_weapon) + step, owned.size())])
 
@@ -1542,7 +1783,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("reload"):
 		start_reload()
-	for slot in range(1, THROW_GROUP_KEY + 1):
+	for slot in range(1, int(KINDS.special.key) + 1):
 		if event.is_action_pressed("weapon_%d" % slot):
 			_select_slot(slot)
 	if event.is_action_pressed("throw_grenade"):
@@ -1578,6 +1819,7 @@ func _physics_process(delta: float) -> void:
 	buff_left = maxf(0.0, buff_left - delta)
 	ward_left = maxf(0.0, ward_left - delta)
 	_regenerate(delta)
+	_run_class(delta)
 	if view_light != null:
 		var env := get_world_3d().environment
 		var ambient := Color(env.ambient_light_color * env.ambient_light_energy, 1.0) if env != null else Color(0.08, 0.08, 0.09)
@@ -1703,13 +1945,18 @@ func _physics_process(delta: float) -> void:
 		sprint = not crouched
 	camera.position.y = lerpf(camera.position.y, 0.42 if down else (CROUCH_EYE if crouched else 1.62), minf(1.0, delta * 6.0 if down else delta * 10.0))
 	var speed := 6.6 if sprint else 4.3
-	if aiming:
+	aim_held = aim_held + delta if aiming else 0.0
+	if aiming and not game.skills.has("stalk"):
 		speed = 2.6
 	if crouched:
 		speed = minf(speed, CROUCH_SPEED)
 	if WEAPONS[current_weapon].has("spin"):
-		# The rotary gun weighs as much as a small child (less to a breacher who stands firm).
-		speed *= lerpf(0.72, 1.0, minf(1.0, game.skills.value("carry")))
+		# The rotary gun weighs as much as a small child (nothing to who has learnt to run with it).
+		speed *= 1.0 if game.skills.has("special_ready") else 0.72
+	if kill_left > 0.0:
+		speed *= 1.0 + game.skills.value("kill_speed")
+	if game.skills.has("guardian_speed") and _mate_down():
+		speed *= 1.0 + game.skills.value("guardian_speed")
 	# Deep water (HiveAreale.run_waters): every step a struggle as well.
 	speed *= wade
 	if clung_by != null:
@@ -1759,6 +2006,9 @@ func _fire_inputs(delta: float, allowed: bool) -> void:
 				shoot(hand)
 	elif firing and spin >= 1.0 and trigger_free():
 		shoot()
+	# An empty special weapon goes back on his shoulder by itself.
+	if kind_of(current_weapon) == "special" and ammo <= 0 and shot_cooldown <= 0.0 and not down and not game.sandbox.on:
+		_leave_special()
 
 ## False while a weapon that fires single shots waits for the trigger to be let go.
 func trigger_free(hand: int = 1) -> bool:
@@ -1773,6 +2023,8 @@ func _spin(delta: float, firing: bool) -> void:
 			spin_voice.stop()
 		return
 	spin = move_toward(spin, 1.0 if firing and ammo > 0 and reload_left <= 0 else 0.0, delta / float(data.spin))
+	if firing and ammo > 0 and game.skills.has("special_ready"):
+		spin = 1.0
 	var barrels := weapon.find_child("Barrels", true, false) as Node3D
 	if barrels != null:
 		barrels.rotation.z -= spin * 34.0 * delta
@@ -1845,12 +2097,12 @@ func _launch(data: Dictionary) -> void:
 	shell.kind = "grenade"
 	shell.impact = true
 	shell.shooter = self
-	shell.boost = 1.0 + UPGRADE_SHARE * weapon_level + game.skills.value("damage_heavy")
+	shell.boost = 1.0 + UPGRADE_SHARE * weapon_level
 	game.ordnance.add_child(shell)
 	shell.global_position = camera.global_position - camera.global_basis.z * 0.7 - camera.global_basis.y * 0.12
 	shell.linear_velocity = -camera.global_basis.z * LAUNCH_SPEED + Vector3.UP * LAUNCH_LIFT
 	game.fx.launch_smoke(shell.global_position, -camera.global_basis.z)
-	var kick: float = float(data.kick) * (1.0 - game.skills.steadier(current_weapon))
+	var kick: float = float(data.kick)
 	camera.rotation.x = minf(1.35, camera.rotation.x + kick)
 	climb += kick * float(data.get("settle", 0.0))
 	if game.net.active:
@@ -1927,14 +2179,18 @@ func _show_flame(on: bool) -> void:
 ## whose hits the host works out, also reports here what his weapon and his abilities
 ## take off a soldier's armour.
 func _bonus(data: Dictionary, enemy: Infected, headshot: bool) -> float:
-	var factor: float = game.skills.damage_factor(enemy, headshot, current_weapon)
+	var factor: float = game.skills.damage_factor(enemy)
+	if calm:
+		factor *= 1.0 + game.skills.value("calm_shot")
 	if buff_left > 0.0:
 		factor *= HealField.BUFF_DAMAGE
+	if power_left > 0.0:
+		factor *= HealField.POWER_DAMAGE
 	factor *= game.heal.aim_at(global_position)
 	if Skills.kind_of(enemy) == "special":
 		factor *= float(data.get("special", 1.0))
 	if game.net.joined and enemy is CruSoldier:
-		factor *= (enemy as CruSoldier).armour_gain(float(data.get("armour", 1.0)) * game.skills.armour_left())
+		factor *= (enemy as CruSoldier).armour_gain(float(data.get("armour", 1.0)))
 	return factor
 
 ## Where the pellets of a blast go: offsets across and up from the line of aim (tangents),
@@ -2399,6 +2655,13 @@ func shoot(hand: int = 1) -> void:
 		ammo -= 1
 		trigger_held = true
 		shot_cooldown = float(data.interval)
+	# The first shot after a second of aiming is the calm one.
+	calm = aiming and aim_held >= Skills.CALM_SECONDS
+	aim_held = 0.0
+	var is_special := kind_of(current_weapon) == "special"
+	if is_special:
+		special_echo = SPECIAL_ECHO
+		refund_due = true
 	if data.has("flame"):
 		_flame(data)
 		return
@@ -2493,9 +2756,8 @@ func shoot(hand: int = 1) -> void:
 			if head_zone:
 				target = target.get_meta("infected")
 			var shielded: bool = target is Infected and (target as Infected).blocks(direction)
-			# A shield stops a bullet, unless an ability lets this weapon shoot through it.
-			# A few weapons do so by themselves.
-			var share: float = maxf(game.skills.shield_share(current_weapon), float(data.get("shield", 0.0))) if shielded else 1.0
+			# A shield stops a bullet; a few weapons shoot through it.
+			var share: float = float(data.get("shield", 0.0)) if shielded else 1.0
 			if shielded and share <= 0.0:
 				# It rings off a shield: no blood, no harm, and the bullet stops there.
 				if marks < 4:
@@ -2547,7 +2809,7 @@ func shoot(hand: int = 1) -> void:
 					game.fx.dust(endpoint, hit.normal)
 			marks += 1
 			var passes := int(data.get("pierce", 0))
-			if passes == 0 and target is Infected and current_weapon in Skills.RIFLES and Skills.kind_of(target as Infected) == "common" and game.skills.value("pierce_common") > 0.0:
+			if passes == 0 and target is Infected and current_weapon in RIFLES and not (target as Infected).kind in BOSSES and game.skills.has("pierce"):
 				passes = 1
 			if passes > 0 and target is Infected and (not shielded or share > 0.0):
 				endpoint = _pierce(data, passes, direction, target as Infected, struck, endpoint)
@@ -2562,6 +2824,8 @@ func shoot(hand: int = 1) -> void:
 	var any_infected := false
 	# Whatever landed, landed on the Crusher's shell: the answer says that it was wasted.
 	var all_dull := true
+	var marks_target: bool = game.skills.has("mark")
+	var stuns: float = game.skills.value("special_stun") if current_weapon == "fifty" else 0.0
 	for enemy in struck:
 		var entry: Dictionary = struck[enemy]
 		any_head = any_head or entry.headshot
@@ -2574,9 +2838,13 @@ func shoot(hand: int = 1) -> void:
 		var push := 0.0
 		if data.has("push") and not bool(entry.get("through", false)):
 			push = float(data.push) * float(entry.pellets) / pellets * clampf(1.0 - (float(entry.near) - PUSH_NEAR) / (PUSH_FAR - PUSH_NEAR), 0.0, 1.0)
+		if not is_special and (enemy as Infected).kind in BOSSES:
+			charge_special(minf(1.0, float(entry.damage) * (Infected.SHELL_SHARE if (enemy as Infected).hardened() else 1.0) / (enemy as Infected).max_health) * SPECIAL_BOSS_HARM)
 		if game.net.joined:
 			# The host decides what the hit does; show the flinch right away.
-			game.net.report_hit(enemy, entry.damage, entry.direction, entry.headshot, bool(entry.get("through", false)), push)
+			game.net.report_hit(enemy, entry.damage, entry.direction, entry.headshot, bool(entry.get("through", false)), push, marks_target, stuns)
+			if marks_target:
+				(enemy as Infected).mark()
 			(enemy as Infected).show_cue("hit", [1.0, float(entry.damage) / (enemy as Infected).max_health * 2.5])
 		else:
 			# A bullet that went through a shield is not stopped by it a second time.
@@ -2592,6 +2860,14 @@ func shoot(hand: int = 1) -> void:
 			any_kill = any_kill or ((enemy as Infected).dead and (enemy as Infected).health <= 0.0)
 			if push >= PUSH_LEAST:
 				(enemy as Infected).blown(entry.direction, push)
+			if marks_target:
+				(enemy as Infected).mark()
+			if stuns > 0.0:
+				(enemy as Infected).stun(stuns)
+	calm = false
+	# A shot in the head gives the bullet back (not that of the special weapon).
+	if any_head and not is_special and pellets == 1 and game.skills.has("thrift"):
+		ammo = mini(magazine_size(), ammo + 1)
 	if not struck.is_empty() and all_dull and not any_kill:
 		game.hud.hit_marker(false, true, true)
 		game.sounds.confirm_dull()
@@ -2605,7 +2881,7 @@ func shoot(hand: int = 1) -> void:
 		game.alarm(origin, -camera.global_basis.z)
 	if game.net.active:
 		game.net.send_shot(origin, endpoint, str(data.sound))
-	var kick: float = float(data.kick) * (0.55 if aiming and pellets == 1 else 1.0) * (CROUCH_RECOIL if crouched else 1.0) * (1.0 - game.skills.steadier(current_weapon))
+	var kick: float = float(data.kick) * (0.55 if aiming and pellets == 1 else 1.0) * (CROUCH_RECOIL if crouched else 1.0)
 	camera.rotation.x = minf(1.35, camera.rotation.x + kick)
 	climb += kick * float(data.get("settle", 0.0))
 	rotate_y(randf_range(-kick, kick) * 0.35)
@@ -2673,15 +2949,18 @@ func drum_done() -> float:
 ## the survivors), "burst" (any other blast), or "" for a blow. `by`: what kind of enemy
 ## dealt it ("common", "special", "cru"), where that is known.
 func _regenerate(delta: float) -> void:
+	var top := maxf(REGEN_CAP, game.skills.value("regen_cap"))
 	regen_wait = maxf(0.0, regen_wait - delta)
-	regenerating = regen_wait <= 0.0 and not down and controlled and health > 0.0 and health < REGEN_CAP
+	regenerating = regen_wait <= 0.0 and not down and controlled and health > 0.0 and health < top
 	if regenerating:
-		health = minf(REGEN_CAP, health + REGEN_RATE * delta)
+		health = minf(top, health + REGEN_RATE * delta)
 
 func receive_damage(amount: float, from: Vector3 = Vector3.INF, kind: String = "", by: String = "") -> void:
 	if not controlled or health <= 0 or ward_left > 0.0:
 		return
-	amount *= game.skills.harm_factor(kind, by)
+	amount *= game.skills.harm_factor(kind) * _class_ward()
+	if kind == "" and by != "":
+		_keep_off(from)
 	if buff_left > 0.0:
 		amount *= HealField.BUFF_WARD
 	# (From here on a blast is a blow like any other: armour takes its share of it.)
@@ -2696,7 +2975,7 @@ func receive_damage(amount: float, from: Vector3 = Vector3.INF, kind: String = "
 	var spared: bool = game.sandbox.on and game.sandbox.god
 	if armor > 0.0 and kind == "" and not spared:
 		var absorbed := minf(armor, amount * ARMOR_SHARE)
-		# (A breacher's vest takes the same share of a hit and wears more slowly.)
+		# (A grenadier's vest takes the same share of a hit and wears more slowly.)
 		armor -= absorbed / (1.0 + game.skills.value("armour_hold"))
 		amount -= absorbed
 	health = maxf(0, health - (0.0 if spared else amount))
@@ -2717,7 +2996,15 @@ func receive_damage(amount: float, from: Vector3 = Vector3.INF, kind: String = "
 		hurt_amount = 0.3
 		game.hud.announce("GEFALLEN", "Im Einsatz wärst du jetzt am Boden. Im Testraum stehst du sofort wieder.", 3.0)
 	elif health <= 0:
-		if int(items.revive) > 0:
+		if game.skills.has("last_reserve") and not reserve_used:
+			# The medic's last reserve: once in a mission he is up again by himself.
+			reserve_used = true
+			health = 50.0
+			hurt_amount = 0.3
+			ward_left = REVIVE_WARD
+			game.hud.announce("LETZTE RESERVE", "Du stehst von allein wieder auf. Das geht nur einmal pro Einsatz.", 3.0)
+			game.sounds.play_sound("syringe")
+		elif int(items.revive) > 0:
 			# The adrenaline shot keeps the survivor standing, once.
 			items.revive = int(items.revive) - 1
 			health = 50.0
@@ -2764,12 +3051,13 @@ func strengthen(seconds: float) -> void:
 	buff_left = maxf(buff_left, seconds)
 	game.hud.announce("GESTÄRKT", "Für %d Sekunden steckst du mehr weg und triffst härter." % int(seconds), 2.5)
 
-func get_up() -> void:
+## `ward`: seconds in which nothing can hurt him (longer when a medic helped him up).
+func get_up(ward: float = REVIVE_WARD) -> void:
 	down = false
 	health = 50.0
 	hurt_amount = 0.0
-	ward_left = REVIVE_WARD
-	game.hud.announce("WIEDER AUF DEN BEINEN", "Drei Sekunden unverwundbar.", 2.5)
+	ward_left = maxf(REVIVE_WARD, ward)
+	game.hud.announce("WIEDER AUF DEN BEINEN", "%s Sekunden unverwundbar." % ("Drei" if ward_left < 4.0 else "Fünf"), 2.5)
 
 ## Camera shake that fades with distance from its source.
 func shake_from(source: Vector3, strength: float, reach: float) -> void:
@@ -2801,6 +3089,18 @@ func reset_survivor() -> void:
 	down = false
 	inventory = {"rifle": {"ammo": int(WEAPONS.rifle.magazine), "reserve": reserve_cap("rifle"), "level": 0}, "pistol": {"ammo": int(WEAPONS.pistol.magazine), "reserve": reserve_cap("pistol"), "level": 0}}
 	equip_weapon("rifle", true)
+	before_special = ""
+	issue_special()
+	power_left = 0.0
+	kill_left = 0.0
+	quick_kills = 0
+	quick_left = 0.0
+	grenade_kills = 0
+	aim_held = 0.0
+	calm = false
+	keep_off_wait = 0.0
+	special_echo = 0.0
+	reserve_used = false
 	_show_parts()
 	reload_left = 0
 	loading_shells = false

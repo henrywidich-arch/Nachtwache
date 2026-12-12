@@ -180,6 +180,19 @@ func farm() -> void:
 	other = await probe("farm_pickup", {"key": "%d:0" % int(task.id)})
 	expect(bool(task.items[0].done) and int(other.get("farm_picked", 0)) == 1, "One guest press picks up an aimed-at farm objective through the real RPC and synchronizes completion")
 	game.mission._drop_tasks()
+	# Each player has weapon crates of his own; the match goes on behind the choice.
+	var finds: WeaponFinds = game.weapon_finds
+	finds.clear()
+	finds.round_over(2)
+	if is_instance_valid(finds.crate):
+		game.player.global_position = finds.crate.global_position + finds.crate.global_position.direction_to(Vector3.ZERO) * 0.8 + Vector3(0, 0.05, 0)
+		game.player.camera.look_at(finds.crate.global_position + Vector3(0, 0.3, 0))
+	await wait(0.1)
+	var used: bool = finds.use()
+	var open: bool = used and game.overlay == "pick" and game.player.menu_open and game.state == "playing" and not get_tree().paused
+	var gun := str((finds.pending[0] as Array)[0])
+	game.take_pick(gun)
+	expect(open and game.overlay == "" and not game.player.menu_open and game.player.inventory.has(gun) and finds.pending.is_empty(), "A weapon crate offers its three weapons in a co-op match without stopping it")
 	game.finish(true)
 	await wait(0.4)
 	other = await probe("inspect")

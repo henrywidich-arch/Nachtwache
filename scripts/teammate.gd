@@ -138,7 +138,7 @@ var damage_factor := 1.0
 ## To those who hunt the survivors this one seems that many times further away than it
 ## is: they go for the others first.
 var overlooked := 1.0
-## Something it was sent to see to (MissionDirector._assign_jobs): {task, index, pos, kind}.
+## A post it was sent to and keeps (HiveDirector._stay): {kind, pos}.
 var job: Dictionary = {}
 ## A counter it goes to on its own (the second mission: HiveDirector._send_shopping) to
 ## take up another weapon there - for its looks: how its weapon fires and what it does stay
@@ -160,6 +160,10 @@ var tending: Teammate
 ## Seconds it is still strengthened (a heal field has put it back on its feet): it takes
 ## less and its shots do more, see HealField.
 var buff_left := 0.0
+## Seconds its shots still do HealField.POWER_DAMAGE, and seconds nothing can hurt it (a
+## medic has helped it up).
+var power_left := 0.0
+var ward_left := 0.0
 ## Where it stands while it follows (see _post_near), worked out now and then.
 var post := Vector3.INF
 var post_left := 0.0
@@ -247,7 +251,7 @@ func outfit(armor: int, rounds: int) -> void:
 ## The factor on what its shots do: the shop's ammunition, how far along the night is,
 ## and whether it is strengthened.
 func strength() -> float:
-	return damage_factor * arms() * lerpf(GREEN_DAMAGE, 1.0, seasoned()) * (HealField.BUFF_DAMAGE if buff_left > 0.0 else 1.0) * game.heal.aim_at(global_position)
+	return damage_factor * arms() * lerpf(GREEN_DAMAGE, 1.0, seasoned()) * (HealField.BUFF_DAMAGE if buff_left > 0.0 else 1.0) * (HealField.POWER_DAMAGE if power_left > 0.0 else 1.0) * game.heal.aim_at(global_position)
 
 ## The step its weapon has reached by itself in a round (or a stage of the second mission).
 static func arms_level(wave: int) -> int:
@@ -433,7 +437,8 @@ func _lob(kind: String, at: Vector3) -> Throwable:
 	body.game = game
 	body.kind = kind
 	body.friendly = true
-	body.level = int(game.player.heal_level)
+	body.shooter = self
+	body.level = HealField.RAISES if int(game.player.heal_level) > 0 else 0
 	game.ordnance.add_child(body)
 	var from := eye() + Vector3(0, 0.25, 0)
 	body.global_position = from
@@ -598,6 +603,8 @@ func _physics_process(delta: float) -> void:
 	if not game.is_playing():
 		return
 	hurt_sound_left -= delta
+	power_left = maxf(0.0, power_left - delta)
+	ward_left = maxf(0.0, ward_left - delta)
 	if buff_left > 0.0:
 		buff_left -= delta
 		if buff_left <= 0.0 and not down:
@@ -713,15 +720,6 @@ func _physics_process(delta: float) -> void:
 		if not travelling or errand_left <= 0.0:
 			errand = Vector3.INF
 			errand_gun = ""
-	elif not job.is_empty() and order != "hold":
-		# Sent to see to something: there it runs, and there it works (or stands guard).
-		goal = job.pos
-		var gap := goal - global_position
-		var reach := 2.0 if str(job.kind) == "zone" else MissionDirector.SQUAD_REACH
-		travelling = Vector2(gap.x, gap.z).length() > reach or absf(gap.y) > 1.2
-		pace = RUN_SPEED
-		if not travelling:
-			game.mission.squad_use(job, delta)
 	elif order == "hold":
 		# Stays on the spot it was sent to.
 		goal = hold_point
@@ -982,7 +980,7 @@ func mend(delta: float) -> void:
 	health = minf(max_health * MEND_TOP, health + max_health * MEND_RATE * delta)
 
 func receive_damage(amount: float, from: Vector3 = Vector3.INF, _kind: String = "", _by: String = "") -> void:
-	if not is_targetable():
+	if not is_targetable() or ward_left > 0.0:
 		return
 	unhurt = 0.0
 	health = maxf(0.0, health - amount * ARMOUR * (HealField.BUFF_WARD if buff_left > 0.0 else 1.0))
@@ -1054,12 +1052,13 @@ func revive(full: bool = false) -> void:
 ## Somebody at its side helps it up: called every frame while he does. The getting up IS
 ## the help - it rises while it is held, which takes Game.REVIVE_SECONDS, and stands when
 ## that time is up (true then). Let go, it sinks back (see _recover).
-func lift(delta: float) -> bool:
+## `pace`: how many times as fast as usual whoever helps does it (a medic).
+func lift(delta: float, pace: float = 1.0) -> bool:
 	if not down:
 		return false
 	if lifted <= 0.0:
-		visual.rise(float(game.REVIVE_SECONDS))
-	lifted += delta
+		visual.rise(float(game.REVIVE_SECONDS) / pace)
+	lifted += delta * pace
 	lift_held = LIFT_GRACE
 	if lifted < float(game.REVIVE_SECONDS):
 		return false

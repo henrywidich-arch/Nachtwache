@@ -255,7 +255,8 @@ func help_from_partner(delta: float) -> void:
 		return
 	for node in game.mates.get_children():
 		if node is Teammate and node.down and node.global_position.distance_to(game.net.remote.global_position) < 2.8:
-			if node.lift(delta):
+			if node.lift(delta, game.net.remote.lift_pace):
+				node.ward_left = game.net.remote.raise_ward
 				game.stats.revives += 1
 				game.net.remote.assisted += 1
 			return

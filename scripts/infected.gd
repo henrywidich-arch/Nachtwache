@@ -517,6 +517,10 @@ var head_hits := 0
 var head_hits_left := 0.0
 ## Seconds this one stays strengthened by a Medic's gas.
 var warded := 0.0
+## Until when (Time.get_ticks_msec) a hunter's mark lies on it, and its sign.
+const MARK_GAIN := 1.15
+var mark_until := 0
+var mark_sign: Label3D
 ## The Medic's gas as it is seen, how long it has been creeping, and when it next works
 ## on those who touch it.
 var cloud: Node3D
@@ -1363,8 +1367,7 @@ func _cling(delta: float, target: Vector3, distance: float, same_floor: bool) ->
 func shake() -> void:
 	if clung_to == null or dead:
 		return
-	# An ability of the player it hangs on makes every press count for more.
-	shaken += SHAKE_STEP * (1.0 + (game.skills.value("shake") if clung_to == game.player else 0.0))
+	shaken += SHAKE_STEP
 	if shaken >= 1.0:
 		release(true)
 
@@ -1774,6 +1777,9 @@ func receive_hit(amount: float, direction: Vector3, headshot: bool = false, sour
 		amount *= CLOUD_WARD
 	if fresh > 0.0:
 		amount *= HiveEntries.FRESH_WARD
+	# Marked by a hunter, it takes more from everybody.
+	if mark_until > Time.get_ticks_msec():
+		amount *= MARK_GAIN
 	if kind == "crusher":
 		amount = _bear(amount)
 	health -= amount
@@ -1812,6 +1818,32 @@ func receive_hit(amount: float, direction: Vector3, headshot: bool = false, sour
 	# A shot that does not stop it may make it duck aside (if it is far enough off, see _juke).
 	if kind in JUKE_KINDS and juke_left <= 0.0 and juke_wait < 4.0 and randf() < JUKE_ON_HIT:
 		juke_wait = 0.0
+
+## A hunter's mark (Skills: "mark"): for a while it takes MARK_GAIN of everybody's hits, and
+## a small sign over its head says so.
+func mark() -> void:
+	if dead:
+		return
+	mark_until = Time.get_ticks_msec() + int(Skills.MARK_SECONDS * 1000.0)
+	if mark_sign != null:
+		return
+	mark_sign = Label3D.new()
+	mark_sign.text = "▼"
+	mark_sign.font_size = 40
+	mark_sign.pixel_size = 0.0045
+	mark_sign.modulate = Color("ffc34d")
+	mark_sign.outline_size = 8
+	mark_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mark_sign.position.y = float(spec.height) + 0.35
+	add_child(mark_sign)
+	_watch_mark()
+
+func _watch_mark() -> void:
+	while not dead and mark_until > Time.get_ticks_msec():
+		await get_tree().create_timer(0.4).timeout
+	if is_instance_valid(mark_sign):
+		mark_sign.queue_free()
+	mark_sign = null
 
 func _stagger(heavy: bool) -> void:
 	cue("stagger", [(model.pick_stumble() if model.has_method("pick_stumble") else "stumble") if heavy else model.pick_flinch()])

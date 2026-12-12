@@ -1,145 +1,147 @@
 class_name Skills
 extends RefCounted
-## Three trees of abilities, each with a focus of its own: against the mass of the
-## infected, against the special ones, and the breacher's - heavy gear, explosives and
-## armour: his own, the C.R.U.'s and the Crusher's shell.
+## The four classes (they replaced the three trees of abilities with their points).
 ##
-## Only one tree is in force at a time (chosen): only its abilities count, only its weapon
-## is on sale. So a point earned counts in ALL three trees: each tree has the full number
-## of points to itself, and what is spent in one takes nothing from the other two. Which
-## tree is in force can be changed at once and for nothing - in the menu before a night
-## and at the open shop counter during one (Game.may_switch_tree) - and nothing is given
-## up for it: each tree keeps its own choices. A tree's choices can be taken back, for
-## nothing as well, and made anew.
+## Whoever plays takes ONE class into a mission. It gives him at once
+##   - a base ability ("base"),
+##   - its special weapon ("weapon"): nothing that could be bought or found, but carried in
+##     a place and on a key of its own (Survivor.KINDS.special) and loaded by what he does
+##     (Survivor.charge_special),
+## and from the levels of STAGE_LEVELS on four stages. Each stage is a choice of two, A or
+## B, never both. A choice can be changed for nothing as long as no mission runs; a stage
+## that is open counts with A until something else is chosen, so nobody goes without.
 ##
 ## Finished nights earn experience (from the career totals in the profile), experience
-## gives levels, every level after the first one point. A point buys one rank of an
-## ability in each tree. The abilities of a tree come in three tiers; a tier opens once
-## enough points have gone into that tree. The last level leaves a player with LEVELS - 1
-## points for each tree: about enough for every rank of it (the breacher has more ranks
-## than that to choose from).
+## gives levels: that stayed as it was with the trees.
 ##
-## Each tree also has a weapon of its own, which the shop only sells while that tree is in
-## force and WEAPON_NEEDS points are in it.
+## `gives`: key -> amount. The game asks for the keys through value(), which sums up the
+## base and the open stages of the class in force. What every key does is said at the
+## place that asks for it; the numbers are all here.
 ##
-## The profile keeps the ranks by ability and the tree in force, as it always did: one that
-## was saved while the three trees shared one pool has its points where they were put, and
-## as many free in the other two as its level gives.
-##
-## IN_SERVICE false puts all of it out of service again: the trees can then still be looked
-## at, but no points can be spent and nothing here changes a night.
+## In a co-op match everybody has his own class (both may take the same one). What a guest's
+## abilities do to an enemy he works out himself and reports with the hit (NetLink).
 
-const IN_SERVICE := true
-## Points that must be in a tree before its second and third tier open.
-const TIER_NEEDS := [0, 3, 7]
-## Points that must be in a tree before the shop sells its weapon.
-const WEAPON_NEEDS := 3
-const LEVELS := 16
 ## Experience for the career totals of the profile.
 const WORTH := {"kills": 1, "special_kills": 4, "cru_kills": 6, "objectives": 60, "revives": 30, "victories": 500}
+const LEVELS := 16
+## The levels from which the four stages are open.
+const STAGE_LEVELS := [2, 5, 8, 12]
+const DEFAULT := "sturm"
+## What was in force in a profile from the time of the three trees.
+const FORMER := {"sweeper": "sturm", "hunter": "jaeger", "breacher": "grenadier"}
 
-## id -> tree. Each ability: ranks it has, tier it belongs to, what one rank gives (`gives`:
-## key -> amount per rank; game code asks for the keys through value()), and its note for
-## the menu, in which %s stands for the amount at the rank shown.
-## `weapons`: what only somebody with points in this tree may buy (see Survivor.WEAPONS).
-const TREES := {
-	"sweeper": {
-		"label": "SÄUBERER", "focus": "Gegen die Masse der Infizierten", "color": Color("7fe3b4"), "weapons": ["flamer"],
-		"skills": [
-			{"id": "sweeper_damage", "label": "DAUERFEUER", "tier": 1, "ranks": 3, "gives": {"damage_common": 0.08}, "note": "+%s %% Schaden gegen gewöhnliche Infizierte"},
-			{"id": "sweeper_reload", "label": "SCHNELLE HÄNDE", "tier": 1, "ranks": 3, "gives": {"reload": 0.08}, "note": "Nachladen %s %% schneller"},
-			{"id": "sweeper_skin", "label": "DICKES FELL", "tier": 2, "ranks": 3, "gives": {"harm_common": 0.08}, "note": "%s %% weniger Schaden durch gewöhnliche Infizierte"},
-			{"id": "sweeper_ammo", "label": "VOLLE TASCHEN", "tier": 2, "ranks": 2, "gives": {"reserve": 0.15}, "note": "+%s %% Reservemunition"},
-			{"id": "sweeper_head", "label": "KOPFJÄGER", "tier": 2, "ranks": 2, "gives": {"head_common": 0.12}, "note": "+%s %% Kopfschuss-Schaden gegen gewöhnliche Infizierte"},
-			# What the squad takes over by itself: see MissionDirector.SQUAD_JOBS. Each tree has one.
-			{"id": "sweeper_squad", "label": "SPÜRTRUPP", "tier": 2, "ranks": 1, "gives": {"squad_search": 1.0}, "note": "Begleiter bergen Codes, Koffer und Festplatten"},
-			# The flamethrower is this tree's weapon. What it sets alight goes off without harm to
-			# the survivors (Infected.burn_tame): a Charger's blast, a Striker's growths.
-			{"id": "sweeper_fire", "label": "AUSGEBRANNT", "tier": 2, "ranks": 1, "gives": {"fire_tame": 1.0}, "note": "Flammenwerfer entschärft Charger und Wucherungen"},
-			# The wish (WISHES): one weapon of this tree's list that is found more often and
-			# earlier; the second rank opens the heavy ones of the list.
-			{"id": "sweeper_wish", "label": "LEIBWAFFE", "tier": 2, "ranks": 2, "gives": {"wish": 1.0}, "note": "Wunschwaffe: öfter, früher – ab Rang 2 auch schwere"},
-			{"id": "sweeper_pierce", "label": "DURCHSCHLAG", "tier": 3, "ranks": 1, "gives": {"pierce_common": 1.0}, "note": "Gewehrkugeln durchschlagen gewöhnliche Infizierte"}
+const CLASSES := {
+	"sturm": {
+		"label": "STURM", "focus": "Gegen die Masse: immer in Bewegung, immer am Feuern", "color": Color("ff9d5c"), "weapon": "minigun",
+		"base": {"label": "SCHWUNG", "note": "Nach einem Abschuss lädst du 4 Sekunden lang 25 % schneller nach.", "gives": {"kill_reload": 0.25}},
+		"stages": [
+			[
+				{"label": "DURCHSCHLAG", "note": "Gewehrkugeln durchschlagen den ersten Gegner.", "gives": {"pierce": 1.0}},
+				{"label": "VOLLE TASCHEN", "note": "+40 % Reservemunition für alle Waffen.", "gives": {"reserve": 0.4}}
+			],
+			[
+				{"label": "ADRENALIN", "note": "Nach einem Abschuss bist du 4 Sekunden lang 20 % schneller.", "gives": {"kill_speed": 0.2}},
+				{"label": "DICKES FELL", "note": "25 % weniger Schaden, wenn vier Gegner nah an dir sind.", "gives": {"crowd_ward": 0.25}}
+			],
+			[
+				{"label": "BLUTRAUSCH", "note": "Fünf schnelle Abschüsse füllen dein Magazin.", "gives": {"frenzy": 5.0}},
+				{"label": "ZWEITE LUFT", "note": "Unter 30 Leben heilt dich jeder Abschuss um 6.", "gives": {"second_wind": 6.0}}
+			],
+			[
+				{"label": "ENTFESSELT", "note": "Die Minigun läuft sofort, und du bleibst mit ihr voll beweglich.", "gives": {"special_ready": 1.0}},
+				{"label": "GURTZUFÜHRUNG", "note": "Jeder Abschuss mit der Minigun gibt 8 Schuss zurück.", "gives": {"special_feed": 8.0}}
+			]
 		]
 	},
-	"hunter": {
-		"label": "JÄGER", "focus": "Gegen Spezial-Infizierte", "color": Color("ffc34d"), "weapons": ["nitro"],
-		"skills": [
-			{"id": "hunter_damage", "label": "SCHWACHSTELLEN", "tier": 1, "ranks": 3, "gives": {"damage_special": 0.08}, "note": "+%s %% Schaden gegen Spezial-Infizierte"},
-			{"id": "hunter_skin", "label": "ABGEHÄRTET", "tier": 1, "ranks": 3, "gives": {"harm_special": 0.1}, "note": "%s %% weniger Schaden durch Spezial-Infizierte"},
-			{"id": "hunter_filter", "label": "FILTERTRAINING", "tier": 2, "ranks": 2, "gives": {"filter": 0.25, "harm_gas": 0.15}, "note": "Der Maskenfilter hält %s %% länger, Gas schadet weniger"},
-			{"id": "hunter_acid", "label": "SÄUREFEST", "tier": 2, "ranks": 3, "gives": {"harm_acid": 0.2}, "note": "%s %% weniger Schaden durch Säure"},
-			{"id": "hunter_grip", "label": "LOSREISSEN", "tier": 2, "ranks": 2, "gives": {"shake": 0.3}, "note": "Einen Leech %s %% schneller abschütteln"},
-			{"id": "hunter_squad", "label": "TECHNIKER", "tier": 2, "ranks": 1, "gives": {"squad_switch": 1.0}, "note": "Begleiter bedienen Sicherungen, Funkmast und Kisten"},
-			# The wish (WISHES): one weapon of this tree's list that is found more often and
-			# earlier; the second rank opens the heavy ones of the list.
-			{"id": "hunter_wish", "label": "HANDVERLESEN", "tier": 2, "ranks": 2, "gives": {"wish": 1.0}, "note": "Wunschwaffe: öfter, früher – ab Rang 2 auch schwere"},
-			{"id": "hunter_trophy", "label": "TROPHÄE", "tier": 3, "ranks": 1, "gives": {"trophy": 12.0}, "note": "+%s Leben für jeden erlegten Spezial-Infizierten"}
+	"jaeger": {
+		"label": "JÄGER", "focus": "Gegen Spezial-Infizierte und Bosse: wenige Schüsse, die sitzen", "color": Color("ffc34d"), "weapon": "fifty",
+		"base": {"label": "SCHWACHSTELLEN", "note": "+20 % Schaden gegen Spezial-Infizierte und Bosse.", "gives": {"damage_special": 0.2}},
+		"stages": [
+			[
+				{"label": "RUHIGE HAND", "note": "Nach 1 Sekunde Zielen macht der erste Schuss 40 % mehr Schaden.", "gives": {"calm_shot": 0.4}},
+				{"label": "PIRSCH", "note": "Zielen macht dich nicht mehr langsamer.", "gives": {"stalk": 1.0}}
+			],
+			[
+				{"label": "TROPHÄE", "note": "Jeder erlegte Spezial-Infizierte heilt dich um 12.", "gives": {"trophy": 12.0}},
+				{"label": "MARKIEREN", "note": "Dein Ziel nimmt 15 % mehr Schaden vom ganzen Team.", "gives": {"mark": 0.15}}
+			],
+			[
+				{"label": "SPARSAM", "note": "Kopftreffer geben die Kugel zurück.", "gives": {"thrift": 1.0}},
+				{"label": "ABSTAND", "note": "Alle 20 Sekunden stößt du einen Angreifer zurück.", "gives": {"keep_off": 20.0}}
+			],
+			[
+				{"label": "VOLLTREFFER", "note": "Ein tödlicher Schuss mit der M107 kostet keine Kugel.", "gives": {"special_refund": 1.0}},
+				{"label": "ERSCHÜTTERUNG", "note": "Treffer mit der M107 betäuben kurz, auch die Großen.", "gives": {"special_stun": 1.5}}
+			]
 		]
 	},
-	"breacher": {
-		# The breacher was a tree against the C.R.U. alone, and so the weakest of the three:
-		# its soldiers are a small part of a night on the farm and no part of the second
-		# mission. Now it is the tree of heavy gear (heavy_gear: the shotguns and whatever
-		# is carried as a heavy weapon), of explosives and of armour. What it had against the
-		# C.R.U. is one ability (armour and shields); the others keep the ids they had where
-		# an ability of that kind was there before, so that a saved profile keeps its points
-		# in them, and has those free again that went into abilities which are gone.
-		"label": "BRECHER", "focus": "Schweres Gerät, Sprengstoff, Panzerung", "color": Color("74d8ea"), "weapons": ["fifty"],
-		"skills": [
-			{"id": "breacher_heavy", "label": "SCHWERES GERÄT", "tier": 1, "ranks": 3, "gives": {"damage_heavy": 0.08}, "note": "+%s %% Schaden mit Schrotflinten und schweren Waffen"},
-			# His own blasts - a shell from the launcher above all, a grenade, a mine - leave
-			# him OWN_BLAST_LEFT of their harm at the last rank; everybody else's (a grenade
-			# of the C.R.U., a Charger, a growth) hurt him less as well.
-			{"id": "breacher_frag", "label": "SPRENGMEISTER", "tier": 1, "ranks": 3, "gives": {"harm_blast": 0.3, "harm_burst": 0.12}, "note": "Eigene Explosionen schaden dir %s %% weniger, fremde %s %%"},
-			{"id": "breacher_plates", "label": "PLATTENTRÄGER", "tier": 1, "ranks": 3, "gives": {"armour_hold": 0.2, "harm_bullet": 0.08}, "note": "Westen fangen %s %% mehr ab, Kugeln schaden %s %% weniger"},
-			{"id": "breacher_armour", "label": "PANZERBRECHEND", "tier": 1, "ranks": 3, "gives": {"armour_pierce": 0.25, "shield_pierce": 0.25}, "note": "C.R.U.: Panzerung und Schilde halten %s %% weniger ab"},
-			{"id": "breacher_charge", "label": "GROSSE LADUNG", "tier": 2, "ranks": 2, "gives": {"blast_power": 0.15, "blast_reach": 0.1}, "note": "Deine Sprengsätze: +%s %% Schaden, +%s %% Radius"},
-			{"id": "breacher_drum", "label": "LADESCHÜTZE", "tier": 2, "ranks": 2, "gives": {"reload_heavy": 0.15, "reserve_heavy": 0.2}, "note": "Schweres Gerät: %s %% schneller geladen, +%s %% Reserve"},
-			# (carry: how much of what the rotary gun slows its bearer is taken off.)
-			{"id": "breacher_stance", "label": "STANDFEST", "tier": 2, "ranks": 2, "gives": {"brace_heavy": 0.25, "carry": 0.25}, "note": "Schweres Gerät: %s %% weniger Rückstoß und Gewicht"},
-			{"id": "breacher_squad", "label": "WACHPOSTEN", "tier": 2, "ranks": 1, "gives": {"squad_guard": 1.0}, "note": "Begleiter halten Stellungen, Generator und Hack"},
-			# The wish (WISHES): one weapon of this tree's list that is found more often and
-			# earlier; the second rank opens the heavy ones of the list.
-			{"id": "breacher_wish", "label": "SONDERBESTELLUNG", "tier": 2, "ranks": 2, "gives": {"wish": 1.0}, "note": "Wunschwaffe: öfter, früher – ab Rang 2 auch schwere"},
-			# What no other tree can do: behind its shell the Crusher takes SHELL_SHARE of a
-			# hit (Infected) - of the breacher's heavy gear and explosives it takes this much.
-			{"id": "breacher_shell", "label": "SCHALENBRECHER", "tier": 3, "ranks": 1, "gives": {"shell_crack": 0.75}, "note": "Crusher-Panzer: schweres Gerät, Sprengsätze %s %% durch"}
+	"grenadier": {
+		"label": "GRENADIER", "focus": "Sprengstoff: räumt Türen, Höfe und Panzerung frei", "color": Color("74d8ea"), "weapon": "launcher",
+		"base": {"label": "SPRENGMEISTER", "note": "Eigene Explosionen schaden dir 70 % weniger, und du trägst zwei Splittergranaten mehr.", "gives": {"own_blast": 0.7, "grenade_room": 2.0}},
+		"stages": [
+			[
+				{"label": "GROSSE LADUNG", "note": "+25 % Radius für alle deine Explosionen.", "gives": {"blast_reach": 0.25}},
+				{"label": "HOHLLADUNG", "note": "+30 % Explosionsschaden gegen Gepanzerte und Bosse.", "gives": {"blast_armour": 0.3}}
+			],
+			[
+				{"label": "NACHSCHUB", "note": "Alle 15 Abschüsse bekommst du eine Splittergranate.", "gives": {"grenade_every": 15.0}},
+				{"label": "KLEBELADUNG", "note": "Deine Splittergranaten haften, wo sie auftreffen, auch an Gegnern.", "gives": {"sticky": 1.0}}
+			],
+			[
+				{"label": "DRUCKWELLE", "note": "Wer deine Explosion überlebt, ist 2 Sekunden benommen.", "gives": {"blast_daze": 2.0}},
+				{"label": "PLATTENTRÄGER", "note": "Deine Rüstung hält 40 % länger.", "gives": {"armour_hold": 0.4}}
+			],
+			[
+				{"label": "GROSSE TROMMEL", "note": "Der M32 fasst neun statt sechs Granaten.", "gives": {"special_rounds": 0.5}},
+				{"label": "BRANDSATZ", "note": "Granaten aus dem M32 hinterlassen Feuer. Dich und dein Team verbrennt es nicht.", "gives": {"special_fire": 1.0}}
+			]
+		]
+	},
+	"sanitaeter": {
+		"label": "SANITÄTER", "focus": "Hält das Team am Leben und hält den Schwarm fern", "color": Color("7fe3b4"), "weapon": "flamer",
+		"base": {"label": "SCHNELLE HILFE", "note": "Du hilfst doppelt so schnell auf.", "gives": {"lift": 1.0}},
+		"stages": [
+			[
+				{"label": "FELDSCHER", "note": "Wem du aufhilfst, dem kann 5 Sekunden lang nichts passieren.", "gives": {"raise_ward": 5.0}},
+				{"label": "ZÄH", "note": "Dein Leben erholt sich von allein bis 85 statt bis 60.", "gives": {"regen_cap": 85.0}}
+			],
+			[
+				{"label": "GROSSES FELD", "note": "Deine Heilgranaten wirken 35 % weiter und 50 % länger.", "gives": {"heal_wide": 1.0}},
+				{"label": "KAMPFSTOFF", "note": "Wer in deinem Heilfeld steht, macht danach 8 Sekunden lang 15 % mehr Schaden.", "gives": {"heal_power": 1.0}}
+			],
+			[
+				{"label": "SCHUTZENGEL", "note": "Liegt jemand am Boden, läufst du 25 % schneller und steckst 30 % weniger ein.", "gives": {"guardian_speed": 0.25, "guardian_ward": 0.3}},
+				{"label": "LETZTE RESERVE", "note": "Einmal pro Einsatz stehst du von allein wieder auf.", "gives": {"last_reserve": 1.0}}
+			],
+			[
+				{"label": "GROSSER TANK", "note": "Der Flammenwerfer fasst 50 % mehr.", "gives": {"special_rounds": 0.5}},
+				{"label": "AUSGEBRANNT", "note": "Was du anzündest, platzt harmlos: Charger und Wucherungen tun niemandem mehr weh.", "gives": {"fire_tame": 1.0}}
+			]
 		]
 	}
 }
-## What is left of the harm of his own blast to a breacher with every rank of that ability.
-const OWN_BLAST_LEFT := 0.1
-## The weapons a player may wish for, tree by tree: with the first rank of the tree's
-## wish one of "plain", with the second also one of "heavy" (what is carried as a heavy
-## weapon). Only weapons that are not simply sold everywhere (HiveCaches.STANDARD) and
-## none that is a tree's own. The lists fit their trees - the sweeper's for the crowd at
-## close range, the hunter's the precise ones, the breacher's heavy gear - and a weapon
-## that fits two is in both.
-## What a wish does: in the second mission the night's caches are dealt with it
-## (HiveCaches.deal: one cache early on the way holds it for certain); on the farm it
-## costs WISH_CUT less and, where the shop has it only from a round on, it is there
-## WISH_ROUNDS rounds earlier (Game.shelf, Game.weapon_round). The wish that counts is
-## that of the tree in force. It never makes a weapon a rare one.
-const WISHES := {
-	"sweeper": {"plain": ["p90", "mp7", "shotgun", "hornet"], "heavy": ["autoshotgun", "minigun"]},
-	"hunter": {"plain": ["m14", "badger", "revolver"], "heavy": ["sniper", "svd"]},
-	"breacher": {"plain": ["g36", "wirbel", "falke", "kobalt", "shotgun"], "heavy": ["launcher", "mg", "mg2", "minigun"]}
-}
-const WISH_CUT := 0.25
-const WISH_ROUNDS := 2
-## Weapons whose bullets the sweeper's last ability sends through a body.
-const RIFLES := ["rifle", "ak", "g36", "badger"]
+## Seconds a kill keeps its bearer quick (kill_reload, kill_speed).
+const KILL_RUSH := 4.0
+## Kills count as quick ones when no more than this lies between two of them (frenzy).
+const FRENZY_GAP := 2.5
+## How near the four have to be for crowd_ward, and how many it takes.
+const CROWD_REACH := 5.0
+const CROWD_COUNT := 4
+## Seconds of aiming until the calm shot is ready.
+const CALM_SECONDS := 1.0
+## Seconds a mark stays on an enemy after the last hit.
+const MARK_SECONDS := 5.0
+## Below this much health the second wind blows.
+const WIND_BELOW := 30.0
 
-## Ability id -> rank the player has in it.
-var ranks: Dictionary = {}
-## The tree that is in force ("" until one is: the first point puts its tree in force).
-var chosen := ""
-## Tree -> the weapon wished for in it ("" or missing: none). Kept whatever the ranks are;
-## what counts is asked through wish().
-var wishes: Dictionary = {}
-## While false, nothing here has any effect. The checks switch it on for themselves.
-var active := IN_SERVICE
+## The class in force.
+var chosen := DEFAULT
+## Class -> its four choices, 0 for A and 1 for B.
+var picks: Dictionary = {}
+## The level of the career (measure).
+var level := 1
+## While false, nothing here has any effect. (For the checks.)
+var active := true
 
 # ---------------------------------------------------------------- experience
 
@@ -151,271 +153,104 @@ static func experience(totals: Dictionary) -> int:
 	return sum
 
 ## Experience it takes to be at a level (the first costs nothing).
-static func needed(level: int) -> int:
-	return 250 * (level - 1) * level
+static func needed(at_level: int) -> int:
+	return 250 * (at_level - 1) * at_level
 
 static func level_of(amount: int) -> int:
-	var level := 1
-	while level < LEVELS and amount >= needed(level + 1):
-		level += 1
-	return level
-
-# ---------------------------------------------------------------- the trees
-
-static func find(id: String) -> Dictionary:
-	for tree in TREES:
-		for skill in TREES[tree].skills:
-			if str(skill.id) == id:
-				return skill
-	return {}
-
-static func tree_of(id: String) -> String:
-	for tree in TREES:
-		for skill in TREES[tree].skills:
-			if str(skill.id) == id:
-				return tree
-	return ""
-
-func rank(id: String) -> int:
-	return int(ranks.get(id, 0))
-
-## Points that have gone into a tree, or into all of them.
-func spent(tree: String = "") -> int:
-	var sum := 0
-	for id in ranks:
-		if tree == "" or tree_of(str(id)) == tree:
-			sum += int(ranks[id])
-	return sum
-
-## Points a career has earned: each tree has that many to itself.
-static func points(totals: Dictionary) -> int:
-	return level_of(experience(totals)) - 1
-
-## Points still to be spent in a tree with these career totals.
-func points_left(totals: Dictionary, tree: String) -> int:
-	return maxi(0, points(totals) - spent(tree))
-
-## Why an ability cannot be raised right now ("" if it can).
-func barred(id: String, totals: Dictionary) -> String:
-	var skill := find(id)
-	if skill.is_empty():
-		return "Unbekannt"
-	if not active:
-		return "In Wartung"
-	var tree := tree_of(id)
-	if rank(id) >= int(skill.ranks):
-		return "Voll ausgebaut"
-	var need: int = TIER_NEEDS[int(skill.tier) - 1]
-	if spent(tree) < need:
-		return "Erst %d Punkte in %s" % [need, TREES[tree].label]
-	if points_left(totals, tree) <= 0:
-		return "Kein Punkt frei"
-	return ""
-
-## Raises an ability by one rank. True if it did. The very first point also puts its tree
-## in force.
-func learn(id: String, totals: Dictionary) -> bool:
-	if barred(id, totals) != "":
-		return false
-	ranks[id] = rank(id) + 1
-	if chosen == "":
-		chosen = tree_of(id)
-	return true
-
-## Puts a tree in force, whichever was before. True if it did.
-func choose(tree: String) -> bool:
-	if not active or not TREES.has(tree):
-		return false
-	chosen = tree
-	return true
-
-## Takes back the points of one tree: its choices can be made anew, and whichever tree is
-## in force stays so. Without a tree, every point is taken back, and none is in force.
-func reset(tree: String = "") -> void:
-	if tree == "":
-		ranks.clear()
-		chosen = ""
-		return
-	for id in ranks.keys():
-		if tree_of(str(id)) == tree:
-			ranks.erase(id)
-
-## The weapons that may be wished for in a tree with the ranks its wish has now.
-func wish_list(tree: String) -> Array[String]:
-	var out: Array[String] = []
-	var have := rank(tree + "_wish")
-	if WISHES.has(tree) and have >= 1:
-		out.assign(WISHES[tree].plain)
-		if have >= 2:
-			out.append_array(WISHES[tree].heavy)
+	var out := 1
+	while out < LEVELS and amount >= needed(out + 1):
+		out += 1
 	return out
 
-## The weapon wished for that counts: that of the tree in force (or of `tree`), if its
-## wish has the rank for it. "" for none.
-func wish(tree: String = "") -> String:
-	if tree == "":
-		tree = chosen
-	var id := str(wishes.get(tree, ""))
-	return id if active and wish_list(tree).has(id) else ""
+## Takes the level from the career totals of the profile.
+func measure(totals: Dictionary) -> void:
+	level = level_of(experience(totals))
 
-## Names the weapon wished for in a tree ("" for none). True if it could be named.
-func set_wish(tree: String, id: String) -> bool:
-	if not active or not TREES.has(tree) or (id != "" and not wish_list(tree).has(id)):
+# ---------------------------------------------------------------- the classes
+
+## How many stages are open at a level.
+static func stages_at(at_level: int) -> int:
+	return STAGE_LEVELS.filter(func(need: int) -> bool: return at_level >= need).size()
+
+## The choice of a class at a stage (0 to 3): 0 for A, 1 for B.
+func pick_of(id: String, stage: int) -> int:
+	var list: Array = picks.get(id, [])
+	return clampi(int(list[stage]), 0, 1) if stage < list.size() else 0
+
+## Puts a class in force. True if there is such a class.
+func choose(id: String) -> bool:
+	if not CLASSES.has(id):
 		return false
-	wishes[tree] = id
+	chosen = id
 	return true
 
-## The wish after the one named now, through the list and back to none.
-func next_wish(tree: String) -> String:
-	var list := wish_list(tree)
-	var at := list.find(str(wishes.get(tree, "")))
-	return list[at + 1] if at + 1 < list.size() else ""
+## Chooses A (0) or B (1) at an open stage of a class. True if that could be chosen.
+func pick(id: String, stage: int, option: int) -> bool:
+	if not CLASSES.has(id) or stage < 0 or stage >= stages_at(level) or not option in [0, 1]:
+		return false
+	var list: Array = []
+	for i in range(STAGE_LEVELS.size()):
+		list.append(option if i == stage else pick_of(id, i))
+	picks[id] = list
+	return true
 
-## Takes over the wishes a profile holds: only for trees and weapons that exist in their
-## lists (the rank is asked when the wish is, not here).
-func adopt_wishes(stored: Variant) -> void:
-	wishes.clear()
-	if stored is Dictionary:
-		for tree in stored:
-			var id := str(stored[tree])
-			if WISHES.has(str(tree)) and ((WISHES[str(tree)].plain as Array).has(id) or (WISHES[str(tree)].heavy as Array).has(id)):
-				wishes[str(tree)] = id
-
-## The tree a weapon belongs to, or "" for one that anybody may buy.
-static func weapon_tree(id: String) -> String:
-	for tree in TREES:
-		if (TREES[tree].weapons as Array).has(id):
-			return tree
-	return ""
-
-## Why the shop does not sell a weapon to this player ("" if it does): a tree's own
-## weapon wants points in that tree, and that tree in force.
-## In the test room every tree's weapon is to be had, whatever the points say.
-var open_all := false
-
-func weapon_barred(id: String) -> String:
-	var tree := weapon_tree(id)
-	if tree == "" or open_all:
-		return ""
-	if not active:
-		return "In Wartung"
-	if spent(tree) < WEAPON_NEEDS:
-		return "%d Punkte in %s" % [WEAPON_NEEDS, TREES[tree].label]
-	return "" if tree == chosen else "%s nicht aktiv" % TREES[tree].label
-
-## What is kept in the profile: the ranks and the tree in force. Only ranks that exist and
-## fit are taken back in. A profile that has ranks but names no tree: the tree with the
-## most points is in force.
-func adopt(stored: Variant, tree: String = "") -> void:
-	ranks.clear()
-	chosen = tree if TREES.has(tree) else ""
+## Takes over what the profile holds: the choices by class and the class in force. One from
+## the time of the three trees has neither: its tree's nearest relative is in force then.
+func adopt(stored: Variant, named: String = "") -> void:
+	picks.clear()
+	chosen = named if CLASSES.has(named) else str(FORMER.get(named, DEFAULT))
 	if stored is Dictionary:
 		for id in stored:
-			var skill := find(str(id))
-			if not skill.is_empty() and int(stored[id]) > 0:
-				ranks[str(id)] = clampi(int(stored[id]), 0, int(skill.ranks))
-	if chosen == "":
-		var most := 0
-		for id in TREES:
-			if spent(id) > most:
-				most = spent(id)
-				chosen = id
+			if not CLASSES.has(str(id)) or not stored[id] is Array:
+				continue
+			var list: Array = []
+			for i in range(STAGE_LEVELS.size()):
+				var held: Array = stored[id]
+				list.append(clampi(int(held[i]), 0, 1) if i < held.size() and (held[i] is int or held[i] is float) else 0)
+			picks[str(id)] = list
 
-## The note of an ability for the menu, with the amounts it gives at `at_rank`: one for
-## each %s, in the order of `gives`.
-static func note(skill: Dictionary, at_rank: int) -> String:
-	var text := str(skill.note)
-	var given: Array = (skill.gives as Dictionary).values()
-	var amounts: Array = []
-	for i in range(mini(text.count("%s"), given.size())):
-		var amount: float = float(given[i]) * maxi(1, at_rank)
-		amounts.append(str(int(round(amount))) if amount > 3.0 else str(int(round(amount * 100.0))))
-	return text if amounts.is_empty() else text % amounts
+## The special weapon of the class in force ("" while the classes are switched off).
+func special() -> String:
+	return str(CLASSES[chosen].weapon) if active else ""
+
+## The class whose special weapon this is, or "".
+static func class_of(weapon: String) -> String:
+	for id in CLASSES:
+		if str(CLASSES[id].weapon) == weapon:
+			return id
+	return ""
 
 # ---------------------------------------------------------------- what the game asks
 
-## The sum of what the abilities of the tree in force give under a key; 0 while out of
-## service. Ranks in the other trees rest until theirs is put in force.
+## The sum of what the class in force gives under a key: its base and its open stages.
 func value(key: String) -> float:
-	if not active or not TREES.has(chosen):
+	if not active:
 		return 0.0
-	var sum := 0.0
-	for skill in TREES[chosen].skills:
-		var have := rank(str(skill.id))
-		if have > 0:
-			sum += float((skill.gives as Dictionary).get(key, 0.0)) * have
+	var mine: Dictionary = CLASSES[chosen]
+	var sum := float((mine.base.gives as Dictionary).get(key, 0.0))
+	for stage in range(stages_at(level)):
+		sum += float((mine.stages[stage][pick_of(chosen, stage)].gives as Dictionary).get(key, 0.0))
 	return sum
 
-## "common", "special" or "cru": what kind of enemy this is to the trees.
+func has(key: String) -> bool:
+	return value(key) > 0.0
+
+## "common", "special" or "cru": what kind of enemy this is.
 static func kind_of(enemy: Infected) -> String:
 	if enemy.spec.get("human", false):
 		return "cru"
 	return "common" if enemy.kind == "mauler" else "special"
 
-## What the breacher's abilities count as heavy gear: the shotguns, and whatever is carried
-## as a heavy weapon (Survivor.KINDS: key 3 - the machine guns, the launcher, the rifles of
-## the big calibres, a tree's own weapon).
-static func heavy_gear(weapon: String) -> bool:
-	if not Survivor.WEAPONS.has(weapon):
-		return false
-	var data: Dictionary = Survivor.WEAPONS[weapon]
-	return int(data.slot) == 3 or data.has("pellets")
+## Whether an enemy counts as armoured for explosives: soldiers, and the bosses.
+static func armoured(enemy: Infected) -> bool:
+	return enemy.spec.get("human", false) or enemy.kind in ["crusher", "stalker", "prowler"]
 
-## Factor on what a survivor's hit does to an enemy. `weapon`: what it was dealt with (""
-## for a blow). A guest of a co-op match works this out himself and reports the damage.
-func damage_factor(enemy: Infected, headshot: bool, weapon: String = "") -> float:
-	if not active:
-		return 1.0
-	var kind := kind_of(enemy)
-	var factor := 1.0
-	if kind != "cru":
-		factor += value("damage_" + kind)
-	if headshot and kind != "special":
-		factor += value("head_" + kind)
-	if heavy_gear(weapon):
-		factor += value("damage_heavy")
-		if enemy.hardened():
-			factor *= shell_gain()
-	return factor
+## Factor on what a survivor's hit does to an enemy. A guest of a co-op match works this
+## out himself and reports the damage.
+func damage_factor(enemy: Infected) -> float:
+	return 1.0 + value("damage_special") if kind_of(enemy) == "special" else 1.0
 
-## Factor on what heavy gear and explosives do to a Crusher behind its shell: with the
-## breacher's last ability that much more of them arrives than the shell lets through.
-func shell_gain() -> float:
-	return maxf(1.0, value("shell_crack") / Infected.SHELL_SHARE)
-
-## Share of a bullet's damage that goes through a shield (0: it rings off).
-func shield_share(_weapon: String) -> float:
-	return clampf(value("shield_pierce"), 0.0, 1.0)
-
-## Share by which a weapon is loaded faster, by which more ammunition for it fits into the
-## pockets, and by which it kicks less: what the trees give, the breacher's only for heavy
-## gear.
-func quicker(weapon: String) -> float:
-	return value("reload") + (value("reload_heavy") if heavy_gear(weapon) else 0.0)
-
-func deeper(weapon: String) -> float:
-	return value("reserve") + (value("reserve_heavy") if heavy_gear(weapon) else 0.0)
-
-func steadier(weapon: String) -> float:
-	return clampf(value("brace_heavy"), 0.0, 0.8) if heavy_gear(weapon) else 0.0
-
-## How much of what a soldier's armour stops is left (1: all of it, 0: none).
-func armour_left() -> float:
-	return clampf(1.0 - value("armour_pierce"), 0.0, 1.0)
-
-## Factor on harm done to the survivor. `kind`: "bullet", "gas", "acid", "blast" (an
-## explosive of the survivors: a shell, a grenade, a mine - his own or his partner's),
-## "frag" and "burst" (somebody else's blast: a grenade of the C.R.U., a Charger, a
-## growth) or "" for a blow; `from`: what kind of enemy struck the blow ("common",
-## "special", "cru" or "").
-func harm_factor(kind: String, from: String) -> float:
-	if not active:
-		return 1.0
-	var less := 0.0
-	if kind in ["bullet", "gas", "acid", "blast"]:
-		less += value("harm_" + kind)
-	if kind in ["frag", "burst"]:
-		less += value("harm_burst")
-	if from in ["common", "special"]:
-		less += value("harm_" + from)
-	return clampf(1.0 - less, OWN_BLAST_LEFT if kind == "blast" else 0.25, 1.0)
+## Factor on harm done to the survivor. `kind`: "blast" is an explosive of the survivors (a
+## shell, a grenade, a mine - his own or his partner's); see Survivor.receive_damage.
+func harm_factor(kind: String) -> float:
+	return clampf(1.0 - value("own_blast"), 0.0, 1.0) if kind == "blast" else 1.0
