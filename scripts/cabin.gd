@@ -2885,6 +2885,12 @@ func _dress_ground_floor() -> void:
 	_oil_painting(Vector3(-12.85, 1.85, 4.0), Vector3(1, 0, 0), Vector2(1.2, 0.85), "painting_storm")
 	_brass_sconce(Vector3(-12.85, 1.95, 3.05), Vector3(1, 0, 0), 0.7)
 	_brass_sconce(Vector3(-12.85, 1.95, 4.95), Vector3(1, 0, 0), 0.7)
+	# Henry's own finds (v0.98): the bobblehead by the radio, the wizard on the kitchen
+	# island, the sewn doll on the sofa, the architect's book against the wall on the piano.
+	_farm_prop("bobblehead", Vector3(-4.28, 0.84, -0.42), PI / 2 - 0.25, 24.0)
+	_farm_prop("wizard", Vector3(-8.75, 0.96, -4.72), 0.45, 24.0)
+	_farm_prop("doll", Vector3(10.42, 0.47, 2.0), 0.12, 24.0)
+	_farm_prop("architect", Vector3(5.27, 1.452, -1.1), PI / 2 - 0.12, 24.0).rotate_object_local(Vector3.RIGHT, -0.16)
 	_shared_dice()
 
 func _dress_upper_floor() -> void:
@@ -2909,6 +2915,8 @@ func _dress_upper_floor() -> void:
 	_ghost(func() -> void: _sofa(Vector3(11.75, floor_y, 7.85), -2.3, Color("4a3a30"), 1.0))
 	_haven_model("ArmChair_01", Vector3(11.75, floor_y, 7.85), -2.3)
 	_candles(Vector3(8.4, floor_y + 1.0, 8.6), 2, 0.05, 0.35)
+	# Henry's purple monster on the dresser.
+	_farm_prop("purple", Vector3(9.08, floor_y + 1.0, 8.58), PI - 0.2, 24.0)
 	_shared_dice()
 
 ## The workshop beside the workbench: tools on the board, a vise, a strip light, gas

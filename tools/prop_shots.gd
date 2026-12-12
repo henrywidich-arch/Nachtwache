@@ -48,6 +48,11 @@ const VIEWS := {
 	"sacks": [Vector3(28.6, 1.6, -23.6), Vector3(26.4, 0.4, -24.4)],
 	"guest_wardrobe": [Vector3(-31.2, 1.6, 22.0), Vector3(-33.6, 1.0, 21.2)],
 	"kitchen_shelf": [Vector3(-10.4, 1.6, -3.6), Vector3(-11.9, 1.0, -1.3)],
+	"f_bobblehead": [Vector3(-3.3, 1.35, -0.2), Vector3(-4.28, 1.0, -0.5)],
+	"f_wizard": [Vector3(-8.2, 1.5, -3.6), Vector3(-8.75, 1.1, -4.72)],
+	"f_doll": [Vector3(10.7, 1.3, 3.5), Vector3(10.42, 0.65, 2.0)],
+	"f_book": [Vector3(6.5, 1.7, -0.8), Vector3(5.27, 1.6, -1.0)],
+	"f_purple": [Vector3(8.9, U + 1.6, 7.3), Vector3(9.0, U + 1.1, 8.58)],
 	"woodpile": [Vector3(-16.8, 1.6, 6.0), Vector3(-14.0, 0.5, 8.4)]
 }
 
