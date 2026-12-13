@@ -299,7 +299,9 @@ const ARM_LOOKS := {
 	# The beach guy: bare arms and hands, tanned.
 	"dude_shorts": {"glove": ["skin", "b07a69"], "arm_skin": ["skin", "b47f6e"]},
 	# The man in the turtleneck: black knit sleeves pushed up to the elbow, bare forearms.
-	"dude_turtleneck": {"glove": ["skin", "d39380"], "arm_skin": ["skin", "d69886"], "arm_roll": ["knit", "151615"]}
+	"dude_turtleneck": {"glove": ["skin", "d39380"], "arm_skin": ["skin", "d69886"], "arm_roll": ["knit", "151615"]},
+	# Simon: bare arms, black open fighting gloves.
+	"simon": {"glove": ["leather", "151515"], "pad": ["rubber", "101010"], "arm_skin": ["skin", "b98a73"]}
 }
 ## The skin the arms are dressed as (wear).
 static var worn := "main"

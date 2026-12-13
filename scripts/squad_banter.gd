@@ -15,6 +15,7 @@ extends Node
 ## stands, and sent to a guest like every word of it); on the other maps it is said from
 ## here and sent to a guest by NetLink.squad_said. A line without a recording is only read.
 ## No exchange comes twice in a night (nor in a session, as long as others are left).
+## (v1.00) Simon's are single lines: he says his word to the other one, who lets it pass.
 ## (v0.93) A pair's first exchange of a night is its opener ("start"), which speaks of who
 ## walks together tonight (tools/voice_takes/z_v093_more_banter.json).
 

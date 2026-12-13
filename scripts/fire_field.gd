@@ -92,7 +92,7 @@ func _physics_process(delta: float) -> void:
 		return
 	for node in get_tree().get_nodes_in_group("infected"):
 		var enemy := node as Infected
-		if enemy.dead:
+		if enemy.dead or not enemy.in_ground_fire():
 			continue
 		var fire := _fire_at(enemy.global_position)
 		if not fire.is_empty():

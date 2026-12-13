@@ -148,7 +148,7 @@ func run(game: Node3D) -> void:
 	var buttons: Array[String] = []
 	for button in hud.modal.find_children("*", "Button", true, false):
 		buttons.append((button as Button).text)
-	expect(buttons == ["SPIELEN", "KARRIERE", "KISTEN", "SPIND", "TESTRAUM", "EINSTELLUNGEN", "BESTENLISTE", "PATCHNOTES", "BEENDEN"], "The main menu places a full-sized test-room button between Career and Settings, crates and the locker after Career, and patch notes before quitting (%s)" % str(buttons))
+	expect(buttons == ["SPIELEN", "CHARAKTERE", "KARRIERE", "KISTEN", "SPIND", "TESTRAUM", "EINSTELLUNGEN", "BESTENLISTE", "PATCHNOTES", "BEENDEN"], "The main menu places a full-sized test-room button between Career and Settings, crates and the locker after Career, and patch notes before quitting (%s)" % str(buttons))
 	await frames()
 	var menu_buttons := hud.modal.find_children("*", "Button", true, false)
 	expect((menu_buttons[-1] as Control).get_global_rect().end.y <= game.get_viewport().get_visible_rect().size.y - 20 and (hud.modal.find_child("TestRoomButton", true, false) as Button).size.y >= 52, "All seven main menu buttons remain visible, with the test room the same size as its neighbours")
@@ -158,7 +158,7 @@ func run(game: Node3D) -> void:
 	hud.show_menu("skins")
 	await frames()
 	var preview: WeaponShow = hud.modal.find_child("SkinPreview", true, false)
-	expect(preview != null and preview.shown.begins_with("skin_") and preview.models[preview.shown] is SoldierVisual and hud.modal.find_children("*", "Button", true, false).size() <= Profile.SKINS.size() + 3, "Skins show one real character preview and a compact list (one line per skin, wear, companion, back) instead of a grid of repeated actions")
+	expect(preview != null and preview.shown.begins_with("skin_") and preview.models[preview.shown] is SoldierVisual and hud.modal.find_children("*", "Button", true, false).size() <= Profile.SKINS.size() + 8, "Characters show one real preview and a compact list (one line per character, two tabs, play or buy, companion, three upgrades, back) instead of a grid of repeated actions")
 	hud.show_menu("changelog")
 	var notes_script = load("res://scripts/patch_notes.gd")
 	var releases: Array = notes_script.history()
@@ -717,7 +717,7 @@ func arsenal_revision(game: Node3D) -> void:
 	player.in_gas = true
 	player.filter_left = 5
 	hud._process(0.3)
-	expect(hud.gas_overlay.visible and hud.gas_strength > 0.5 and hud.gas_label.text.contains("FILTER AKTIV"), "Entering gas is immediately visible even while a mask prevents damage")
+	expect(hud.gas_overlay.visible and hud.gas_strength > 0.5 and hud.buff_strip.entries().any(func(entry: Array) -> bool: return entry[0] == "mask"), "Entering gas is immediately visible even while a mask prevents damage")
 	player.in_gas = false
 	player.filter_left = 0
 	hud._process(1.0)
@@ -784,9 +784,30 @@ func world_feedback(game: Node3D) -> void:
 	var floor_paint: StandardMaterial3D = game.cabin.mats.concrete_floor
 	var step_paint: StandardMaterial3D = game.cabin.mats.concrete_steps
 	expect(wall_paint.albedo_texture == floor_paint.albedo_texture and floor_paint.albedo_texture == step_paint.albedo_texture and floor_paint.albedo_color.r < wall_paint.albedo_color.r and step_paint.albedo_color.r > wall_paint.albedo_color.r, "Walls, darker floors and lighter stair treads share concrete textures with distinct finishes")
-	var keeper_at: Vector3 = game.shopkeeper.global_position
-	var ray := PhysicsRayQueryParameters3D.create(keeper_at + Vector3(0, 0.35, 2), keeper_at + Vector3.UP * 0.35, 1 | 16)
-	expect(player.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), "The shopkeeper's standing bay has no counter panel blocking her legs")
+	var keeper: NpcVisual = game.shopkeeper
+	var keeper_at: Vector3 = keeper.global_position
+	var own_room := SphereShape3D.new()
+	own_room.radius = 0.2
+	var standing := PhysicsShapeQueryParameters3D.new()
+	standing.shape = own_room
+	standing.transform.origin = keeper_at + Vector3(0, 0.5, 0)
+	standing.collision_mask = 1 | 16
+	expect(keeper_at.z < CabinMap.STALL.z - 0.33 and player.get_world_3d().direct_space_state.intersect_shape(standing).is_empty(), "The shopkeeper stands free behind the counter of the weapon stall")
+	var head_at := func() -> float: return (keeper.skeleton.global_transform * keeper.skeleton.get_bone_global_pose(keeper.head).origin).y
+	var upright: float = head_at.call()
+	game.cabin.set_shop_open(false)
+	for tick in range(600):
+		await frames()
+		if keeper.stage == "hide" and keeper.left < 8.0:
+			break
+	var crouched: float = head_at.call()
+	expect(keeper.stage == "hide" and upright > 1.25 and crouched < 0.85 and not game.cabin.shop_lights[0].visible, "When a round begins the shopkeeper hides below the counter's top and the stall's lights go out (head %.2f, then %.2f m)" % [upright, crouched])
+	game.cabin.set_shop_open(true)
+	for tick in range(900):
+		await frames()
+		if keeper.stage == "up" and keeper.left < 6.0:
+			break
+	expect(keeper.stage == "up" and head_at.call() > 1.25 and game.cabin.shop_lights[0].visible, "She comes up again and the lights go on when the shop opens")
 	var ally := RemoteSurvivor.new()
 	ally.game = game
 	game.mates.add_child(ally)

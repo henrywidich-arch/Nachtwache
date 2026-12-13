@@ -335,7 +335,7 @@ func _pick_target() -> Infected:
 	candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for i in range(mini(5, candidates.size())):
 		var enemy: Infected = candidates[i][1]
-		if _sees(enemy.global_position + Vector3(0, float(enemy.spec.height) * 0.6, 0)):
+		if _sees(enemy.chest()):
 			return enemy
 	return null
 
@@ -644,7 +644,7 @@ func _physics_process(delta: float) -> void:
 				if target is CruSoldier:
 					spot_wait = 25.0
 					game.bark(self, look, "shield" if (target as CruSoldier).role.get("shield", false) else "cru")
-				elif target.kind in ["crusher", "charger", "striker", "healer"] and randf() < 0.5:
+				elif target.kind in ["crusher", "charger", "burster", "striker", "healer"] and randf() < 0.5:
 					spot_wait = 20.0
 					game.bark(self, look, "medic" if target.kind == "healer" else "special")
 				elif not game.round_called:
@@ -652,7 +652,9 @@ func _physics_process(delta: float) -> void:
 					game.round_called = true
 					if randf() < 0.6:
 						spot_wait = 8.0
-						game.bark(self, look, "round")
+						# (A voice that has a word for one of the others says that now and then.)
+						if not (randf() < 0.4 and game.team.any(func(mate: Teammate) -> bool: return mate.look == "viper" and not mate.down) and game.bark(self, look, "round_viper")):
+							game.bark(self, look, "round")
 		# A whole pack around it: one of the squad says so, and then not for a good while.
 		if crowd >= HORDE_COUNT:
 			game.squad_says(self, "horde", HORDE_PAUSE)
@@ -701,7 +703,7 @@ func _physics_process(delta: float) -> void:
 		pace = RUN_SPEED
 		if not travelling:
 			_lift_friend(delta)
-	elif target != null and (threat < 3.2 or (target.kind == "charger" and threat < 6.5)):
+	elif target != null and (threat < 3.2 or (target.kind == "charger" and threat < 6.5) or (target.kind == "burster" and threat < 4.6)):
 		# Too close: give ground, drifting towards its post.
 		var home := (hold_point if order == "hold" else anchor) - global_position
 		var away := global_position - target.global_position
@@ -800,6 +802,11 @@ func _physics_process(delta: float) -> void:
 			if apart.length() < 1.3:
 				move = apart.normalized() if apart.length() > 0.05 else Vector3.RIGHT
 				pace = WALK_SPEED
+	# The harvester comes: out of its way, whatever else there is to do.
+	var flight := Harvester.flee_from(get_tree(), global_position)
+	if flight != Vector3.ZERO:
+		move = flight
+		pace = RUN_SPEED * 1.15
 	if move == Vector3.ZERO:
 		pace = 0.0
 	# Something in the way: step around it.
@@ -823,7 +830,7 @@ func _physics_process(delta: float) -> void:
 	var wanted_pitch := 0.0
 	firing = false
 	if target != null:
-		var aim_point := target.model.skull_position() if head_aim else target.global_position + Vector3(0, float(target.spec.height) * 0.6, 0)
+		var aim_point := target.model.skull_position() if head_aim else target.chest()
 		var line := aim_point - eye()
 		look_dir = Vector3(line.x, 0, line.z)
 		wanted_pitch = atan2(line.y, Vector2(line.x, line.z).length())
@@ -926,13 +933,16 @@ func _shoot(aim_point: Vector3, moving: bool) -> void:
 				var enemy := body as Infected
 				var headshot := enemy.head_struck(head_zone, hit.position)
 				var damage := float(gun.damage) * strength() * (maxf(1.0, 2.0 * float(enemy.spec.head_factor)) if headshot else 1.0)
+				damage *= enemy.hide_share(hit.position)
 				if pellets > 1:
 					damage *= clampf(1.0 - (muzzle.distance_to(endpoint) - 7.0) / 18.0, 0.33, 1.0)
 				var entry: Dictionary = struck.get(enemy, {"damage": 0.0, "headshot": false, "direction": direction})
 				entry.damage += damage
 				entry.headshot = entry.headshot or headshot
 				struck[enemy] = entry
-				if pellet < 3:
+				if pellet < 3 and enemy.hardened():
+					game.fx.dust(endpoint, hit.normal)
+				elif pellet < 3:
 					game.fx.blood(endpoint, direction, headshot)
 			else:
 				if not body is CharacterBody3D:
@@ -956,6 +966,8 @@ func _shoot(aim_point: Vector3, moving: bool) -> void:
 			# A special infected put down is worth a word more often than one of the many.
 			var big: bool = victim.kind != "mauler" and not victim.spec.get("human", false)
 			if twice and randf() < 0.6 and game.bark(self, look, "multi_kill"):
+				pass
+			elif struck[enemy].headshot and randf() < 0.3 and game.bark(self, look, "kill_head"):
 				pass
 			elif big and randf() < 0.55:
 				game.bark(self, look, "big_kill")

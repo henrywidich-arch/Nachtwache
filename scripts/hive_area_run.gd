@@ -31,7 +31,9 @@ const SEEN_REACH := 18.0
 const ALL_KNOWN_AFTER := 30.0
 const PICK_REACH := 2.4
 ## Seconds the decontamination of the lock at the end takes.
-const LOCK_SECONDS := 5.0
+const LOCK_SECONDS := 3.5
+## (v1.00, Henry) Hacks, holds and lockdowns of the areas take this share of their "seconds".
+const SHORTER := 0.68
 ## Seconds into the ride when the train is derailed (it runs RIDE_SECONDS otherwise).
 const CRASH_AT := 9.5
 ## Seconds a ride of a freight lift of the seams lasts.
@@ -396,7 +398,7 @@ func _maybe_leak(piece: Dictionary) -> void:
 	for i in range(1 if rng.randf() < 0.6 else 2):
 		var at := middle + Vector3(rng.randf_range(-0.3, 0.3) * size.x, 0, rng.randf_range(-0.3, 0.3) * size.y)
 		places.append(free_spot(map, at))
-	game.gas.leak(places)
+	game.gas.leak(places, game.gas.draw_kind())
 
 func _post(piece: Dictionary, keep: bool) -> void:
 	var kinds: Array = []
@@ -742,7 +744,7 @@ func _run_area(delta: float, piece: Dictionary, inside: bool) -> void:
 					director._use_spot(goal, "g_hack", str(event.get("use", "[E] Tür überbrücken")))
 				return
 			if here.distance_to(goal) < float(event.get("radius", NEAR)):
-				director.progress = minf(1.0, director.progress + delta / float(event.get("seconds", 40.0)))
+				director.progress = minf(1.0, director.progress + delta / (float(event.get("seconds", 40.0)) * SHORTER))
 			if director.progress > 0.5 and director._once("%s_half" % piece.id):
 				director._taunt()
 			if director.progress >= 1.0:
@@ -763,7 +765,7 @@ func _run_area(delta: float, piece: Dictionary, inside: bool) -> void:
 						_say(said)
 				return
 			if near:
-				director.progress = minf(1.0, director.progress + delta / float(event.get("seconds", 50.0)))
+				director.progress = minf(1.0, director.progress + delta / (float(event.get("seconds", 50.0)) * SHORTER))
 			if director.progress > 0.55 and director._once("%s_taunt" % piece.id):
 				director._taunt()
 			if director.progress >= 1.0:

@@ -45,8 +45,8 @@ extends Node
 ## The share of the places of each part of the map that holds a cache in a night.
 const SHARE := 0.45
 ## Seconds beside a plain cache until it is searched, beside a sealed one until it is open.
-const PLAIN_SECONDS := 3.0
-const SEALED_SECONDS := 25.0
+const PLAIN_SECONDS := 2.0
+const SEALED_SECONDS := 17.0
 ## How near the survivor has to stay for that (metres), and from how far it is used.
 const PLAIN_RADIUS := 3.5
 const HOLD_RADIUS := 6.5

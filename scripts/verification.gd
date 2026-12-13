@@ -204,8 +204,8 @@ func run(game: Node3D) -> void:
 	await frames(35)
 	# --- every infected model is rigged and animated
 	game.begin_wave()
-	var expected_bones := {"mauler_hazmat": 25, "mauler_female": 68, "striker": 68, "crusher": 28, "charger": 19, "normalzombie": 22, "normalzombie2": 22, "zombiehelm": 22, "leech": 22, "zombie_soldier": 22, "hive_office": 22, "hive_office2": 22, "hive_lab2": 22}
-	var owners := {"mauler_hazmat": "mauler", "mauler_female": "mauler", "striker": "striker", "crusher": "crusher", "charger": "charger", "normalzombie": "mauler", "normalzombie2": "mauler", "zombiehelm": "mauler", "leech": "leech", "zombie_soldier": "mauler", "hive_office": "mauler", "hive_office2": "mauler", "hive_lab2": "mauler"}
+	var expected_bones := {"mauler_hazmat": 25, "mauler_female": 68, "striker": 68, "crusher": 28, "charger": 19, "burster": 25, "normalzombie": 22, "normalzombie2": 22, "zombiehelm": 22, "leech": 22, "zombie_soldier": 22, "hive_office": 22, "hive_office2": 22, "hive_lab2": 22}
+	var owners := {"mauler_hazmat": "mauler", "mauler_female": "mauler", "striker": "striker", "crusher": "crusher", "charger": "charger", "burster": "burster", "normalzombie": "mauler", "normalzombie2": "mauler", "zombiehelm": "mauler", "leech": "leech", "zombie_soldier": "mauler", "hive_office": "mauler", "hive_office2": "mauler", "hive_lab2": "mauler"}
 	for visual in expected_bones:
 		var specimen: Infected = game.spawn_enemy(owners[visual], visual)
 		specimen.set_physics_process(false)
@@ -741,6 +741,8 @@ func run(game: Node3D) -> void:
 	await aim_item(game, defence, 0, Vector3(1.5, 0.1, 0))
 	Input.action_press("interact")
 	for step in range(5):
+		if str(machine.state) == "running":
+			break
 		mission.update(0.4)
 	Input.action_release("interact")
 	expect(machine.state == "running" and defence.left == MissionDirector.GENERATOR_SECONDS and dummy.is_targetable(), "Holding E starts the generator and its clock")
@@ -766,7 +768,7 @@ func run(game: Node3D) -> void:
 	game.complete_wave()
 	mission.plan[2] = {"wave": "elite", "tasks": ["power"]}
 	game.begin_wave()
-	expect(mission.wave_kind == "elite" and game.remaining_to_spawn == 5 + 3 + 3, "A mutant round brings few infected, most of them special")
+	expect(mission.wave_kind == "elite" and game.remaining_to_spawn == 6 + 1 + 3 + 1, "A mutant round brings few infected, most of them special")
 	game.spawn_queue.clear()
 	# The lamps follow on the next drawn frame.
 	await wait(0.2)
@@ -1267,6 +1269,7 @@ func run(game: Node3D) -> void:
 	await _operators(game)
 	await _figures(game)
 	await _dudes(game)
+	await _simon(game)
 	await _sandbox(game)
 	await _hive(game)
 	await _areas(game)
@@ -1770,7 +1773,7 @@ func _arsenal(game: Node3D) -> void:
 	for kind in InfectedVisual.KINDS:
 		var build: Dictionary = InfectedVisual.KINDS[kind]
 		# The Charger never lies down: it bursts - in either of its two bodies.
-		if str(build.set) != "zombie" or kind in ["charger", "boomer2"]:
+		if str(build.set) != "zombie" or kind in ["charger", "boomer2", "burster"]:
 			continue
 		var size: float = float(build.height) / 1.78
 		var asked := false
@@ -1890,7 +1893,7 @@ func _arsenal(game: Node3D) -> void:
 	game.phase = "preparing"
 	game.begin_wave()
 	var twelfth: Dictionary = game.roster_of(12)
-	var beyond: bool = game.wave == 12 and game.phase == "wave" and game.mission.plan.size() >= 12 and int(twelfth.mauler) == 26 and int(twelfth.crusher) == 1 and int(game.roster_of(11).crusher) == 0 and int(game.roster_of(20).crusher) == 2 and game.roster_of(3) == game.ROUNDS[2] and game.spawn_queue.size() >= 50 and game.mission.opening_cue() != "round_final"
+	var beyond: bool = game.wave == 12 and game.phase == "wave" and game.mission.plan.size() >= 12 and int(twelfth.mauler) == 28 and int(twelfth.crusher) == 1 and int(game.roster_of(11).crusher) == 0 and int(game.roster_of(20).crusher) == 2 and game.roster_of(3) == game.ROUNDS[2] and game.spawn_queue.size() >= 50 and game.mission.opening_cue() != "round_final"
 	_wipe(game)
 	game.boss = null
 	game.complete_wave()
@@ -2083,7 +2086,7 @@ func _loadout(game: Node3D) -> void:
 				key_helped[key_action] = true
 	var key_whole := true
 	for key_action: String in game.BINDINGS:
-		key_whole = key_whole and key_helped.has(key_action) and InputMap.has_action(key_action) and InputMap.action_get_events(key_action).size() == (game.BINDINGS[key_action] as Array).size()
+		key_whole = key_whole and key_helped.has(key_action) and InputMap.has_action(key_action) and InputMap.action_get_events(key_action).size() == (game.BINDINGS[key_action] as Array).size() + (1 if key_action == "ability" else 0)
 	var key_rows: Array = game.hud.key_rows()
 	var key_orders := false
 	for key_row in key_rows:
@@ -2571,7 +2574,7 @@ func _later(game: Node3D) -> void:
 	game.hud.show_menu("settings")
 	var sliders: int = game.hud.modal.find_children("*", "HSlider", true, false).size()
 	game.hud.hide_menu()
-	expect(quarter and silent and sliders == 5 and AudioServer.get_bus_index("Voice") > 0 and AudioServer.get_bus_send(AudioServer.get_bus_index("Field")) == &"SFX", "Everything, the music, the effects and the voices can be turned up and down on their own")
+	expect(quarter and silent and sliders == 6 and AudioServer.get_bus_index("Voice") > 0 and AudioServer.get_bus_send(AudioServer.get_bus_index("Field")) == &"SFX", "Everything, the music, the effects and the voices can be turned up and down on their own")
 	# Every menu and every list of the shop can be built.
 	var built := 0
 	for mode in ["main", "pause", "win", "lose", "settings", "host", "join", "board", "skins", "skills"]:
@@ -3492,7 +3495,7 @@ func _heal_grenade(game: Node3D) -> void:
 	player.ward_left = 0.0
 	player.receive_damage(20.0)
 	game.hud._process(0.05)
-	warded = warded and is_equal_approx(100.0 - player.health, 20.0 * HealField.BUFF_WARD) and is_equal_approx(player._bonus(Survivor.WEAPONS.rifle, foe, false), plain_bonus * HealField.BUFF_DAMAGE) and game.hud.armor_label.text.contains("GESTÄRKT")
+	warded = warded and is_equal_approx(100.0 - player.health, 20.0 * HealField.BUFF_WARD) and is_equal_approx(player._bonus(Survivor.WEAPONS.rifle, foe, false), plain_bonus * HealField.BUFF_DAMAGE) and game.hud.buff_strip.entries().any(func(entry: Array) -> bool: return entry[0] == "buff")
 	# The strength wears off, and so does the field.
 	player.buff_left = 0.01
 	mate.buff_left = 0.01
@@ -3666,7 +3669,7 @@ func _crusher_shell(game: Node3D) -> void:
 	for i in range(4):
 		body.animate(0.1, 0.0)
 	var eye: MeshInstance3D = body.eyes.get_child(0) as MeshInstance3D
-	var shows: bool = body.shell > 0.95 and body.mesh_instance.material_overlay == body.shell_skin and body.shell_lamp.visible and body.shell_lamp.light_energy > 0.9 and eye.material_override == InfectedVisual.shell_eye
+	var shows: bool = body.shell > 0.95 and body.mesh_instance.material_overlay == body.shell_skin and body.shell_lamp.visible and body.shell_lamp.light_energy > 0.4 and eye.material_override == InfectedVisual.shell_eye
 	# A Medic's sheen waits under it.
 	body.set_buffed(true)
 	var over_sheen: bool = body.mesh_instance.material_overlay == body.shell_skin
@@ -3700,7 +3703,7 @@ func _crusher_shell(game: Node3D) -> void:
 	var rings: bool = sounds.dulls == dulls + 1 and int(sounds.answers.ding) + int(sounds.answers.ding_head) == dings + 1 and not game.hud.hit_is_dull and is_equal_approx(shot_shut, shot_open * Infected.SHELL_SHARE)
 	expect(built and waits and armed and warns and open and creeps and shut and opens, "The Crusher's shell comes by the clock once it has lost a tenth of its health: a second of warning in which it is still open, %.0f seconds shut, %.0f to %.0f open" % [Infected.SHELL_SECONDS, Infected.SHELL_PAUSE.x, Infected.SHELL_PAUSE.y])
 	expect(bullet and fire and unmoved, "Behind its shell a quarter of everything gets through - bullets and fire alike, no less under a Medic's gas - and neither a blow nor a flashbang holds it up")
-	expect(shows and over_sheen and bare, "The shell shows: amber plates over the whole body, eyes of the same colour and a light around it - over a Medic's sheen, and gone when it opens")
+	expect(shows and over_sheen and bare, "The shell shows: crusts of callus over the whole body, bloodshot eyes and a dull red light around it - over a Medic's sheen, and gone when it opens")
 	expect(dull and named and rings, "A bullet on the shell is answered with a dull knock and a mark of its own, and the boss's bar says GEHÄRTET; on the open Crusher it dings again (%.1f against %.1f)" % [shot_shut, shot_open])
 	# It is faster behind its shell. (Near enough that it does not hurry: see HURRY_FROM.)
 	face(game, Vector3(0, 0.05, 19.0), PI)
@@ -4129,7 +4132,7 @@ func _hit_answer(game: Node3D) -> void:
 	await wait(FieldAudio.HIT_FLOOR + 0.08)
 	sounds.confirm_hit(false, false, false)
 	var soldier: AudioStream = _latest_stream(sounds)
-	expect([own_a, own_b].has(own_first) and [own_a, own_b].has(own_second) and own_first != own_second and (sounds.clips[FieldAudio.DING] as Array).has(soldier), "Custom files answer infected hits without repeating; soldiers get the classic hitmarker over a quiet impact")
+	expect([own_a, own_b].has(own_first) and [own_a, own_b].has(own_second) and own_first != own_second and (sounds.clips.soldat_body as Array).has(soldier), "Custom files answer infected hits without repeating; soldiers have hit sounds of their own")
 	# (From here on the game's own answers are meant: the player's are set aside.)
 	sounds.own_hits.clear()
 	sounds.hit_landed = -10.0
@@ -4229,7 +4232,7 @@ func _sounding(sounds: FieldAudio, kind: String, pitch: float = 0.0) -> bool:
 
 ## The ding: a hit on an infected is answered with a bell that climbs from hit to hit while
 ## they follow each other quickly; a head rings twice and higher; the kill brings the chord
-## the climb comes to rest on. Soldiers keep the fleshy answer, and the player's own files
+## the climb comes to rest on. Soldiers have sounds of their own, and the player's own files
 ## come before all of it.
 func _ding_answer(game: Node3D) -> void:
 	game.profile.mission = 1
@@ -4310,7 +4313,7 @@ func _ding_answer(game: Node3D) -> void:
 	player.shoot()
 	var restarted: bool = spare.health < 5000.0 and sounds.ladder_step == 0 and is_equal_approx(sounds.rung(), 1.0)
 	expect(head and chord and restarted, "A head rings with its own take, a rung higher; the hit that kills brings the lower bell on the rung of its ding, and the next hit starts at the bottom")
-	# A soldier keeps the fleshy answer, for the hit and for the kill.
+	# A soldier has sounds of his own (v1.00, Henry): a blow on the vest, and no ding.
 	_take_off(game, spare)
 	await wait(FieldAudio.LADDER_PAUSE + 0.2)
 	var soldier := game.spawn_enemy("cru_assault") as CruSoldier
@@ -4322,12 +4325,12 @@ func _ding_answer(game: Node3D) -> void:
 	heard = sounds.answers.duplicate()
 	player.shot_cooldown = 0.0
 	player.shoot()
-	var fleshy: bool = soldier.health < 5000.0 and int(sounds.answers.ding) == int(heard.ding) and int(sounds.answers.hit_body) == int(heard.hit_body) + 1 and _sounding(sounds, "hit_body") and not sounds.dinged
+	var rings: bool = soldier.health < 5000.0 and int(sounds.answers.ding) == int(heard.ding) and int(sounds.answers.hit_body) == int(heard.hit_body) + 1 and _sounding(sounds, "soldat_body") and not sounds.dinged
 	await wait(FieldAudio.HIT_FLOOR + 0.06)
 	soldier.health = 1.0
 	player.shot_cooldown = 0.0
 	player.shoot()
-	fleshy = fleshy and soldier.dead and int(sounds.answers.ding_kill) == int(heard.ding_kill) and int(sounds.answers.ding) == int(heard.ding) and int(sounds.answers.hit_kill) == int(heard.hit_kill) + 1 and _sounding(sounds, "hit_kill")
+	rings = rings and soldier.dead and int(sounds.answers.ding_kill) == int(heard.ding_kill) and int(sounds.answers.hit_kill) == int(heard.hit_kill) + 1 and _sounding(sounds, "soldat_kill")
 	# Hit sounds of the player's own choosing come before the ding - and then the kill is
 	# answered as it was before there were dings.
 	await wait(FieldAudio.LADDER_PAUSE + 0.2)
@@ -4352,7 +4355,7 @@ func _ding_answer(game: Node3D) -> void:
 	player.shoot()
 	theirs = theirs and last.dead and int(sounds.answers.ding_kill) == int(heard.ding_kill) and int(sounds.answers.hit_kill) == int(heard.hit_kill) + 1 and _sounding(sounds, "hit_kill")
 	sounds.own_hits = []
-	expect(fleshy and theirs, "A soldier keeps the fleshy answer for the hit and for the kill; and where the player has hit sounds of his own, they come before the ding")
+	expect(rings and theirs, "A soldier answers a hit and a kill with sounds of his own and no ding; and where the player has hit sounds of his own, they come before the ding")
 	player.camera.rotation.x = 0.0
 	_wipe_all(game)
 	await wait(0.5)
@@ -4655,7 +4658,7 @@ func _story(game: Node3D) -> void:
 	face(game, (spots.cellar_door as Vector3) + lift, 0.0)
 	expect((spots.cellar_door as Vector3).distance_to(spots.cellar_hack) < MissionDirector.USE_RANGE and not mission.targets.is_empty(), "The module is put on from where one stands at the door")
 	_hold(game)
-	expect(str(hack.items[0].state) == "running" and float(hack.left) > 60.0 and mission.targets.values()[0].is_targetable(), "The module runs once it is clamped on, and draws the infected")
+	expect(str(hack.items[0].state) == "running" and float(hack.left) > MissionDirector.RUNNERS.hack.seconds * 0.8 and mission.targets.values()[0].is_targetable(), "The module runs once it is clamped on, and draws the infected")
 	var stalls := _run_device(game, hack)
 	expect(hack.state == "done" and stalls >= 1 and not cabin.is_locked("cellar") and story.stage == "lab" and not cabin.path_between(spots.hall, spots.lab).is_empty(), "The hack jams, is restarted and opens the cellar")
 	game.complete_wave()
@@ -5385,7 +5388,7 @@ func _banter(game: Node3D) -> void:
 		var pair := SquadBanter.pair_of(id)
 		by_pair[pair] = int(by_pair.get(pair, 0)) + 1
 		var lines: Array = talks[id]
-		shaped = shaped and lines.size() >= 2 and lines.size() <= 4
+		shaped = shaped and lines.size() >= (1 if pair.contains("simon") else 2) and lines.size() <= 4
 		for entry: Array in lines:
 			shaped = shaped and pair.split("_").has(str(entry[0])) and Radio.BARKS.has(str(entry[1]))
 	var squad_pairs: bool = int(by_pair.get("scorpion_viper", 0)) >= 8 and int(by_pair.get("raven_scorpion", 0)) >= 8 and int(by_pair.get("raven_viper", 0)) >= 8
@@ -5960,6 +5963,7 @@ func _newer(game: Node3D) -> void:
 	var kept: bool = not profile.squad.has("raven")
 	profile.totals.victories = 1
 	profile.enlist("raven")
+	profile.bought.append("raven")
 	profile.wear("raven")
 	expect(locked and kept and profile.squad.has("raven") and profile.skin == "raven" and profile.squad.size() == 2, "Finishing a night unlocks Raven for the squad, and wearing her skin does not take her out of it")
 	game.team_enabled = true
@@ -7936,7 +7940,7 @@ func _operators(game: Node3D) -> void:
 	var complete := true
 	for kind in Operator.KINDS:
 		var spec: Dictionary = Infected.TYPES[kind]
-		complete = complete and bool(spec.get("operator", false)) and bool(spec.human) and CruSoldier.ROLES.has(str(spec.role)) and bool(CruSoldier.ROLES[str(spec.role)].get("operator", false)) and float(spec.health) >= 1200.0
+		complete = complete and bool(spec.get("operator", false)) and bool(spec.human) and CruSoldier.ROLES.has(str(spec.role)) and bool(CruSoldier.ROLES[str(spec.role)].get("operator", false)) and float(spec.health) >= 1000.0
 		complete = complete and SoldierVisual.LOOKS.has(kind) and SoldierVisual.LOOKS[kind].has("eyes") and Radio.NAMES.has(kind) and Profile.SKINS.has(kind) and str(Profile.SKINS[kind].need) == kind
 		for cue in ["op_arrive", "op_taunt", "op_flash", "op_hurt", "op_down", "op_leave", "contact", "cover", "flank"]:
 			complete = complete and not Radio.bark(kind, cue).is_empty()
@@ -8024,7 +8028,7 @@ func _operators(game: Node3D) -> void:
 	ghost.unseen_for = 0.0
 	game.alive_count -= 5
 	var last_reach: Vector2 = ghost._reach()
-	expect(far_reach == Vector2(20.0, 34.0) and nearing.y < far_reach.y and nearing.y > close_reach.y and close_reach == Operator.CLOSE_REACH and last_reach == Operator.CLOSE_REACH, "An operator who has lost sight of his prey comes nearer, whatever his weapon would like (%s, then %s, then %s) - and so does the last one left of a round" % [str(far_reach), str(nearing), str(close_reach)])
+	expect(far_reach == Vector2(float(ghost.role.range[0]), float(ghost.role.range[1])) and nearing.y < far_reach.y and nearing.y > close_reach.y and close_reach == Operator.CLOSE_REACH and last_reach == Operator.CLOSE_REACH, "An operator who has lost sight of his prey comes nearer, whatever his weapon would like (%s, then %s, then %s) - and so does the last one left of a round" % [str(far_reach), str(nearing), str(close_reach)])
 	ghost.set_physics_process(false)
 	ghost._retire()
 	ghost.queue_free()
@@ -8220,6 +8224,9 @@ func _sandbox(game: Node3D) -> void:
 			if kind in ["spiker", "spiker2"]:
 				good = one.kind == "spiker" and one.model.kind == kind
 			good = good and one.wave == 5 and gap > 3.0 and gap < Sandbox.GAP + 6.0 and one.global_position.z < player.global_position.z - 2.0 and not one.is_physics_processing()
+			# (The harvester needs a run-up and an open place: it comes from further off.)
+			if kind == "harvester":
+				good = one is Harvester and one.wave == 5 and gap > 12.0 and gap < 42.0 and not one.is_physics_processing()
 		if not good:
 			placed = false
 			told += kind + " "
@@ -9308,7 +9315,7 @@ func _hive_caches(game: Node3D) -> void:
 	game.interact_blocked_until = 0
 	game.interact()
 	var searching: bool = str(shed.state) == "opening" and hive.prompt() == ""
-	for k in range(4):
+	for k in range(3):
 		caches._process(0.5)
 	var not_yet: bool = str(shed.state) == "opening"
 	for k in range(4):
@@ -9408,7 +9415,7 @@ func _hive_caches(game: Node3D) -> void:
 	for roster: Dictionary in game.ROUNDS:
 		for thinned: String in farm:
 			farm[thinned] += int(roster.get(thinned, 0))
-	expect(absf(int(thin.striker) / 4000.0 - float(HiveDirector.THIN.striker)) < 0.05 and absf(int(thin.charger) / 4000.0 - float(HiveDirector.THIN.charger)) < 0.04 and int(thin.ripper) == 4000 and float(HiveDirector.THIN.striker) < float(HiveDirector.THIN.charger) and int(farm.striker) < int(farm.charger), "Strikers come less often than the dice choose them, Chargers a little less (%d and %d of 4000; %d and %d in the farm's ten rounds)" % [int(thin.striker), int(thin.charger), int(farm.striker), int(farm.charger)])
+	expect(absf(int(thin.striker) / 4000.0 - float(HiveDirector.THIN.striker)) < 0.05 and absf(int(thin.charger) / 4000.0 - float(HiveDirector.THIN.charger)) < 0.04 and absf(int(thin.ripper) / 4000.0 - float(HiveDirector.THIN.ripper)) < 0.05 and int(farm.striker) < int(farm.charger), "Strikers, Chargers and Rippers come less often than the dice choose them (%d and %d of 4000; %d and %d in the farm's ten rounds)" % [int(thin.striker), int(thin.charger), int(farm.striker), int(farm.charger)])
 	_wipe_all(game)
 	# --- a checkpoint keeps what was found before it, and nothing that was found after it
 	var night_was := caches.night
@@ -11236,6 +11243,7 @@ func _dudes(game: Node3D) -> void:
 	for id in ["guest_shorts", "guest_turtleneck"]:
 		looks = looks and SoldierVisual.LOOKS.has(id) and str(SoldierVisual.LOOKS[id].weapon) == "" and not Profile.SKINS.has(id)
 	looks = looks and SoldierVisual.LOOKS.guest_shorts.scene == SoldierVisual.LOOKS.dude_shorts.scene
+	profile.bought.append("dude_turtleneck")
 	profile.wear("dude_turtleneck")
 	var worn: bool = profile.skin == "dude_turtleneck" and str(profile.kept().skin) == "dude_turtleneck"
 	# The co-op partner is shown in this look (NetLink._skin takes what Profile.SKINS knows).
@@ -12358,3 +12366,77 @@ func _convoy(game: Node3D) -> void:
 	profile.mission = kept_mission
 	game.return_to_menu()
 	await _idle_frames()
+
+## (v1.00) Simon Enton: a companion only, with a voice of his own - every line he has is
+## recorded -, fetched by a button of the test room.
+func _simon(game: Node3D) -> void:
+	var profile: Profile = game.profile
+	var kept_mission: int = profile.mission
+	var kept_squad: Array = profile.squad.duplicate()
+	var kept_picks: Array = profile.picks.duplicate()
+	var kept_bots: bool = game.team_enabled
+	var only_bot: bool = profile.unlocked("simon") and profile.may_pick("simon") and not profile.playable("simon") and not profile.buy("simon")
+	var skin: String = profile.skin
+	profile.wear("simon")
+	only_bot = only_bot and profile.skin == skin
+	expect(only_bot, "Simon can be picked as a companion from the start, and cannot be bought or worn")
+	var lines := 0
+	var silent := ""
+	for cue: String in Radio.BARKS:
+		for i in range((Radio.BARKS[cue].get("simon", []) as Array).size()):
+			lines += 1
+			if Radio._sound("simon", cue, i) == "":
+				silent += " %s_%d" % [cue, i + 1]
+	expect(lines == 38 and silent == "", "Each of Simon's %d lines has its recording%s" % [lines, silent])
+	var talks := true
+	for other in ["viper", "scorpion", "raven"]:
+		talks = talks and game.banter.choose("simon", other, "m1").contains("simon")
+	SquadBanter.heard.clear()
+	expect(talks, "Simon has a word for Viper, for Scorpion and for Raven")
+	profile.set_picks("simon", "viper")
+	var picked: bool = profile.squad == ["simon", "viper"]
+	profile.mission = 1
+	game.return_to_menu()
+	await frames(2)
+	game.team_enabled = true
+	game.start_run()
+	await frames(3)
+	var body: bool = picked and game.team.size() == 2
+	var spoken := ""
+	for mate: Teammate in game.team:
+		if mate.look != "simon":
+			continue
+		body = body and mate.visual != null and mate.visual.skeleton.get_bone_count() == 22 and mate.label == "SIMON"
+		for cue in ["reload", "round", "round_viper", "kill", "kill_head", "idle", "hurt", "down", "clear"]:
+			game.bark_until.clear()
+			game.talk_until = 0
+			game.radio_busy = 0.0
+			game.hud.radio_label.text = ""
+			if not game.bark(mate, mate.look, cue) or not game.hud.radio_label.text.begins_with("SIMON:  ") or game.hud.radio_left <= 0.0:
+				spoken += " " + cue
+		# While command speaks, its words stay on the panel.
+		game.bark_until.clear()
+		game.radio_busy = 2.0
+		game.hud.radio_label.text = "COLEMAN:  x"
+		if not game.bark(mate, mate.look, "down") or game.hud.radio_label.text != "COLEMAN:  x":
+			spoken += " (over Coleman)"
+		game.radio_busy = 0.0
+	expect(body and spoken == "", "Simon comes along on the farm and says his lines, which are read as well%s" % spoken)
+	game.sounds.set_volume("Coleman", 0.3)
+	game.sounds.play_voice(str(Radio.pick("m2_power").sound))
+	var his: bool = game.sounds.radio_voice.bus == FieldAudio.RADIO_COLEMAN and AudioServer.get_bus_send(AudioServer.get_bus_index(FieldAudio.RADIO_COLEMAN)) == &"Coleman" and AudioServer.get_bus_send(AudioServer.get_bus_index("Coleman")) == &"Voice" and absf(game.sounds.volume("Coleman") - 0.3) < 0.01 and game.sounds.volume("Voice") > 0.99
+	game.sounds.play_voice(Radio._sound("simon", "idle", 0))
+	expect(his and game.sounds.radio_voice.bus == FieldAudio.RADIO, "Coleman can be turned down on his own, the other voices stay as they are")
+	game.sounds.radio_voice.stop()
+	game.sounds.set_volume("Coleman", float(FieldAudio.VOLUMES.Coleman))
+	profile.squad = ["viper", "scorpion"]
+	game.sandbox.fetch("simon")
+	await frames(2)
+	var looks: Array = game.team.map(func(mate: Teammate) -> String: return mate.look)
+	expect(looks == ["simon", "viper"] and profile.squad == ["viper", "scorpion"], "The test room fetches Simon without changing the chosen squad")
+	profile.mission = kept_mission
+	profile.picks = kept_picks
+	profile.squad = kept_squad
+	game.team_enabled = kept_bots
+	game.return_to_menu()
+	await frames(2)

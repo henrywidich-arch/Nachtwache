@@ -19,7 +19,7 @@ const ADDS_MOST := 10
 const TRAP_GAP := [Vector2(10.0, 14.0), Vector2(7.5, 11.0), Vector2(5.5, 8.5)]
 const INTRO_SECONDS := 16.5
 const OUTRO_SECONDS := 25.0
-const ADD_KINDS := ["mauler", "mauler", "mauler", "striker", "ripper", "leech", "charger"]
+const ADD_KINDS := ["mauler", "mauler", "mauler", "striker", "ripper", "leech", "charger", "burster"]
 
 var director: Node
 var game: Node3D

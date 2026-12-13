@@ -138,6 +138,26 @@ const LOOKS := {
 		"label": "ROLLKRAGEN", "scene": preload("res://assets/models/dude_turtleneck.glb"), "textures": "res://assets/models/dude_turtleneck_",
 		"source_height": 1.8, "height": 1.8, "weapon": "rifle", "shot": "shot", "voice": "bot_hurt_male"
 	},
+	# (v1.00) Simon Enton, Henry's fighter (Meshy, prepared in Nachtwache-Modelle/simon): a
+	# companion only, with a voice and lines of his own (tools/voice_takes/z_simon.json).
+	"simon": {
+		"label": "SIMON", "scene": preload("res://assets/models/simon.glb"), "textures": "res://assets/models/simon_",
+		"source_height": 1.906, "height": 1.88, "weapon": "rifle", "shot": "shot", "voice": "bot_hurt_male"
+	},
+	# (v1.00) The fire soldier and the Juggernaut (Meshy, from Henry's pictures; prepared in
+	# Nachtwache-Modelle/feuerschutz and /juggernaut).
+	"feuerschutz": {
+		"label": "FEUERSCHUTZ", "scene": preload("res://assets/models/feuerschutz.glb"), "textures": "res://assets/models/feuerschutz_",
+		"source_height": 1.86, "height": 1.88, "weapon": "rifle", "shot": "shot", "voice": "bot_hurt_male"
+	},
+	"juggernaut": {
+		"label": "JUGGERNAUT", "scene": preload("res://assets/models/juggernaut.glb"), "textures": "res://assets/models/juggernaut_",
+		"source_height": 2.15, "height": 2.15, "weapon": "shotgun", "shot": "shotgun", "voice": "bot_hurt_male",
+		# His helmet sits deep between the shoulders: he shoots from the chest, not from the cheek.
+		# lower: how far both hands are moved from where the clips have them (right, left; metres
+		# in the model). sway: how much of a hit he shows.
+		"lower": [Vector3(0.0, -0.27, 0.02), Vector3(-0.13, -0.33, -0.04)], "left_turn": -1.0, "sway": 0.3
+	},
 	"guest_shorts": {
 		"label": "STRANDTYP", "scene": preload("res://assets/models/dude_shorts.glb"), "textures": "res://assets/models/dude_shorts_",
 		"source_height": 1.78, "height": 1.78, "weapon": "", "shot": "shot", "voice": "bot_hurt_male"
@@ -474,6 +494,7 @@ func _build_weapon() -> void:
 		var at := legs.current_animation_position if was != "" else 0.0
 		legs.play("fire")
 		legs.advance(0.0)
+		_lower_weapon(1.0)
 		var palms: Array[Vector3] = []
 		for arm in rig.arms:
 			var wrist := skeleton.get_bone_global_pose(arm.hand.index)
@@ -648,6 +669,10 @@ func animate(delta: float, velocity: Vector3, aim: bool, shooting: bool) -> void
 	if mode != "stand":
 		return
 	arms.advance(delta)
+	if config.has("lower"):
+		lowered = move_toward(lowered, 1.0 if arms.current_animation in ["aim", "fire"] else 0.0, delta * 6.0)
+		_lower_weapon(lowered)
+	_square_up(delta)
 	var bend := pitch + 0.25 * flinch
 	if absf(bend) > 0.01 or flinch > 0.01:
 		var spine: Array = rig.spine
@@ -695,6 +720,75 @@ func land() -> float:
 	legs.play("move/land", 0.1, 1.3)
 	return busy_left
 
+## How far the upper body is turned so that the weapon points straight ahead (radians).
+var squared := 0.0
+
+## The aiming clips are made for hips that stand sideways. On legs that stand or walk
+## straight ahead the weapon would point far past whoever is aimed at: so the spine is turned
+## until the barrel points ahead again, and the head keeps looking along it.
+func _square_up(delta: float) -> void:
+	if weapon_id == "" or not is_instance_valid(gun):
+		return
+	var wanted := 0.0
+	if arms.current_animation in ["aim", "fire"]:
+		var barrel: Vector3 = skeleton.get_bone_global_pose(rig.arms[0].hand.index).basis * gun.transform.basis * Vector3.FORWARD
+		wanted = clampf(-atan2(barrel.x, barrel.z), -1.3, 1.3)
+	elif arms.current_animation in ["reload", "move/throw"]:
+		wanted = squared
+	squared = lerpf(squared, wanted, minf(1.0, delta * 12.0))
+	if absf(squared) < 0.01:
+		return
+	for bone in rig.spine:
+		_nudge(bone.index, Vector3(0, squared, 0) / rig.spine.size())
+	var head: int = rig.head.index
+	var ahead: Vector3 = skeleton.get_bone_global_pose(head).basis * (skeleton.get_bone_global_rest(head).basis.inverse() * Vector3.BACK)
+	_nudge(head, Vector3(0, clampf(-atan2(ahead.x, ahead.z), -0.8, 0.8) * minf(1.0, absf(squared) * 3.0), 0))
+
+## How far the weapon has been taken down from the cheek (see LOOKS, "lower").
+var lowered := 0.0
+
+func _lower_weapon(share: float) -> void:
+	if share <= 0.0 or not config.has("lower"):
+		return
+	var wrists: Array[Vector3] = []
+	for arm in rig.arms:
+		wrists.append(skeleton.get_bone_global_pose(arm.hand.index).origin)
+	var goals: Array[Vector3] = []
+	for i in range(2):
+		goals.append(wrists[i] + (config.lower[i] as Vector3) * share)
+	# The weapon turns with the line through both hands, and the hands with the weapon.
+	var turn := Quaternion((wrists[1] - wrists[0]).normalized(), (goals[1] - goals[0]).normalized())
+	for i in range(2):
+		_reach_for(rig.arms[i], goals[i], turn)
+	# The hand under the barrel turned further along it (left_turn, radians).
+	_swing(rig.arms[1].hand.index, Quaternion(Vector3.UP, -float(config.get("left_turn", 0.0)) * share))
+
+## Bends an arm so that its wrist comes to lie at `goal` (in the model); the elbow stays on
+## the side where it was, the hand keeps its bearing and is turned by `turn`.
+func _reach_for(arm: Dictionary, goal: Vector3, turn: Quaternion) -> void:
+	var shoulder := skeleton.get_bone_global_pose(arm.upper.index).origin
+	var elbow := skeleton.get_bone_global_pose(arm.fore.index).origin
+	var hand := skeleton.get_bone_global_pose(arm.hand.index)
+	var upper_length := shoulder.distance_to(elbow)
+	var fore_length := elbow.distance_to(hand.origin)
+	var way := goal - shoulder
+	var far := clampf(way.length(), absf(upper_length - fore_length) + 0.01, upper_length + fore_length - 0.005)
+	var ahead := way.normalized()
+	var along := (upper_length * upper_length - fore_length * fore_length + far * far) / (2.0 * far)
+	var out := (elbow - shoulder) - ahead * (elbow - shoulder).dot(ahead)
+	out = out.normalized() if out.length() > 0.001 else Vector3.DOWN
+	var bent := shoulder + ahead * along + out * sqrt(maxf(0.0, upper_length * upper_length - along * along))
+	_swing(arm.upper.index, Quaternion((elbow - shoulder).normalized(), (bent - shoulder).normalized()))
+	var wrist := skeleton.get_bone_global_pose(arm.hand.index).origin
+	_swing(arm.fore.index, Quaternion((wrist - bent).normalized(), (shoulder + ahead * far - bent).normalized()))
+	var now := skeleton.get_bone_global_pose(arm.hand.index).basis.get_rotation_quaternion()
+	_swing(arm.hand.index, turn * hand.basis.get_rotation_quaternion() * now.inverse())
+
+## Turns a bone by `by`, given in model space.
+func _swing(index: int, by: Quaternion) -> void:
+	var global := skeleton.get_bone_global_pose(index).basis.get_rotation_quaternion()
+	skeleton.set_bone_pose_rotation(index, skeleton.get_bone_pose_rotation(index) * (global.inverse() * by * global))
+
 ## Rotates a bone in model space on top of whatever the clips just posed.
 func _nudge(index: int, euler: Vector3) -> void:
 	var global := skeleton.get_bone_global_pose(index).basis.get_rotation_quaternion()
@@ -704,8 +798,9 @@ func shot() -> void:
 	flash_left = 0.05
 	flash.rotation.z = randf() * TAU
 
-func hit(from_side: float) -> void:
-	flinch = 1.0
+## `strength`: above 1 it jerks the whole upper body round.
+func hit(from_side: float, strength: float = 1.0) -> void:
+	flinch = maxf(flinch, strength * float(config.get("sway", 1.0)))
 	flinch_side = from_side
 
 func reload(seconds: float) -> void:

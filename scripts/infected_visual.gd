@@ -287,6 +287,17 @@ const KINDS := {
 		# It never lies down: it bursts, like the charger. No fall is allowed (the check of every fall in _arsenal skips such a kind).
 		"deaths": []
 	},
+	# [burster 2026-12-12] The small exploding infected ("Platzer", Infected.TYPES.burster): a Meshy figure of
+	# 12,000 triangles on a Meshy rig (tools/blender_make_burster.py); "glow": what shines of it (its growths).
+	"burster": {
+		"scene": preload("res://assets/models/burster.glb"), "source_height": 1.65, "height": 1.65, "set": "zombie",
+		"glow": "res://assets/models/burster_glow.jpg",
+		"eye_color": Color(1.0, 0.45, 0.08), "eye_height": 1.529, "eye_gap": 0.031, "eye_center": 0.0, "eye_size": 0.0085,
+		"metallic": 0.0,
+		"moves": {"run": ["run", "feral"], "walk": ["shamble", "drag"], "attacks": ["punch"], "pace": [0.6, 1.7]},
+		# (It bursts, like the Charger: no fall.)
+		"deaths": []
+	},
 	# [enemies 2026-10-24] The heavier Striker (Infected.TYPES.striker.rare): a woman in a gas mask and a torn
 	# overall with bags of explosives; her growths burst much harder. Prepared like the figures (30,000 triangles,
 	# 22 bones, maps baked over at 2048).
@@ -365,20 +376,20 @@ const KINDS := {
 	},
 	# [spiker 2026-11-17] The Spiker ("Stachler", Infected.TYPES.spiker): Henry's Meshy model with bony spines out
 	# of its back, on its own skeleton (53 bones), 32,000 triangles. Its gaits, blows, falls and its two poses at
-	# its prey were made in Blender by tools/blender_rig_spiker.py and come in the file ("bundled", see
+	# its prey are recorded motions put on it by tools/blender_spiker_motions.py (2026-12-13) and come in the file ("bundled", see
 	# SPIKER_CLIPS); everything else (flinches, idle acts) it gets retargeted like the others.
 	"spiker": {
 		"scene": preload("res://assets/models/spiker.glb"), "source_height": 1.9, "height": 1.9, "set": "zombie",
 		"maps": "res://assets/models/spiker_", "bundled": "spk_",
 		"eye_color": Color(1.0, 0.13, 0.05), "eye_height": 1.692, "eye_gap": 0.036, "eye_center": 0.021, "eye_size": 0.009,
 		"metallic": 0.1, "idle": "spk_idle",
-		"moves": {"run": ["spk_run"], "walk": ["spk_walk"], "attacks": ["spk_slash", "spk_slash_left", "spk_lunge"], "pace": [0.6, 1.6]},
+		"moves": {"run": ["spk_run"], "walk": ["spk_walk"], "attacks": ["spk_slash", "spk_slash_left", "spk_lunge"], "pace": [0.45, 1.7]},
 		# Its own falls only: on its back the spines would go through the floor.
 		"deaths": ["spk_death_forward", "spk_death_side"], "own_falls": true
 	},
 	# [spiker2 2026-12-12] The second look of the Spiker: Henry's Meshy figure with spines all over the body, 10,000
-	# triangles, his own rig. All its clips are Meshy motions made from words, cut and timed by
-	# tools/blender_make_spiker2.py.
+	# triangles, his own rig. Its clips are Meshy motions made from words and Mixamo's for
+	# the blows, cut and timed by tools/blender_spiker_motions.py.
 	"spiker2": {
 		"scene": preload("res://assets/models/spiker2.glb"), "source_height": 1.9, "height": 1.9, "set": "zombie",
 		"maps": "res://assets/models/spiker2_", "bundled": "spk2_",
@@ -389,14 +400,14 @@ const KINDS := {
 	}
 }
 ## The clips in the Spiker's file, under their names in the game ("spk_" + the name in the file). speed: ground
-## speed in m/s they were made for (blender_rig_spiker.py), strike: when the claw lands.
+## speed in m/s they were made for (printed by tools/blender_spiker_motions.py), strike: when the claw lands.
 const SPIKER_CLIPS := {
-	"spk_idle": {"loop": true}, "spk_walk": {"loop": true, "speed": 1.0}, "spk_run": {"loop": true, "speed": 3.6},
+	"spk_idle": {"loop": true}, "spk_walk": {"loop": true, "speed": 1.41}, "spk_run": {"loop": true, "speed": 2.53},
 	"spk_slash": {"strike": 0.42}, "spk_slash_left": {"strike": 0.42}, "spk_lunge": {"strike": 0.52},
 	"spk_threat": {}, "spk_watch": {"loop": true},
 	"spk_death_forward": {"fall": true}, "spk_death_side": {"fall": true},
-	"spk2_idle": {"loop": true}, "spk2_walk": {"loop": true, "speed": 0.43}, "spk2_run": {"loop": true, "speed": 3.21},
-	"spk2_slash": {"strike": 0.4}, "spk2_slash_left": {"strike": 0.4}, "spk2_lunge": {"strike": 0.5}, "spk2_flinch": {},
+	"spk2_idle": {"loop": true}, "spk2_walk": {"loop": true, "speed": 0.68}, "spk2_run": {"loop": true, "speed": 3.15},
+	"spk2_slash": {"strike": 0.42}, "spk2_slash_left": {"strike": 0.42}, "spk2_lunge": {"strike": 0.52}, "spk2_flinch": {},
 	"spk2_threat": {}, "spk2_watch": {"loop": true},
 	"spk2_death_forward": {"fall": true}, "spk2_death_side": {"fall": true}
 }
@@ -444,34 +455,86 @@ static var sheen: ShaderMaterial
 static var buff_eye: StandardMaterial3D
 static var buff_glow: StandardMaterial3D
 static var charger_mesh: ArrayMesh
-## The Crusher's shell: plates the colour of amber lie over its blue skin and glow at
-## their seams and edges, the eyes burn in the same colour, and it lights the ground
-## around it - so that it reads at night as well as in the light of the facility.
-## SHELL_PLATES: how many plates lie across the skin's texture.
-const SHELL_COLOR := Color(1.0, 0.52, 0.08)
-const SHELL_PLATES := 60.0
+## The Crusher's shell (v1.00, Henry: nothing futuristic): its body swells and the skin turns
+## to callus, patch by patch. Thick crusts the colour of old bone and dried blood push out of
+## it, between them it tears open, and raw flesh pulses in the cracks. The eyes run full of
+## blood, and a dull red light lies on it so that it reads at night too.
+## SHELL_PLATES: how many crusts lie across the skin's texture.
+const SHELL_COLOR := Color(0.75, 0.1, 0.05)
+const SHELL_PLATES := 26.0
 const SHELL_CODE := """shader_type spatial;
 render_mode blend_mix, depth_draw_never, shadows_disabled;
-uniform vec3 tint : source_color = vec3(1.0, 0.52, 0.08);
-uniform float plates = 60.0;
+uniform vec3 tint : source_color = vec3(0.75, 0.1, 0.05);
+uniform float plates = 26.0;
 uniform float amount = 0.0;
 uniform float flare = 0.0;
-float plate(vec2 p) {
-	// How far from the middle of its six-sided plate a point lies: 0.5 at the seam.
-	const vec2 s = vec2(1.0, 1.7320508);
-	vec4 c = floor(vec4(p, p - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
-	vec4 h = vec4(p - c.xy * s, p - (c.zw + 0.5) * s);
-	vec2 q = abs(dot(h.xy, h.xy) < dot(h.zw, h.zw) ? h.xy : h.zw);
-	return max(dot(q, s * 0.5), q.x);
+uniform float swelling = 0.03;
+uniform sampler2D skin : source_color, hint_default_white, filter_linear_mipmap;
+vec2 hash2(vec2 p) {
+	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash2(i).x, hash2(i + vec2(1, 0)).x, f.x), mix(hash2(i + vec2(0, 1)).x, hash2(i + vec2(1, 1)).x, f.x), f.y);
+}
+// x: how far from the nearest crack, y: which crust it is.
+vec2 crust(vec2 p) {
+	p += (vec2(noise(p * 2.3), noise(p * 2.3 + 17.0)) - 0.5) * 0.75;
+	vec2 cell = floor(p);
+	vec2 in_cell = fract(p);
+	float first = 8.0;
+	float second = 8.0;
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 to = vec2(float(x), float(y));
+			vec2 seed = hash2(cell + to);
+			float gap = length(to + seed - in_cell);
+			if (gap < first) {
+				second = first;
+				first = gap;
+				id = seed.x;
+			} else if (gap < second) {
+				second = gap;
+			}
+		}
+	}
+	return vec2(second - first, id);
+}
+void vertex() {
+	// The body swells under it, here more and there less.
+	float lump = 0.35 + 0.65 * noise(UV * 14.0);
+	VERTEX += NORMAL * swelling * amount * lump / max(length(MODEL_MATRIX[0].xyz), 0.0001);
 }
 void fragment() {
-	float rim = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.5);
-	float seam = smoothstep(0.38, 0.49, plate(UV * plates));
-	ALBEDO = tint * 0.3;
-	METALLIC = 0.5;
-	ROUGHNESS = 0.4;
-	EMISSION = tint * (0.2 + seam * 1.3 + rim * 1.0 + flare * 2.6) * amount;
-	ALPHA = clamp(amount * (0.88 + seam * 0.12), 0.0, 1.0);
+	vec2 c = crust(UV * plates);
+	float grain = noise(UV * plates * 9.0) * 0.6 + noise(UV * plates * 23.0) * 0.4;
+	float height = smoothstep(0.02, 0.3, c.x) * 0.75 + grain * 0.25;
+	float crack = 1.0 - smoothstep(0.015, 0.085, c.x + (grain - 0.5) * 0.05);
+	vec3 bone = mix(vec3(0.022, 0.012, 0.009), vec3(0.115, 0.082, 0.055), clamp(height * 0.85 + (c.y - 0.5) * 0.5, 0.0, 1.0));
+	vec3 flesh = vec3(0.075, 0.004, 0.003);
+	float pulse = 0.55 + 0.45 * sin(TIME * 5.5 + c.y * 4.0);
+	ALBEDO = mix(bone * (0.65 + grain * 0.6), flesh, crack);
+	ROUGHNESS = mix(0.88, 0.28, crack);
+	SPECULAR = mix(0.25, 0.6, crack);
+	// The crusts stand out: the light catches their edges.
+	vec3 across = dFdx(VERTEX);
+	vec3 up = dFdy(VERTEX);
+	vec3 r1 = cross(up, NORMAL);
+	vec3 r2 = cross(NORMAL, across);
+	float area = dot(across, r1);
+	vec3 slope = sign(area) * (dFdx(height) * r1 + dFdy(height) * r2);
+	NORMAL = normalize(max(abs(area), 1e-7) * NORMAL - slope * 0.022);
+	EMISSION = tint * crack * (0.015 + 0.05 * pulse + flare * 0.3) * amount;
+	// It creeps over the skin patch by patch, from many places at once.
+	float comes = noise(UV * 9.0) * 0.75 + c.y * 0.25;
+	// It is the skin that turns, not what he wears: cap, vest and trousers (dark in his
+	// picture) are only grown over at their edges.
+	vec3 base = texture(skin, UV).rgb;
+	float bare = smoothstep(0.045, 0.14, max(base.r, max(base.g, base.b)) + (grain - 0.5) * 0.05);
+	ALPHA = smoothstep(comes - 0.12, comes + 0.04, amount * 1.2) * bare;
 }
 """
 static var shell_code: Shader
@@ -697,6 +760,11 @@ func _material() -> BaseMaterial3D:
 	var tuned := mesh_instance.mesh.surface_get_material(0).duplicate() as BaseMaterial3D
 	tuned.metallic = float(config.metallic)
 	tuned.roughness = 1.0
+	if config.has("glow"):
+		tuned.emission_enabled = true
+		tuned.emission_texture = load(str(config.glow))
+		tuned.emission = Color.BLACK
+		tuned.emission_energy_multiplier = 1.5
 	return tuned
 
 # ---------------------------------------------------------------- rig discovery
@@ -1474,7 +1542,7 @@ func _dress() -> void:
 	for eye in eyes.get_children():
 		if eye is MeshInstance3D and eye_materials.has(kind):
 			(eye as MeshInstance3D).material_override = shell_eye if hard else (buff_eye if buffed else eye_materials[kind])
-			(eye as MeshInstance3D).scale = Vector3.ONE * (2.2 if hard else (1.6 if buffed else 1.0))
+			(eye as MeshInstance3D).scale = Vector3.ONE * (1.5 if hard else (1.6 if buffed else 1.0))
 
 ## Shows the Crusher's shell: "" takes it away, "tell" lets it creep over the skin in
 ## fits and starts, "on" shuts it with a flare.
@@ -1491,16 +1559,19 @@ func set_shell(state: String) -> void:
 			shell_code.code = SHELL_CODE
 			shell_eye = StandardMaterial3D.new()
 			shell_eye.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			shell_eye.albedo_color = Color(1.0, 0.8, 0.45)
+			shell_eye.albedo_color = Color(0.9, 0.12, 0.08)
 			shell_eye.emission_enabled = true
 			shell_eye.emission = SHELL_COLOR
-			shell_eye.emission_energy_multiplier = 7.0
+			shell_eye.emission_energy_multiplier = 3.0
 		shell_skin = ShaderMaterial.new()
 		shell_skin.shader = shell_code
 		shell_skin.set_shader_parameter("plates", SHELL_PLATES)
+		var worn := mesh_instance.get_active_material(0) as BaseMaterial3D
+		if worn != null and worn.albedo_texture != null:
+			shell_skin.set_shader_parameter("skin", worn.albedo_texture)
 		shell_lamp = OmniLight3D.new()
 		shell_lamp.light_color = SHELL_COLOR
-		shell_lamp.omni_range = 6.0
+		shell_lamp.omni_range = 4.0
 		shell_lamp.shadow_enabled = false
 		shell_lamp.light_energy = 0.0
 		shell_lamp.position = Vector3(0, float(config.height) * 0.6, -1.0)
@@ -1524,7 +1595,7 @@ func _shell_step(delta: float) -> void:
 	shell_flare = maxf(0.0, shell_flare - delta * 3.2)
 	shell_skin.set_shader_parameter("amount", shell)
 	shell_skin.set_shader_parameter("flare", shell_flare)
-	shell_lamp.light_energy = shell * 1.1 + shell_flare * 2.0
+	shell_lamp.light_energy = shell * 0.45 + shell_flare * 0.4
 	shell_lamp.visible = shell > 0.01
 	if shown != (shell > 0.01):
 		_dress()

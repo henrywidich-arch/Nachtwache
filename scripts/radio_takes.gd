@@ -182,6 +182,23 @@ const LINES := {
 		"The connection is back. Good, hold that position.",
 		"The module is back up and running, Fireteam. Do not let that happen twice. Keep them away from it."
 	]],
+	"harvester_down": ["coleman", [
+		"The driver is dead! Get clear of that machine before it blows!",
+		"Good kill, Fireteam. Now back off, that thing is about to go up!"
+	]],
+	"harvester_hole": ["coleman", [
+		"It just went through the wall! They will use that hole. Cover it!",
+		"The house is open! Watch the breach!"
+	]],
+	"harvester_seen": ["coleman", [
+		"Fireteam, there is a combine harvester moving on the farm. And something infected is driving it. Stay out of its way!",
+		"That engine is not ours. A harvester, heading for your position! Put your bullets in the driver, not the machine!",
+		"Combine harvester in the field! Do not waste ammo on the metal. Take out whoever sits in that cab!"
+	]],
+	"harvester_wall": ["coleman", [
+		"It is coming for the house! Get away from the walls!",
+		"You have been in there too long. It is going to tear that house down around you. Move!"
+	]],
 	"intel_1": ["coleman", [
 		"First lead. Helix used this farm for months.",
 		"This is the first real piece of the puzzle. Helix was moving people and equipment through here for months, and nobody noticed.",
@@ -2429,6 +2446,21 @@ const BARKS := {
 			"Gracefully."
 		]
 	},
+	"bt_raven_simon_01_1": {
+		"simon": [
+			"Raven, du und ich gegen die Zombies. Danach erzähl ich dir von Noah."
+		]
+	},
+	"bt_raven_simon_02_1": {
+		"simon": [
+			"Raven, blonde Haare... Noah hat bestimmt auch blonde. Oder? Egal."
+		]
+	},
+	"bt_raven_simon_03_1": {
+		"simon": [
+			"Raven, schieß nicht auf meine Schlange. Die will nur spielen."
+		]
+	},
 	"bt_raven_viper_01_1": {
 		"viper": [
 			"You are quiet, Raven. Even for you."
@@ -2644,6 +2676,21 @@ const BARKS := {
 			"I go through what went wrong."
 		]
 	},
+	"bt_scorpion_simon_01_1": {
+		"simon": [
+			"Scorpion, kämpfen wir geölt? Ich mag das mehr als die Zombies."
+		]
+	},
+	"bt_scorpion_simon_02_1": {
+		"simon": [
+			"Scorpion, du in dem schwarzen Anzug... Sieht gut aus. Noah würde es auch gefallen."
+		]
+	},
+	"bt_scorpion_simon_03_1": {
+		"simon": [
+			"Scorpion, pass auf meine Anaconda auf. Die ist gefährlicher als deine."
+		]
+	},
 	"bt_scorpion_viper_01_1": {
 		"scorpion": [
 			"Viper. Honest question. Do you ever take a day off?"
@@ -2854,6 +2901,21 @@ const BARKS := {
 			"Do it twice and I will put it in the report."
 		]
 	},
+	"bt_simon_viper_01_1": {
+		"simon": [
+			"Viper, du siehst aus wie eine Spezialagentin. Ich bin nur der geölte MMA-Typ."
+		]
+	},
+	"bt_simon_viper_02_1": {
+		"simon": [
+			"Viper, deine schwarzen Haare sind so scharf... Aber ich kann keine scharfen Sachen."
+		]
+	},
+	"bt_simon_viper_03_1": {
+		"simon": [
+			"Viper, willst du mit mir ölen? Nur kämpfen, versprochen. Oder doch nicht?"
+		]
+	},
 	"bye": {
 		"shop": [
 			"Walk safe. My prices will not.",
@@ -2915,6 +2977,11 @@ const BARKS := {
 			"Clear! Somebody sweep this up!",
 			"Ha! Who wants to go again?",
 			"All quiet. Betty is still hungry."
+		],
+		"simon": [
+			"Alle tot! Zeit für Öl und Noah.",
+			"Gewonnen! Meine Anaconda hat wieder überlebt.",
+			"Die Zombies sind weg. Jetzt kann ich über Wirtschaftsingenieurwesen und Sex mit Noah nachdenken."
 		],
 		"viper": [
 			"Area secure.",
@@ -3110,6 +3177,10 @@ const BARKS := {
 			"Help! Floor is cold!",
 			"Ow! I am down, help me up!",
 			"Somebody grab me! Quick!"
+		],
+		"simon": [
+			"Medkit! Sonst wird's eng für meinen großen Freund.",
+			"Hilfe! Ich will nicht sterben, bevor ich mit Noah..."
 		],
 		"viper": [
 			"Down! Cover and revive me!",
@@ -3373,6 +3444,42 @@ const BARKS := {
 			"Frag on the ground, move!"
 		]
 	},
+	"harvester": {
+		"raven": [
+			"Harvester. I have eyes on the driver.",
+			"Do not stand in front of that thing. Ever."
+		],
+		"scorpion": [
+			"Is that thing driving a harvester? You have got to be kidding me!",
+			"Big machine, ugly driver! Aim for the cab!"
+		],
+		"viper": [
+			"Harvester! Stay clear of the blades!",
+			"Shoot the driver, not the metal!"
+		]
+	},
+	"harvester_down": {
+		"raven": [
+			"Driver is dead. Keep your distance."
+		],
+		"scorpion": [
+			"Harvest is over, buddy!"
+		],
+		"viper": [
+			"Driver down! Back off, it is going to blow!"
+		]
+	},
+	"harvester_wall": {
+		"raven": [
+			"These walls will not hold. Watch the gap!"
+		],
+		"scorpion": [
+			"There goes the wall!"
+		],
+		"viper": [
+			"It is going for the wall! Move!"
+		]
+	},
 	"heal": {
 		"ghost": [
 			"Healing. Step in.",
@@ -3547,6 +3654,10 @@ const BARKS := {
 			"Hey! I just got this jacket fixed!",
 			"Argh! Okay! Okay! Still standing!"
 		],
+		"simon": [
+			"Ich blute... Aber meine Schlange bleibt stolz.",
+			"Au! Die haben meine Anaconda fast getroffen!"
+		],
 		"viper": [
 			"Hit! Still fighting!",
 			"Taking hits, staying up.",
@@ -3642,6 +3753,16 @@ const BARKS := {
 			"Betty and I are doing great, thanks for asking.",
 			"You know what? I kinda like this job.",
 			"Anybody else hear music? No? Just me then."
+		],
+		"simon": [
+			"Ich bin Wirtschaftsingenieur. Ich hab ausgerechnet, wie viel Öl ich für den nächsten Fight brauche.",
+			"MMA ist geil, aber nur wenn alle eingeölt sind. Zombies sind nicht eingeölt.",
+			"Scharfe Sachen kann ich nicht essen. Deshalb ess ich nur... naja, egal.",
+			"Noah, wo bist du? Die Zombies nerven.",
+			"Ich will Sex mit Noah. Die Zombies können warten.",
+			"Meine Anaconda ist so groß, die Zombies laufen schon weg.",
+			"Wirtschaftsingenieur und MMA-Kämpfer. Ich optimiere Kämpfe und Anacondas.",
+			"Hoffentlich kommt meine Schlange nicht raus, wenn ich mich bücke."
 		],
 		"viper": [
 			"Stay close. We move out soon.",
@@ -3763,6 +3884,11 @@ const BARKS := {
 			"Ha! Another one for the scrapbook!",
 			"That is what you get for staring!"
 		],
+		"simon": [
+			"Ich schieß sie alle tot! Danach will ich mit Noah feiern.",
+			"Boom! Der hat's verdient. Meine Schlange bleibt im Käfig.",
+			"Treffer! Der Zombie hat meine Anaconda gespürt."
+		],
 		"viper": [
 			"Neutralized.",
 			"Target eliminated.",
@@ -3781,6 +3907,11 @@ const BARKS := {
 			"One off the list.",
 			"Down. Watch the next one.",
 			"Confirmed. Stay on your sector."
+		]
+	},
+	"kill_head": {
+		"simon": [
+			"Kopfschuss! So macht man das im MMA... nur ohne Öl diesmal."
 		]
 	},
 	"leader_down": {
@@ -5358,6 +5489,12 @@ const BARKS := {
 			"Shells, shells, shells, hold on!",
 			"Reloading! Nobody steal my kills!"
 		],
+		"simon": [
+			"Ich lade nach. Wirtschaftsingenieur-mäßig durchgerechnet: 30 Schuss sollten reichen.",
+			"Warte, ich muss nachladen... Hoffentlich bleibt meine Anaconda dabei drin.",
+			"Nachladen! Sonst wird's hier zu eng für meinen großen Freund.",
+			"Moment, Magazin rein... Die Schlange will auch mal raus, aber nicht jetzt."
+		],
 		"viper": [
 			"Reload, cover!",
 			"Magazine empty, reloading!",
@@ -5512,6 +5649,13 @@ const BARKS := {
 			"They are back! Did they miss me?",
 			"Here we go! Betty, wake up!"
 		],
+		"simon": [
+			"Links! Rechts! Die sind nicht mal geölt, die haben keine Chance.",
+			"Achtung, Zombies! Die sehen aus, als würden sie scharf gewürzt sein... ich kann das nicht essen.",
+			"Feuer frei! Die sind so scharf, ich würde sie nicht mal anfassen.",
+			"Zombies kommen! Die wollen bestimmt an meine Anaconda.",
+			"Zombies von vorne! Sollen die ruhig kommen, meine Schlange ist größer."
+		],
 		"viper": [
 			"Enemy wave inbound. Positions!",
 			"Heads up, more on the way.",
@@ -5523,6 +5667,11 @@ const BARKS := {
 			"Contacts inbound. Check your lanes.",
 			"Here they come. Hold together.",
 			"Next wave. Steady, everyone."
+		]
+	},
+	"round_viper": {
+		"simon": [
+			"Die kommen! Viper, pass auf, die wollen bestimmt deinen schwarzen Anzug anfassen."
 		]
 	},
 	"shield": {

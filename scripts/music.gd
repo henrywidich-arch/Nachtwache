@@ -19,9 +19,18 @@ const EXPORTED_FOLDERS := ["music", "../Resources/music"]
 ##   letzte_runde   the final round and the evacuation
 ##   tokio          a fight inside the Tokyo simulation hall of the second mission
 ##   rausch         the high of the Weed cloud, while its gnomes are about (WeedVisions)
-const PHASES := ["warten", "anfang", "auftrag", "welle", "harte_welle", "kurz_vor_ende", "letzte_runde", "tokio", "rausch"]
+##   crusher        a Crusher, the Prowler or a Juggernaut is on the field (HUNTERS)
+##   maehdrescher   the combine harvester
+##   operator       Phantom, Havoc or Ghost
+##   endboss        the end boss of the second mission
+##   hive_ruhe      calm stretches of the second mission
+##   hive_kampf     a fight there (a big one: harte_welle)
+const PHASES := ["warten", "anfang", "auftrag", "welle", "harte_welle", "kurz_vor_ende", "letzte_runde", "tokio", "rausch", "crusher", "maehdrescher", "operator", "endboss", "hive_ruhe", "hive_kampf"]
+## Enemies that bring a track of their own, the most important first.
+const HUNTERS := [["boss", "endboss"], ["crusher", "crusher"], ["prowler", "crusher"], ["harvester", "maehdrescher"], ["phantom", "operator"], ["havoc", "operator"], ["ghost", "operator"], ["juggernaut", "crusher"]]
 ## What is played instead when a part of the night has no track of its own.
-const STAND_IN := {"warten": "anfang", "tokio": "harte_welle", "auftrag": "harte_welle", "harte_welle": "welle", "kurz_vor_ende": "harte_welle", "letzte_runde": "kurz_vor_ende", "welle": "anfang", "anfang": "welle"}
+const STAND_IN := {"warten": "anfang", "tokio": "harte_welle", "auftrag": "harte_welle", "harte_welle": "welle", "kurz_vor_ende": "harte_welle", "letzte_runde": "kurz_vor_ende", "welle": "anfang", "anfang": "welle",
+	"crusher": "harte_welle", "maehdrescher": "harte_welle", "operator": "harte_welle", "endboss": "letzte_runde", "hive_ruhe": "warten", "hive_kampf": "harte_welle"}
 ## Seconds one track fades into the next, and how long the night must have moved on before
 ## the music follows.
 const FADE := 2.6
@@ -104,6 +113,9 @@ func current_phase() -> String:
 	# The second mission has no rounds: its director says what fits.
 	if game.hive.on:
 		var said: String = game.hive.music_phase()
+		var chased := hunted()
+		if chased == "endboss" or (chased != "" and not said in ["letzte_runde", "auftrag"]):
+			return chased
 		if said == "anfang":
 			return "warten"
 		if said != "letzte_runde" and in_tokyo():
@@ -111,6 +123,10 @@ func current_phase() -> String:
 		return said
 	var rounds: int = game.ROUNDS.size()
 	var final: bool = (not game.endless and game.wave >= rounds) or (game.story.enabled and str(game.story.stage) in ["evac", "done"])
+	if not final:
+		var hunter := hunted()
+		if hunter != "":
+			return hunter
 	if game.phase != "wave":
 		return "anfang" if game.wave <= 0 else "warten"
 	if final:
@@ -123,6 +139,18 @@ func current_phase() -> String:
 	if game.wave >= 5 or str(game.mission.wave_kind) in ["cru", "mixed", "elite", "horde"]:
 		return "harte_welle"
 	return "welle"
+
+## The track of the most important enemy on the field that has one (HUNTERS), or "".
+func hunted() -> String:
+	var here := {}
+	for node in game.enemies.get_children():
+		var enemy := node as Infected
+		if enemy != null and not enemy.dead:
+			here[enemy.kind] = true
+	for entry: Array in HUNTERS:
+		if here.has(entry[0]):
+			return str(entry[1])
+	return ""
 
 ## Whether the player stands in the Tokyo simulation hall of the second mission.
 func in_tokyo() -> bool:

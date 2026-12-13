@@ -12,6 +12,8 @@ static func build(kind: String) -> Node3D:
 	# (A crate of throwables is a model of its own: see GrenadeFinds.)
 	if kind == GrenadeFinds.KIND:
 		return GrenadeFinds.build_view()
+	if GearFinds.mine(kind):
+		return GearFinds.build(kind)
 	var root := Node3D.new()
 	var batch := MeshBatch.new()
 	var fabric := material(Color("733d36") if kind == "health" else Color("454e3c"))
@@ -52,10 +54,15 @@ static func build(kind: String) -> Node3D:
 	light.position.y = 0.18
 	light.light_cull_mask = 1
 	root.add_child(light)
+	root.add_child(halo(tint))
+	return root
+
+## The quiet pool of light under a thing.
+static func halo(tint: Color, size: Vector2 = Vector2(0.8, 0.65)) -> MeshInstance3D:
 	var halo := MeshInstance3D.new()
 	halo.name = "GroundHalo"
 	var plane := QuadMesh.new()
-	plane.size = Vector2(0.8, 0.65)
+	plane.size = size
 	halo.mesh = plane
 	halo.rotation.x = -PI * 0.5
 	halo.position.y = 0.006
@@ -74,5 +81,4 @@ void fragment() {
 	glow.shader = shader
 	glow.set_shader_parameter("tint", tint)
 	halo.material_override = glow
-	root.add_child(halo)
-	return root
+	return halo

@@ -7,6 +7,8 @@ const SYMBOLS = preload("res://scripts/ui_symbols.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 
 const LEFT := 720.0
+## Companions side by side: two rows of them fit under the settings of the second mission.
+const TILES := 5
 const RIGHT := 360.0
 
 ## The picture, name, line under it and a few words about each mission.
@@ -190,7 +192,7 @@ static func _companions(hud: SurvivalHUD, parent: VBoxContainer, selected: int) 
 	parent.add_child(section)
 	UI.section(hud, section, "BEGLEITER  ·  ZWEI ANHAKEN")
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = TILES
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 6)
 	section.add_child(grid)
@@ -221,7 +223,7 @@ static func _companion(hud: SurvivalHUD, id: String, ticked: bool, selected: int
 	var tile := Button.new()
 	tile.name = "Pick_" + id
 	tile.text = ("✓  " if ticked else "") + str(Profile.SKINS[id].label)
-	tile.custom_minimum_size = Vector2(floorf((LEFT - 24.0) / 4.0), 44)
+	tile.custom_minimum_size = Vector2(floorf((LEFT - 8.0 * (TILES - 1)) / TILES), 44)
 	tile.clip_contents = true
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 		tile.add_theme_color_override(state, Color.TRANSPARENT)
@@ -250,10 +252,10 @@ static func _companion(hud: SurvivalHUD, id: String, ticked: bool, selected: int
 	row.offset_left = 2
 	row.offset_top = 2
 	row.offset_bottom = -2
-	row.offset_right = -10
-	row.add_theme_constant_override("separation", 8)
+	row.offset_right = -6
+	row.add_theme_constant_override("separation", 5)
 	tile.add_child(row)
-	var picture := UI.icon_rect(face if face != null else UI.glyph("user"), 40)
+	var picture := UI.icon_rect(face if face != null else UI.glyph("user"), 32)
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if tile.disabled and not ticked:
 		picture.modulate = Color(0.45, 0.45, 0.48)
@@ -271,7 +273,7 @@ static func _companion(hud: SurvivalHUD, id: String, ticked: bool, selected: int
 		return tile
 	var box := Panel.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.custom_minimum_size = Vector2(18, 18)
+	box.custom_minimum_size = Vector2(16, 16)
 	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = UI.GOLD if ticked else Color(0, 0, 0, 0.3)
@@ -282,7 +284,7 @@ static func _companion(hud: SurvivalHUD, id: String, ticked: bool, selected: int
 	if ticked:
 		var tick := hud.label("✓", 13, UI.INK, true)
 		tick.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
-		tick.position = Vector2(4, -1)
+		tick.position = Vector2(3, -2)
 		box.add_child(tick)
 	row.add_child(box)
 	return tile

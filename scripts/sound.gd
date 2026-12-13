@@ -49,6 +49,8 @@ const MIX := {
 	"ring": [-4.0, 0.0, 2], "glitch": [-6.0, 0.06, 1],
 	# The M32: its drum swung open, a shell pushed home, the frame shut, the turn of the drum
 	# after a shot, and its shell in flight (heard from the shell itself, see play_on).
+	# The combine harvester (tools/make_harvester_sounds.js; its engine is the truck's).
+	"harvester_reel": [-4.0, 0.0, 1], "harvester_crash": [0.0, 0.08, 1], "harvester_clang": [-2.0, 0.08, 1], "harvester_mow": [2.0, 0.06, 2], "truck_horn": [0.0, 0.02, 2], "truck_hydraulic": [-2.0, 0.04, 1],
 	"m32_open": [-6.0, 0.03, 1], "m32_shell": [-6.0, 0.05, 1], "m32_close": [-5.0, 0.04, 1], "m32_turn": [-9.0, 0.06, 1], "shell_flight": [-6.0, 0.06, 1],
 	# What a shooter hears when his own bullet lands (see confirm_hit; built by
 	# tools/make_hit_sounds.js): in flesh, in a head, and the fuller answer to a kill. Their
@@ -56,6 +58,9 @@ const MIX := {
 	# put a tick about as high as the crack of a rifle (the AK's shot peaks at -3 dB in the
 	# mix, the G36's at -5) and well above every shot between 1 and 5 kHz, where it is heard.
 	"hit_body": [-4.5, 0.06, 1], "hit_head": [-3.5, 0.045, 1], "hit_kill": [-3.5, 0.06, 1],
+	# (v1.00, Henry; made with ElevenLabs) The same for a soldier: a dull blow on the vest, a
+	# crack on the helmet, and armour that gives way.
+	"soldat_body": [-3.0, 0.05, 1], "soldat_head": [-4.0, 0.04, 1], "soldat_kill": [-2.5, 0.04, 2],
 	# The ding that answers a hit on an infected (see DING and confirm_hit; built by
 	# tools/make_ding_sounds.js, which also measures them: `--against=<project>`). Four
 	# families, each with a take for a hit, for a head and for a kill; one of them is played.
@@ -112,7 +117,9 @@ const STAND_INS := {
 	"g36_mag_out": "click", "g36_mag_in": "click", "g36_bolt": "click",
 	"mp7": "p90", "mp7_sil": "p90", "hornet": "p90", "hornet_sil": "p90", "brass": "click",
 	"wirbel": "shot", "wirbel_sil": "p90", "falke": "shot", "falke_sil": "p90",
+	"harvester_reel": "wind", "harvester_crash": "thud", "harvester_clang": "thud", "harvester_mow": "hit", "truck_horn": "click", "truck_hydraulic": "wind",
 	"m32_open": "click", "m32_shell": "click", "m32_close": "click", "m32_turn": "click", "shell_flight": "wind",
+	"soldat_body": "hit", "soldat_head": "hit", "soldat_kill": "squish",
 	"hit_body": "hit", "hit_head": "hit", "hit_kill": "squish", "boomer_burst": "squish",
 	"ding_glas": "hit", "ding_glas_head": "hit", "ding_glas_kill": "hit", "ding_messing": "hit", "ding_messing_head": "hit", "ding_messing_kill": "hit",
 	"ding_tink": "hit", "ding_tink_head": "hit", "ding_tink_kill": "hit", "ding_spiel": "hit", "ding_spiel_head": "hit", "ding_spiel_kill": "hit",
@@ -121,8 +128,9 @@ const STAND_INS := {
 }
 
 ## What the settings can turn up and down, and how loud each is to begin with (0 to 1):
-## everything, the music, the sounds of the world, and voices and radio.
-const VOLUMES := {"Master": 1.0, "Music": 0.6, "SFX": 1.0, "Voice": 1.0}
+## everything, the music, the sounds of the world, voices and radio, and (v1.00, Henry)
+## Coleman, who has a bus of his own under "Voice".
+const VOLUMES := {"Master": 1.0, "Music": 0.6, "SFX": 1.0, "Voice": 1.0, "Coleman": 1.0}
 ## How much lower the voice on a taken-over radio channel speaks (see play_voice).
 const FAKE_PITCH := 0.955
 ## The answer to a hit (see confirm_hit). HIT_FLOOR: the least seconds between two ticks,
@@ -134,7 +142,7 @@ const FAKE_PITCH := 0.955
 ## DRY: sounds that are played without the reverb of the world (straight on the bus the
 ## settings call "SFX"): the answers to a hit are the shooter's, not the yard's. (Every
 ## ding is one of them too, see _start.)
-const DRY := ["hit_body", "hit_head", "hit_kill", "hit_shell"]
+const DRY := ["hit_body", "hit_head", "hit_kill", "hit_shell", "soldat_body", "soldat_head", "soldat_kill"]
 ## The hitmarker: a dry click for a hit, brighter for a head, a short double-click for a
 ## kill. Soldiers have the same marker over a quiet physical impact. Custom files still
 ## come first for infected (OWN_HITS). DING names the family that is played:
@@ -206,12 +214,12 @@ var own_last := -1
 func _ready() -> void:
 	rng.seed = 707
 	# The buses the settings reach. They come first: a bus can only send to one before it.
-	for title in ["SFX", "Music", "Voice"]:
+	for title in ["SFX", "Music", "Voice", "Coleman"]:
 		if AudioServer.get_bus_index(title) < 0:
 			var bus := AudioServer.bus_count
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(bus, title)
-			AudioServer.set_bus_send(bus, "Master")
+			AudioServer.set_bus_send(bus, "Voice" if title == "Coleman" else "Master")
 	for title in VOLUMES:
 		set_volume(title, float(VOLUMES[title]))
 	# A blast, gunfire and voices at once add up to more than the output can carry: a
@@ -222,7 +230,8 @@ func _ready() -> void:
 	# the world shares a touch of reverb that tightens inside the house.
 	weather_filter = AudioServer.get_bus_effect(_bus("Weather", AudioEffectLowPassFilter.new()), 0) as AudioEffectLowPassFilter
 	weather_filter.cutoff_hz = 9000
-	_radio_bus()
+	_radio_bus(RADIO, "Voice")
+	_radio_bus(RADIO_COLEMAN, "Coleman")
 	room = AudioServer.get_bus_effect(_bus("Field", AudioEffectReverb.new()), 0) as AudioEffectReverb
 	room.dry = 1.0
 	room.wet = 0.08
@@ -258,13 +267,16 @@ func _ready() -> void:
 ## it a little and squeezes it. Every radio line goes through it (play_voice), and so does a
 ## line said in person that is heard from far off (radio_at).
 const RADIO := "Radio"
-func _radio_bus() -> void:
-	if AudioServer.get_bus_index(RADIO) >= 0:
+## Coleman's: the same filters, but under his own bus - his volume comes after the
+## compressor, which would otherwise take back what the settings turn down.
+const RADIO_COLEMAN := "RadioColeman"
+func _radio_bus(title: String, under: String) -> void:
+	if AudioServer.get_bus_index(title) >= 0:
 		return
 	var bus := AudioServer.bus_count
 	AudioServer.add_bus()
-	AudioServer.set_bus_name(bus, RADIO)
-	AudioServer.set_bus_send(bus, "Voice")
+	AudioServer.set_bus_name(bus, title)
+	AudioServer.set_bus_send(bus, under)
 	# (Henry: too quiet at first - the band takes energy away, the compressor squeezed the
 	# loud syllables down: the bus and the compressor's gain make it up, so that a radio line is
 	# as loud as one said beside the player.)
@@ -493,8 +505,8 @@ func play_sound(kind: String, volume: float = 0.0, pitch: float = 1.0) -> void:
 ## come from where the enemy stands - it is the shooter's confirmation, and nobody else
 ## gets it. One call per shot, however many pellets landed. `killed`: the hit felled
 ## somebody, and the fuller answer comes on top.
-## `infected`: what was hit is no soldier. A soldier is answered with a short tick of wet
-## flesh, brighter and harder for a head; an infected with a ding (see DING) - or with the
+## `infected`: what was hit is no soldier. A soldier is answered with the blow on his vest or
+## his helmet (soldat_body, soldat_head); an infected with a ding (see DING) - or with the
 ## player's own files, where he has some (see OWN_HITS).
 func confirm_hit(headshot: bool, killed: bool = false, infected: bool = false) -> void:
 	if hush:
@@ -508,12 +520,15 @@ func confirm_hit(headshot: bool, killed: bool = false, infected: bool = false) -
 		var level := KILL_DUCK if killed else 0.0
 		dinged = false
 		if not infected:
-			play_sound(kind, level - 8.0)
-			play_sound(DING + ("_head" if headshot else ""), level)
+			play_sound("soldat_head" if headshot else "soldat_body", level)
 		elif not _own_hit(level):
 			_ding(headshot, level, now)
+	on_soldier = not infected
 	if killed:
 		confirm_kill()
+
+## The last hit of this player was on a soldier.
+var on_soldier := false
 
 ## A bullet of the player of this machine has landed on what it hardly gets through (the
 ## Crusher's shell): a dull knock in place of the ding - he hears that the shot is wasted.
@@ -582,7 +597,9 @@ func confirm_kill() -> void:
 		return
 	kill_heard = now
 	answers.hit_kill += 1
-	if dinged:
+	if on_soldier:
+		play_sound("soldat_kill")
+	elif dinged:
 		# A lower, rounder bell on the rung of the ding that killed: the octave below it and
 		# its fifth. With the ding that makes a chord at rest - and the next climb begins at
 		# the bottom.
@@ -737,9 +754,8 @@ func play_voice(path: String, fake: bool = false) -> float:
 		return 0.0
 	if radio_voice == null:
 		radio_voice = AudioStreamPlayer.new()
-		radio_voice.volume_db = 1.0
-		radio_voice.bus = RADIO
 		add_child(radio_voice)
+	radio_voice.bus = RADIO_COLEMAN if path.contains("/coleman/") else RADIO
 	radio_voice.stream = _speech(path)
 	radio_voice.pitch_scale = FAKE_PITCH if fake else 1.0
 	radio_voice.volume_db = 1.0

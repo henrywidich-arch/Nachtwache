@@ -1,5 +1,105 @@
 [
   {
+    "version": "1.00",
+    "title": "Charaktere, Ausrüstung und neue Gase",
+    "sections": [
+      {
+        "title": "Neuer Begleiter: Simon",
+        "items": [
+          "Simon Enton kommt mit: Kämpfer, Wirtschaftsingenieur und kein Freund von scharfem Essen. Du wählst ihn vor dem Einsatz bei den Begleitern, von Anfang an.",
+          "Er hat eigene Sprüche beim Nachladen, im Kampf, in den Pausen und wenn es eng wird. Auch für Viper, Scorpion und Raven fällt ihm etwas ein.",
+          "Was Simon sagt, steht jetzt auch als Text oben im Funkfeld.",
+          "Coleman hat in den Einstellungen unter TON einen eigenen Lautstärkeregler."
+        ]
+      },
+      {
+        "title": "Charaktere",
+        "items": [
+          "Jeder Charakter spielt sich jetzt anders: eigene Vorteile, eine Fähigkeit auf Taste Z (oder Daumentaste der Maus) und drei Ausbau-Linien. Der runde Knopf unten links zeigt, ob sie bereit ist.",
+          "Phantom macht sich unsichtbar, Ghost sieht Kisten und Ausrüstung durch Wände und findet Datenkapseln, Scorpion hat einen eingebauten Gasschutz, Viper weicht Hieben aus, Havoc steckt Explosionen weg.",
+          "Charaktere kaufst du jetzt dauerhaft mit Dienstmarken. Die bekommst du für jeden Einsatz, den du zu Ende spielst. Wer schon gespielt hat, startet mit einem Guthaben. Als Begleiter kommen alle weiter wie bisher mit."
+        ]
+      },
+      {
+        "title": "Fundsachen",
+        "items": [
+          "In beiden Einsätzen liegen Schutzwesten, die einen Teil deiner Rüstung auffüllen. Selten lassen auch Gegner eine fallen.",
+          "Neue Ausrüstung: Laufstiefel, Griffhandschuhe, Tragegestell für eine zweite schwere Waffe und Sprenghelm. Gefunden wirkt sie sofort und liegt danach 7 Tage in deinem Spind.",
+          "Nachschubkisten tauchen für kurze Zeit irgendwo auf der Karte auf und verschwinden wieder. Sie piepen und leuchten orange.",
+          "Auch am Ende eines Einsatzes kann Ausrüstung dabei sein, auf jeder Schwierigkeit."
+        ]
+      },
+      {
+        "title": "Gas und Gasmaske",
+        "items": [
+          "Drei neue Gase auf beiden Karten: Blau macht langsam, Violett stört Sicht und Anzeige, Orange hetzt nach einer Weile alle Infizierten auf dich.",
+          "Eine gute Maske dreht es um: Ab Stufe 3 macht dich das blaue Gas schneller, im violetten siehst du Feinde durch Wände, das orange macht Infizierte zahm. Stufe 4 wirkt noch stärker."
+        ]
+      },
+      {
+        "title": "Neu auf der Farm: der Mähdrescher",
+        "items": [
+          "Ab Runde 3 taucht er auf: Ein Infizierter fährt mit einem Mähdrescher über den Hof. Die drehende Haspel vorn tötet sofort, auch mit Weste. Auch andere Infizierte geraten hinein, du kannst ihn also durch eine Horde locken.",
+          "Er walzt Kisten, Fässer, Ballen, Zäune und mehr platt. Zur nächsten Nacht steht alles wieder.",
+          "Manchmal rammt er eine Wand des Bauernhauses und setzt zurück. Durch das Loch kommen dann auch Infizierte herein. Wer sich lange im Haus verschanzt, dem reißt er eine Wand nach der anderen ein.",
+          "Nach seinem ersten Auftritt kommt er nur noch selten ein zweites Mal, und dann frühestens vier Runden später.",
+          "Er kommt nie in derselben Runde wie der Crusher, Phantom, Havoc oder Ghost. Coleman und dein Team melden ihn über Funk.",
+          "Wenn er hupt und der Motor hochdreht, fährt er gleich auf dich los. Spring zur Seite, denn kurz vor dir lenkt er nicht mehr nach.",
+          "Mit einer Hand schießt der Fahrer Granaten auf freie Flächen. Ein roter Ring zeigt vorher, wo sie einschlagen.",
+          "Ziel auf den Fahrer. Schaden macht nur, was ihn selbst trifft. Am Blech prallt alles ab, und Explosionen zählen nur direkt an der Kabine. Ist er tot, rollt der Mähdrescher aus und explodiert, also halte Abstand.",
+          "Im Testraum (F1) kannst du ihn selbst rufen."
+        ]
+      },
+      {
+        "title": "Gegner",
+        "items": [
+          "Neu: der Platzer. Klein und etwas öfter da als der Boomer, aber mit kleinerer Explosion und weniger Schaden. Dafür kommen weniger Boomer.",
+          "Die explodierenden Infizierten sind langsamer unterwegs, der Boomer also auch. Du hast mehr Zeit, sie auf Abstand zu erledigen.",
+          "Mutantenhunde kommen seltener, auf der Farm wie in der Villa.",
+          "Neu: der Feuerschutz-Soldat. Feuer macht ihm fast nichts. Je mehr du mit dem Flammenwerfer erledigst, desto mehr von ihnen kommen.",
+          "Neu: der Juggernaut. Wer sich etwa eine Minute im Keller der Farm verschanzt, bekommt Besuch von ihm. Er ist langsam, schwer gepanzert und lässt sich nicht zurückdrängen.",
+          "Phantom, Havoc und Ghost haben eigene Fähigkeiten: Ghost tarnt sich für ein paar Sekunden mit seinem Anzug, ein Treffer lässt die Tarnung flackern. Havoc wirft drei Granaten auf einmal. Phantom sprintet blitzschnell um dich herum.",
+          "Bei Soldaten der C.R.U. lohnen sich Kopfschüsse deutlich mehr, Treffer auf Körper, Arme und Beine machen etwas weniger Schaden. Dafür laufen und drehen sich normale Soldaten langsamer, und alle zielen jetzt sichtbar genau auf dich.",
+          "Treffer auf Soldaten und Operatoren spürst du besser: Sie haben eigene Treffersounds, bluten und zucken stärker zusammen. So hörst du, ob du einen Soldaten oder einen Infizierten triffst.",
+          "Der Schutz des Crushers sieht nicht mehr nach Technik aus. Seine Haut verhornt und reißt auf.",
+          "Beide Stachler bewegen sich natürlicher: Sie holen aus, schlagen mit dem ganzen Körper zu, stehen geduckter da und haben neue Geh-, Lauf- und Drohbewegungen."
+        ]
+      },
+      {
+        "title": "Musik und Anzeige",
+        "items": [
+          "Zehn neue Musikstücke: für Crusher und Juggernaut, den Mähdrescher, Phantom, Havoc und Ghost, den Endboss, die ruhigen und die heißen Momente in Einsatz 2, dazu mehr Abwechslung in den Nächten, bei Aufträgen und in den Pausen.",
+          "Viel weniger Einblendungen mitten im Bild. Was gerade auf dich wirkt, zeigen winzige Symbole unten in der Mitte. Auch das Symbol deiner Fähigkeit ist kleiner."
+        ]
+      },
+      {
+        "title": "Balance und Fehler",
+        "items": [
+          "Skins kommen viel öfter dauerhaft aus der Kiste, jetzt auch auf LEICHT und NORMAL: dort 6 %, auf SCHWER 10 %, auf ALBTRAUM 15 %.",
+          "Soldaten der C.R.U. müssen öfter und länger nachladen. Dann knien sie und schießen nicht. Außerdem treffen sie nicht mehr so weit, und auf Entfernung tut es weniger weh.",
+          "Halten, Hacken und Einschalten dauert auf beiden Karten rund ein Drittel kürzer, zum Beispiel beim Generator, beim Hack-Modul und beim Halten einer Position.",
+          "Behoben: Der Funkmast auf der Farm ließ sich nicht einschalten. Jetzt reicht ein Blick auf den Steuerkasten.",
+          "Behoben: Scorpions Lähmwolke war unsichtbar. Jetzt zeigen dünner grüner Rauch am Rand und ein Schimmer am Boden, wie weit sie reicht. Die Sicht bleibt frei."
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.99",
+    "title": "Neuer Waffenstand auf der Farm",
+    "sections": [
+      {
+        "title": "Waffenshop",
+        "items": [
+          "Der Shop in der Halle ist jetzt ein befestigter Waffenstand: langer Tresen, Waffen an Gitterwänden, Tarnnetz, Sandsäcke, Munitionskisten und ein Baustrahler.",
+          "Die Händlerin steht frei hinter dem Tresen. Sie stützt sich auf, wischt den Tresen, streckt sich und wendet sich dir zu, wenn du näher kommst.",
+          "Beginnt eine Runde, duckt sie sich weg und versteckt sich unter dem Tresen, und am Stand geht das Licht aus. Nach der Runde kommt sie wieder hoch.",
+          "Der Rollladen ist weg. Die kleine Lampe am Balken zeigt weiter grün für offen und rot für geschlossen."
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.98",
     "title": "Neuer Traktor und Dieseltank",
     "sections": [

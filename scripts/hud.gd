@@ -36,7 +36,7 @@ const KEY_HELP := [
 	[["move_forward", "move_left", "move_back", "move_right"], "Bewegen"], [["#Maus"], "Umsehen"],
 	[["#Linke Maustaste"], "Schießen · Akimbo: linke Pistole · Wurfzeug werfen"], [["#Rechte Maustaste"], "Zielen · Akimbo: rechte Pistole"],
 	[["reload"], "Nachladen"], [["sprint"], "Sprinten"], [["jump"], "Springen / Hindernis überwinden"], [["crouch"], "Ducken (halten oder umschalten)"],
-	[["interact"], "Benutzen, aufhelfen, Shop"], [["flashlight"], "Taschenlampe · halten: nächste Runde"], [["syringe"], "Heilspritze"], [["melee"], "Nahkampf"],
+	[["interact"], "Benutzen, aufhelfen, Shop"], [["flashlight"], "Taschenlampe · halten: nächste Runde"], [["syringe"], "Heilspritze"], [["melee"], "Nahkampf"], [["ability"], "Fähigkeit deines Charakters"],
 	[["weapon_1"], "Primärwaffen durchwechseln"], [["weapon_2"], "Schwere Waffen durchwechseln"],
 	[["weapon_3"], "Sekundärwaffen (ohne: Wurfzeug)"], [["weapon_4"], "Wurfzeug in die Hand nehmen"], [["weapon_5"], "Spezialwaffe deiner Klasse · noch einmal: vorige Waffe"], [["#Mausrad"], "Nächste / vorige Waffe"], [["#Mittlere Maustaste"], "Weg zum Ziel einblenden"],
 	[["throw_grenade"], "Splittergranate (halten, loslassen)"], [["throw_flash"], "Blendgranate"], [["throw_molotov"], "Molotow"],
@@ -96,6 +96,11 @@ var reticle: Control
 var damage_overlay: TextureRect
 var tint_overlay: ColorRect
 var gas_overlay: ColorRect
+var dazzle_overlay: ColorRect
+## The button of the character's ability (AbilityDial), and seconds a dodge still shows.
+var ability_dial: AbilityDial
+var buff_strip: BuffStrip
+var dodge_left := 0.0
 var gas_strength := 0.0
 var gas_label: Label
 var splatter_overlay: TextureRect
@@ -287,6 +292,15 @@ func _build_play_ui() -> void:
 	gas_overlay.material = gas_paint
 	gas_overlay.hide()
 	play_ui.add_child(gas_overlay)
+	# The nerve gas: the picture swims and runs (only there while it does).
+	dazzle_overlay = ColorRect.new()
+	dazzle_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dazzle_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dazzle_paint := ShaderMaterial.new()
+	dazzle_paint.shader = preload("res://scripts/dazzle_screen.gdshader")
+	dazzle_overlay.material = dazzle_paint
+	dazzle_overlay.hide()
+	play_ui.add_child(dazzle_overlay)
 	splatter_overlay = TextureRect.new()
 	splatter_overlay.texture = _splatter_texture()
 	splatter_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -424,6 +438,14 @@ func _build_play_ui() -> void:
 	armor_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	armor_bar.value = 0
 	vitals.add_child(armor_bar)
+	# Beside it: the key of the character's ability.
+	ability_dial = AbilityDial.new()
+	ability_dial.hud = self
+	_anchored(ability_dial, Control.PRESET_BOTTOM_LEFT, 290, -112, 342, -44)
+	# In the middle, right at the bottom: what works on him, as tiny symbols.
+	buff_strip = BuffStrip.new()
+	buff_strip.hud = self
+	_anchored(buff_strip, Control.PRESET_CENTER_BOTTOM, -160, -54, 160, -28)
 	# Above it: the squad.
 	team_box = VBoxContainer.new()
 	team_box.alignment = BoxContainer.ALIGNMENT_END
@@ -609,12 +631,53 @@ func reticle_radius() -> float:
 		return clampf(base * 0.4, 10.0, 24.0) * lerpf(1.0, 1.05, player.sprint_blend)
 	return base * lerpf(1.0, 1.7, player.sprint_blend)
 
+## A blow went past him (SurvivorKit.dodges).
+func dodged() -> void:
+	dodge_left = 0.3
+
+## What he sees through walls (Raven, Ghost, the nerve gas behind a good mask): a thin
+## frame round every enemy, a small diamond with a word on things worth having.
+func _draw_sense(view: Camera3D) -> void:
+	var kit: SurvivorKit = game.kit
+	var here := view.global_position
+	var reach := kit.sees_enemies()
+	if reach > 0.0:
+		for node in get_tree().get_nodes_in_group("infected"):
+			var enemy := node as Infected
+			if enemy == null or enemy.dead or enemy.game != game:
+				continue
+			var foot := enemy.global_position
+			var gap := foot.distance_to(here)
+			if gap > reach or view.is_position_behind(foot + Vector3(0, 0.9, 0)):
+				continue
+			var low := view.unproject_position(foot)
+			var high := view.unproject_position(foot + Vector3(0, float(enemy.spec.height) + 0.1, 0))
+			var tall := maxf(10.0, low.y - high.y)
+			var half := tall * 0.24
+			var tint := Color("ff6a4d") if enemy.kind != "mauler" else Color("ffb46b")
+			tint.a = clampf(1.15 - gap / reach, 0.25, 0.85)
+			var arm := tall * 0.14
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				var at := Vector2(high.x + corner.x * half, high.y if corner.y < 0.0 else low.y)
+				reticle.draw_line(at, at - Vector2(corner.x * arm, 0), tint, 1.6, true)
+				reticle.draw_line(at, at - Vector2(0, corner.y * arm), tint, 1.6, true)
+	var font: Font = display if display != null else ThemeDB.fallback_font
+	for thing: Dictionary in kit.things():
+		var spot: Vector3 = thing.pos
+		if view.is_position_behind(spot):
+			continue
+		var at := view.unproject_position(spot)
+		var tint := Color(0.5, 0.8, 1.0, 0.85)
+		reticle.draw_polyline(PackedVector2Array([at + Vector2(0, -7), at + Vector2(6, 0), at + Vector2(0, 7), at + Vector2(-6, 0), at + Vector2(0, -7)]), tint, 1.8, true)
+		reticle.draw_string(font, at + Vector2(-90, -13), "%s  %d m" % [thing.text, int(spot.distance_to(here))], HORIZONTAL_ALIGNMENT_CENTER, 180, 12, tint)
+
 func _draw_reticle() -> void:
 	var centre := reticle.size / 2
 	# Markers for the places a task wants the squad to go: on the spot if it is in view,
 	# otherwise at the edge of the screen in its direction.
 	var view := get_viewport().get_camera_3d()
 	if view != null:
+		_draw_sense(view)
 		for marker in game.markers():
 			var spot: Vector3 = marker.pos
 			# A place exactly beside, above or below the eye has no spot on the screen.
@@ -1086,7 +1149,7 @@ func _process(delta: float) -> void:
 	var held: float = game.interaction_progress()
 	hold_bar.visible = held > 0.0
 	hold_bar.value = held
-	armor_label.text = ("" if player.armor <= 0.0 else "RÜSTUNG %d" % ceili(player.armor)) + ("" if player.plate_level <= 0 else "     WESTE %s" % "I".repeat(player.plate_level)) + ("" if player.buff_left <= 0.0 else "     GESTÄRKT %d s" % ceili(player.buff_left))
+	armor_label.text = ("" if player.armor <= 0.0 else "RÜSTUNG %d" % ceili(player.armor)) + ("" if player.plate_level <= 0 else "     WESTE %s" % "I".repeat(player.plate_level))
 	# The four groups stay on the screen, dimmed; a change of weapon lights them for a moment.
 	loadout_left = maxf(0.0, loadout_left - delta)
 	loadout_box.modulate.a = clampf(loadout_left * 2.0, LOADOUT_DIM, 1.0)
@@ -1114,10 +1177,10 @@ func _process(delta: float) -> void:
 		(tile[0] as Control).modulate = Color(1.0, 0.82, 0.45, 1.0) if ready else Color(1, 1, 1, 1.0 if carried > 0 else 0.32)
 		_light_gain(str(entry[0]), tile, delta)
 	var extras: Array[String] = []
-	if player.mask_level > 0:
+	if player.filter_capacity() > 0.0:
 		# The gas is hard to see: the mask says when its filter is at work.
 		extras.append(("IM GAS  ·  MASKE %d s" if player.in_gas else "MASKE %d s") % ceili(player.filter_left))
-	gear_label.modulate = AMBER if player.in_gas and player.mask_level > 0 else Color.WHITE
+	gear_label.modulate = AMBER if player.in_gas and player.filter_capacity() > 0.0 else Color.WHITE
 	if int(player.items.revive) > 0:
 		extras.append("ADRENALIN")
 	gear_label.text = "     ".join(extras)
@@ -1159,11 +1222,11 @@ func _process(delta: float) -> void:
 		boss_bar.value = gauge.x
 		(boss_box.get_child(0) as Label).text = str(game.boss.spec.label)
 		boss_box.modulate = Color(2.4, 0.42, 0.3) if game.boss.kind == "prowler" else Color.WHITE
-		# The Crusher's shell: its bar takes the shell's colour and says so, and it flickers
+		# The Crusher's hardened skin: its bar takes the colour of it and says so, and it flickers
 		# in the second before.
 		if game.boss.shell == "on" or (game.boss.shell == "tell" and fmod(Time.get_ticks_msec() * 0.001, 0.24) < 0.12):
 			(boss_box.get_child(0) as Label).text = "%s  ·  GEHÄRTET" % str(game.boss.spec.label)
-			boss_box.modulate = Color(3.2, 1.0, 0.12)
+			boss_box.modulate = Color(1.5, 0.82, 0.55)
 	else:
 		boss_box.hide()
 	# Red vignette for wounds, a slow heartbeat when badly hurt.
@@ -1171,14 +1234,35 @@ func _process(delta: float) -> void:
 	blood_material.set_shader_parameter("injury", 1.0 if player.down else clampf(1.0 - player.health / 100.0, 0.0, 1.0))
 	blood_material.set_shader_parameter("impact", player.hurt_amount)
 	blood_material.set_shader_parameter("heartbeat", sin(pulse * 6.0))
+	var kit: SurvivorKit = game.kit
 	var gas := clampf(player.mist_exposure / 3.0, 0.0, 1.0) * 0.2
 	gas_strength = move_toward(gas_strength, 1.0 if player.in_gas else 0.0, delta * 3.0)
 	gas_overlay.visible = gas_strength > 0.001
 	(gas_overlay.material as ShaderMaterial).set_shader_parameter("strength", gas_strength)
-	gas_label.visible = player.in_gas
+	# (The tiny symbols at the bottom say it now; words only when there is no filter.)
+	gas_label.visible = player.in_gas and player.filter_left <= 0.0 and kit.gas in ["", "toxic"]
 	gas_label.text = "GAS · FILTER AKTIV" if player.filter_left > 0.0 else "GAS · LUFT GIFTIG"
+	if kit.gas != "":
+		var tint: Color = GasField.KINDS[kit.gas].tint
+		(gas_overlay.material as ShaderMaterial).set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b) * 0.68)
+		if kit.gas != "toxic":
+			gas_label.text = "%s · %s" % [GasField.KINDS[kit.gas].label, "FILTER AKTIV" if kit.masked else "OHNE FILTER"]
+	# The nerve gas shakes the whole display about and lets it fail for moments.
+	dazzle_overlay.visible = kit.dazzled > 0.01
+	if dazzle_overlay.visible or play_ui.position != Vector2.ZERO:
+		(dazzle_overlay.material as ShaderMaterial).set_shader_parameter("amount", kit.dazzled)
+		var beat := Time.get_ticks_msec() * 0.001
+		play_ui.position = Vector2(sin(beat * 2.1) + sin(beat * 5.3) * 0.5, cos(beat * 1.7) + sin(beat * 6.1) * 0.4) * 16.0 * kit.dazzled
+		play_ui.modulate.a = 1.0 - kit.dazzled * (0.75 if fmod(beat * 1.3, 1.0) < 0.22 else 0.15 + 0.15 * sin(beat * 9.0))
+	dodge_left = maxf(0.0, dodge_left - delta)
 	if player.acid_amount > gas:
 		tint_overlay.color = Color(0.1, 0.3, 0.9, player.acid_amount * 0.3)
+	elif kit.on("tarnung"):
+		tint_overlay.color = Color(0.45, 0.75, 0.95, 0.11 + 0.03 * sin(pulse * 3.0))
+	elif kit.on("bollwerk") or kit.on("dauerfeuer") or kit.on("adrenalin"):
+		tint_overlay.color = Color(1.0, 0.72, 0.25, 0.045)
+	elif dodge_left > 0.0:
+		tint_overlay.color = Color(0.85, 0.95, 1.0, dodge_left * 0.35)
 	else:
 		tint_overlay.color = Color(0.38, 0.56, 0.16, gas)
 	splatter_left = maxf(0, splatter_left - delta * 0.32)
@@ -1591,10 +1675,10 @@ func page_header(column: VBoxContainer, title: String, parent_menu: String) -> B
 	return back
 
 func _menu_main(column: VBoxContainer) -> Control:
-	_title(column, "NACHT\nWACHE", 96)
-	_gap(column, 22)
+	_title(column, "NACHT\nWACHE", 84)
+	_gap(column, 4)
 	var first: Button
-	for entry in [["SPIELEN", "play", "play"], ["KARRIERE", "career", "class"], ["KISTEN", "crates", "crate"], ["SPIND", "locker", "locker"], ["TESTRAUM", "test_room", "test"], ["EINSTELLUNGEN", "settings", "settings"], ["BESTENLISTE", "board", "board"], ["PATCHNOTES", "changelog", "notes"], ["BEENDEN", "quit", "exit"]]:
+	for entry in [["SPIELEN", "play", "play"], ["CHARAKTERE", "skins", "skins"], ["KARRIERE", "career", "class"], ["KISTEN", "crates", "crate"], ["SPIND", "locker", "locker"], ["TESTRAUM", "test_room", "test"], ["EINSTELLUNGEN", "settings", "settings"], ["BESTENLISTE", "board", "board"], ["PATCHNOTES", "changelog", "notes"], ["BEENDEN", "quit", "exit"]]:
 		var callback: Callable
 		match str(entry[1]):
 			"quit": callback = game.quit_game
@@ -1602,6 +1686,8 @@ func _menu_main(column: VBoxContainer) -> Control:
 			"test_room": callback = _start_test_room
 			_: callback = show_menu.bind(entry[1])
 		var words := str(entry[0]) + ("  ·  %d" % game.rewards.crates if entry[1] == "crates" and game.rewards.crates > 0 else "")
+		if entry[1] == "skins" and game.profile.marks > 0:
+			words += "  ·  %d" % game.profile.marks
 		var button := _button(words, callback, entry[1] == "play")
 		if entry[1] == "test_room":
 			button.name = "TestRoomButton"
@@ -1714,15 +1800,35 @@ func _test_enemies(column: VBoxContainer, room: Sandbox) -> void:
 	var shut: bool = room.crusher_shows("shell")
 	var raised: bool = room.crusher_shows("guard")
 	_test_row(column, "", [
-		_chip("CRUSHER: PANZER  ·  %s" % ("AN" if shut else "AUS"), _test_set.bind("shell", not shut), shut, 260),
+		_chip("CRUSHER: VERHÄRTET  ·  %s" % ("AN" if shut else "AUS"), _test_set.bind("shell", not shut), shut, 260),
 		_chip("CRUSHER: ARM VORM GESICHT  ·  %s" % ("AN" if raised else "AUS"), _test_set.bind("guard", not raised), raised, 330)])
 
 func _test_player(column: VBoxContainer, room: Sandbox) -> void:
 	var with_squad: bool = not game.team.is_empty()
+	# (v1.00) Every character with his gains and his ability, the gases behind every mask,
+	# and the things that can be found.
+	var people: Array = []
+	for id: String in SurvivorKit.WHO:
+		people.append(_chip(str(Profile.SKINS[id].label), _test_do.bind("who", id), game.kit.who() == id, 168))
+	_test_row(column, "CHARAKTER  ·  FÄHIGKEIT MIT TASTE %s  ·  IM TESTRAUM SOFORT WIEDER BEREIT" % game.keys_of("ability", 1), people)
+	var airs: Array = []
+	for id: String in GasField.KINDS:
+		airs.append(_chip(str(GasField.KINDS[id].label), _test_do.bind("gas", id), false, 150))
+	airs.append(_chip("GAS WEG", _test_do.bind("no_gas"), false, 120))
+	_test_row(column, "GAS VOR DIR", airs)
+	var masks: Array = []
+	for number in range(5):
+		masks.append(_chip("OHNE MASKE" if number == 0 else "STUFE %d" % number, _test_do.bind("mask", str(number)), game.player.mask_level == number, 120))
+	_test_row(column, "GASMASKE", masks)
+	var things: Array = [_chip("SCHUTZWESTE", _test_do.bind("find", "vest+"), false, 150), _chip("NACHSCHUBKISTE", _test_do.bind("find", "supply"), false, 160), _chip("DATENKAPSEL", _test_do.bind("find", "intel"), false, 150)]
+	for id: String in Rewards.GEAR:
+		things.append(_chip(str(Rewards.GEAR[id].label), _test_do.bind("find", "gear+:" + id), false, 168))
+	_test_row(column, "FUNDSACHEN VOR DICH LEGEN", things)
 	_test_row(column, "DU", [
 		_chip("UNENDLICH LEBEN  ·  %s" % ("AN" if room.god else "AUS"), _test_set.bind("god", not room.god), room.god, 250),
 		_chip("HEILEN", _test_do.bind("heal"), false, 120),
-		_chip("TRUPP  ·  %s" % ("DABEI" if with_squad else "ALLEIN"), _test_set.bind("squad", not with_squad), with_squad, 200)])
+		_chip("TRUPP  ·  %s" % ("DABEI" if with_squad else "ALLEIN"), _test_set.bind("squad", not with_squad), with_squad, 200),
+		_chip("SIMON DAZUHOLEN", _test_do.bind("fetch", "simon"), false, 200)])
 	var ammo: Array = []
 	for key in Sandbox.AMMO:
 		ammo.append(_chip(str(Sandbox.AMMO[key]), _test_set.bind("ammo", key), room.ammo == key, 200))
@@ -1937,6 +2043,18 @@ func _test_do(what: String, arg: String = "") -> void:
 			room.clear()
 		"pool":
 			room.to_pool()
+		"who":
+			room.try_who(arg)
+		"fetch":
+			room.fetch(arg)
+		"gas":
+			room.puff(arg)
+		"no_gas":
+			game.gas.clear()
+		"mask":
+			room.try_mask(int(arg))
+		"find":
+			room.lay(arg)
 		"kit":
 			room.kit()
 		"arsenal":
@@ -2026,7 +2144,7 @@ func _menu_settings(column: VBoxContainer) -> Control:
 	page_header(column, "EINSTELLUNGEN", settings_back)
 	_section(column, "TON")
 	var percent := func(value: float) -> String: return "%d %%" % int(round(value * 100.0))
-	for entry in [["Master", "Gesamtlautstärke"], ["Music", "Musik"], ["SFX", "Effekte"], ["Voice", "Stimmen und Funk"]]:
+	for entry in [["Master", "Gesamtlautstärke"], ["Music", "Musik"], ["SFX", "Effekte"], ["Voice", "Stimmen und Funk"], ["Coleman", "Coleman"]]:
 		var bus := str(entry[0])
 		_slider(column, str(entry[1]), game.sounds.volume(bus), 0.0, 1.0, percent, func(value: float) -> void: game.set_volume(bus, value))
 	_gap(column, 18)
@@ -2163,7 +2281,7 @@ func _menu_board(column: VBoxContainer) -> Control:
 	return back
 
 func _menu_skins(column: VBoxContainer) -> Control:
-	return preload("res://scripts/career_menu.gd").skins(self, column)
+	return preload("res://scripts/character_menu.gd").build(self, column)
 
 ## The counter of the weapon shop or the workbench: a screen of its own (ShopScreen) that is
 ## built once and refreshes itself when something is bought.

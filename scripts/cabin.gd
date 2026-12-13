@@ -130,7 +130,7 @@ var spawn_points: Array[Vector3] = [
 	Vector3(-51.5, 0, 33), Vector3(-51.5, 0, 5), Vector3(-51.5, 0, -25)
 ]
 var player_start := Vector3(0, 0.05, 2.5)
-var shop_view := {"position": Vector3(0, 1.6, -0.4), "target": Vector3(0, 1.45, -2.55)}
+var shop_view := {"position": Vector3(0, 1.6, 0.35), "target": Vector3(0, 1.4, -2.55)}
 ## Named places for tests and cameras; y is the height of the floor there.
 var points: Dictionary = {}
 ## Yaw (rotation.y of a node whose front is -Z) that goes with some of the places.
@@ -180,7 +180,12 @@ var powered := true
 ## Side of the yard that lies under gas right now ("" = none), and the cloud that shows it.
 var gas_zone := ""
 var gas_cloud: FogVolume
-var shop_shutter: Node3D
+## True while the stall was last opened or closed without a transition (a new night).
+var shop_at_once := true
+## The lights of the stall, how bright they are right now (0 to 1), the work light's glass.
+var shop_lights: Array[OmniLight3D] = []
+var shop_bright := 1.0
+var shop_glass: StandardMaterial3D
 var shop_lamp: MeshInstance3D
 var shop_glow: OmniLight3D
 var shop_label: Label3D
@@ -204,6 +209,9 @@ var grass_mask := PackedByteArray()
 ## Where the forest's trees stand, the fences (from, to) and the poles: what ground cover grows by.
 var forest_trees: Array[Vector3] = []
 var fence_lines: Array = []
+## [harvester] The fences piece by piece, post to post: {from, to, line (number in fence_lines), nodes}.
+## Each is a mesh of its own, so that the harvester can break it (FarmWreckage).
+var fence_sections: Array = []
 var pole_spots: Array[Vector3] = []
 var grass_clumps := 0
 var foliage_plants := 0
@@ -260,6 +268,7 @@ func _ready() -> void:
 				lab_parts.append(instance)
 			if String(id).begins_with("Lab"):
 				hall_parts.append(instance)
+	_finish_bays()
 	_commit_bales()
 	_finish_paths()
 	_build_forest()
@@ -298,7 +307,7 @@ func _build_points() -> void:
 		"barn": Vector3(29.0, 0, -20.0), "garage": Vector3(-31.0, 0, -22.0),
 		"guest_cabin": Vector3(-30.0, 0, 24.5), "shed": Vector3(27.5, 0, 23.5),
 		"yard_south": Vector3(0, 0, 22.0), "yard_north": Vector3(2.0, 0, -26.0), "gas": Vector3(12.0, 0, 56.0),
-		"porch": Vector3(0, 0, 10.4), "shop": Vector3(0, 0, -1.2),
+		"porch": Vector3(0, 0, 10.4), "shop": Vector3(0, 0, -0.55),
 		"front_door_out": Vector3(0, 0, 11.0), "front_door_in": Vector3(0, 0, 7.0),
 		"back_door_out": Vector3(-3.5, 0, -11.0), "back_door_in": Vector3(-3.5, 0, -7.0),
 		"breach_out": Vector3(-15.0, 0, -4.75), "breach_in": Vector3(-11.0, 0, -4.75),
@@ -1291,6 +1300,17 @@ func _build_ground() -> void:
 # ---------------------------------------------------------------- walls
 
 func _wall_board(from: Vector2, direction: Vector2, along_x: bool, s0: float, s1: float, y0: float, y1: float, thickness: float, color: Color, material: String) -> void:
+	if not bays_here.is_empty() and (y0 + y1) * 0.5 < BAY_TOP:
+		var had := bays_here
+		for part in _cut_bays(s0, s1):
+			var kept := batch
+			if part[2] != null:
+				batch = part[2].batch
+			bays_here = []
+			_wall_board(from, direction, along_x, part[0], part[1], y0, y1, thickness, color, material)
+			bays_here = had
+			batch = kept
+		return
 	var mid := from + direction * ((s0 + s1) * 0.5)
 	var size := Vector3(s1 - s0 - 0.004, y1 - y0 - 0.006, thickness)
 	if not along_x:
@@ -1298,6 +1318,18 @@ func _wall_board(from: Vector2, direction: Vector2, along_x: bool, s0: float, s1
 	batch.box(mats[material], Vector3(mid.x, (y0 + y1) * 0.5, mid.y), size, color)
 
 func _wall_block(from: Vector2, direction: Vector2, along_x: bool, s0: float, s1: float, y0: float, y1: float, thickness: float, collide: bool) -> void:
+	if not bays_here.is_empty() and y0 < BAY_TOP - 0.01:
+		var had := bays_here
+		for part in _cut_bays(s0, s1):
+			bays_here = []
+			if part[2] == null:
+				_wall_block(from, direction, along_x, part[0], part[1], y0, y1, thickness, collide)
+			else:
+				_into_bay(part[2], _wall_block.bind(from, direction, along_x, part[0], part[1], y0, minf(y1, BAY_TOP), thickness, collide))
+				if y1 > BAY_TOP + 0.01:
+					_wall_block(from, direction, along_x, part[0], part[1], BAY_TOP, y1, thickness, collide)
+			bays_here = had
+		return
 	var mid := from + direction * ((s0 + s1) * 0.5)
 	var centre := Vector3(mid.x, (y0 + y1) * 0.5, mid.y)
 	var size := Vector3(s1 - s0, y1 - y0, thickness) if along_x else Vector3(thickness, y1 - y0, s1 - s0)
@@ -1329,8 +1361,107 @@ func _wall_blocks(from: Vector2, direction: Vector2, along_x: bool, length: floa
 				var mid := from + direction * ((float(opening[0]) + float(opening[1])) * 0.5)
 				var span: float = float(opening[1]) - float(opening[0])
 				var rise: float = float(opening[3]) - float(opening[2])
-				_rail_solid(Vector3(mid.x, (float(opening[2]) + float(opening[3])) * 0.5, mid.y), Vector3(span, rise, 0.1) if along_x else Vector3(0.1, rise, span), false)
+				var pane := _rail_solid.bind(Vector3(mid.x, (float(opening[2]) + float(opening[3])) * 0.5, mid.y), Vector3(span, rise, 0.1) if along_x else Vector3(0.1, rise, span), false)
+				var bay: Variant = _bay_at((float(opening[0]) + float(opening[1])) * 0.5)
+				if bay != null:
+					_into_bay(bay, pane)
+				else:
+					pane.call()
 			column = opening[1]
+
+# --- the stretches of the farmhouse's walls that the combine harvester can ram in
+
+## [start, end] along each outer wall of the ground floor (measured like its openings), where
+## neither furniture inside nor the porch outside is in the way. Each is built as a mesh of
+## its own with colliders of its own, cut out of the very same boards; FarmWreckage breaks it.
+const HOUSE_BAYS := {"south": [[1.6, 4.7], [22.4, 25.2]], "west": [[8.7, 11.95], [14.0, 17.1]], "east": [[15.1, 17.7]]}
+const BAY_TOP := 2.52
+## {from, along, s0, s1, batch, shapes, rects, nodes, wreck, centre, out, half, area}
+var wall_bays: Array = []
+var bays_here: Array = []
+
+func _use_bays(side: String, from: Vector2, to: Vector2) -> void:
+	bays_here = wall_bays.filter(func(bay: Dictionary) -> bool: return bay.side == side)
+	if side == "" or not bays_here.is_empty() or not HOUSE_BAYS.has(side):
+		return
+	var along := (to - from).normalized()
+	for pair in HOUSE_BAYS[side]:
+		var middle := from + along * ((float(pair[0]) + float(pair[1])) * 0.5)
+		var out := Vector2(signf(from.x), 0) if absf(along.x) < 0.5 else Vector2(0, signf(from.y))
+		var wide := (float(pair[1]) - float(pair[0])) * 0.5
+		var bay := {"side": side, "from": from, "along": along, "s0": float(pair[0]), "s1": float(pair[1]), "batch": MeshBatch.new(), "shapes": [], "rects": [], "nodes": [], "wreck": [],
+			"centre": Vector3(middle.x, 0, middle.y), "out": Vector3(out.x, 0, out.y), "half": Vector2(wide, 0.15) if absf(along.x) > 0.5 else Vector2(0.15, wide),
+			"area": "wing" if WING_AREA.has_point(middle - out) else ""}
+		wall_bays.append(bay)
+		bays_here.append(bay)
+
+## Cuts a stretch of the wall at the edges of its bays: [[start, end, bay or null]].
+func _cut_bays(s0: float, s1: float) -> Array:
+	var edges: Array = [s0, s1]
+	for bay in bays_here:
+		for edge in [bay.s0, bay.s1]:
+			if edge > s0 + 0.001 and edge < s1 - 0.001:
+				edges.append(edge)
+	edges.sort()
+	var cut: Array = []
+	for i in range(edges.size() - 1):
+		cut.append([edges[i], edges[i + 1], _bay_at((float(edges[i]) + float(edges[i + 1])) * 0.5)])
+	return cut
+
+func _bay_at(s: float) -> Variant:
+	for bay in bays_here:
+		if s > bay.s0 and s < bay.s1:
+			return bay
+	return null
+
+## Runs a builder whose colliders and obstacles belong to a bay.
+func _into_bay(bay: Dictionary, builder: Callable) -> void:
+	var had_batch := batch
+	var counts := [body.get_child_count(), rails.get_child_count(), obstacles[0].size()]
+	batch = bay.batch
+	snag_firm += 1
+	builder.call()
+	snag_firm -= 1
+	batch = had_batch
+	for i in range(int(counts[0]), body.get_child_count()):
+		(bay.shapes as Array).append(body.get_child(i))
+	for i in range(int(counts[1]), rails.get_child_count()):
+		(bay.shapes as Array).append(rails.get_child(i))
+	for i in range(int(counts[2]), obstacles[0].size()):
+		(bay.rects as Array).append(obstacles[0][i])
+
+## What a bay looks like once it is broken in: jagged ends, boards hanging from the lintel,
+## planks and stones on both sides. (Dice of its own: the map stays as it was.)
+func _finish_bays() -> void:
+	var roll := RandomNumberGenerator.new()
+	roll.seed = 4711
+	for k in range(wall_bays.size()):
+		var bay: Dictionary = wall_bays[k]
+		bay.nodes = (bay.batch as MeshBatch).commit(self, "Bay%d_" % k)
+		var ruin := MeshBatch.new()
+		var along := Vector3((bay.along as Vector2).x, 0, (bay.along as Vector2).y)
+		var out: Vector3 = bay.out
+		var wide := (float(bay.s1) - float(bay.s0)) * 0.5
+		var frame := Basis(along, Vector3.UP, along.cross(Vector3.UP))
+		var wood := func() -> Color: return Color("4c4337").lightened(roll.randf_range(-0.0, 0.1)).darkened(roll.randf_range(0.0, 0.12))
+		for side in [-1.0, 1.0]:
+			for i in range(12):
+				var reach := roll.randf_range(0.06, 0.5)
+				ruin.box(mats["siding"], bay.centre + along * side * (wide - reach * 0.5) + Vector3.UP * (0.12 + i * 0.21), Vector3(reach, 0.19, 0.27), wood.call(), frame * Basis(Vector3.BACK, roll.randf_range(-0.14, 0.14)))
+		var s := -wide + 0.1
+		while s < wide - 0.1:
+			var drop := roll.randf_range(0.06, 0.42)
+			ruin.box(mats["siding"], bay.centre + along * s + Vector3.UP * (BAY_TOP - drop * 0.5 + 0.02), Vector3(0.2, drop, 0.26), wood.call(), frame * Basis(Vector3.BACK, roll.randf_range(-0.12, 0.12)))
+			s += 0.23
+		for i in range(22):
+			var off := roll.randf_range(-2.6, -0.2) if i < 14 else roll.randf_range(0.3, 2.4)
+			ruin.box(mats["siding"], bay.centre + out * off + along * roll.randf_range(-wide, wide) + Vector3.UP * (0.04 + i * 0.008), Vector3(roll.randf_range(0.5, 1.6), 0.035, 0.19), wood.call(), Basis(Vector3.UP, roll.randf() * TAU) * Basis(Vector3.BACK, roll.randf_range(-0.06, 0.06)))
+		for i in range(12):
+			var big := roll.randf_range(0.08, 0.24)
+			ruin.box(mats["stone"], bay.centre + out * roll.randf_range(-1.2, 1.0) + along * roll.randf_range(-wide, wide) + Vector3.UP * big * 0.35, Vector3(big, big * 0.8, big * 1.2), Color("575550"), Basis.from_euler(Vector3(roll.randf(), roll.randf() * TAU, roll.randf())))
+		bay.wreck = ruin.commit(self, "BayWreck%d_" % k)
+		for node in bay.wreck:
+			(node as Node3D).hide()
 
 ## Axis-aligned wall of horizontal boards. Openings are [start, end, bottom, top], measured
 ## along the wall from `from`; bottom and top are heights. Doors stay walkable.
@@ -1443,6 +1574,10 @@ func _window_boards(from: Vector2, to: Vector2, opening: Array, side: float, cou
 	var mid := from + direction * ((float(opening[0]) + float(opening[1])) * 0.5)
 	var width: float = float(opening[1]) - float(opening[0]) + 0.5
 	var heights := [float(opening[3]) - 0.17, float(opening[2]) + 0.13, float(opening[3]) - 0.42]
+	var had_batch := batch
+	var bay: Variant = _bay_at((float(opening[0]) + float(opening[1])) * 0.5)
+	if bay != null:
+		batch = bay.batch
 	for i in range(count):
 		var tilt := random.randf_range(-7.0, 7.0)
 		var color := _vary(Color("57493a"), 0.05)
@@ -1450,6 +1585,7 @@ func _window_boards(from: Vector2, to: Vector2, opening: Array, side: float, cou
 			_part("siding", Vector3(mid.x, heights[i], mid.y + side * offset), Vector3(width, 0.15, 0.03), color, Vector3(0, 0, tilt))
 		else:
 			_part("siding", Vector3(mid.x + side * offset, heights[i], mid.y), Vector3(0.03, 0.15, width), color, Vector3(tilt, 0, 0))
+	batch = had_batch
 
 ## Triangular gable of siding rows above a wall; `from`/`to` are its base corners.
 func _gable(from: Vector2, to: Vector2, base: float, apex: float, thickness: float, tint: Color) -> void:
@@ -1941,6 +2077,7 @@ func _commit_bales() -> void:
 			many.set_instance_color(i, list[i][1])
 		var node := MultiMeshInstance3D.new()
 		node.name = "Bales_" + str(key).replace("|", "_")
+		node.set_meta("frames", list.map(func(entry: Array) -> Transform3D: return entry[0]))
 		node.multimesh = many
 		node.visibility_range_end = 110.0
 		node.visibility_range_end_margin = 10.0
@@ -1986,28 +2123,37 @@ func _build_house() -> void:
 	var north := [[2.0, 3.6, 0.95, 2.2], [5.4, 7.0, 0.95, 2.2], [8.5, 10.5, 0.0, 2.35], [21.2, 22.6, 0.95, 2.2]]
 	var west := [[3.0, 5.5, 0.0, 2.5], [10.2, 11.8, 0.95, 2.2], [14.2, 15.8, 0.95, 2.2]]
 	var east := [[6.5, 8.5, 0.0, 2.35], [10.8, 12.2, 0.95, 2.2], [15.9, 17.3, 0.95, 2.2]]
+	_use_bays("south", corners[0], corners[1])
 	_wall(corners[0], corners[1], 0, 3.2, 0.3, south, siding)
+	_use_bays("", Vector2.ZERO, Vector2.ZERO)
 	_wall(corners[2], corners[3], 0, 3.2, 0.3, north, siding)
+	_use_bays("west", corners[2], corners[0])
 	_wall(corners[2], corners[0], 0, 3.2, 0.3, west, siding)
+	_use_bays("east", corners[3], corners[1])
 	_wall(corners[3], corners[1], 0, 3.2, 0.3, east, siding)
 	var nailed := [2, 1, 2, 0, 1, 2, 3]
+	_use_bays("south", corners[0], corners[1])
 	for i in range(south.size()):
 		_trim(corners[0], corners[1], south[i], 0.3, trim)
 		if south[i][2] > 0.3:
 			_window_boards(corners[0], corners[1], south[i], -1.0, nailed[i])
+	_use_bays("", Vector2.ZERO, Vector2.ZERO)
 	nailed = [2, 2, 0, 3]
 	for i in range(north.size()):
 		_trim(corners[2], corners[3], north[i], 0.3, trim)
 		if north[i][2] > 0.3:
 			_window_boards(corners[2], corners[3], north[i], 1.0, nailed[i])
+	_use_bays("west", corners[2], corners[0])
 	for i in range(1, west.size()):
 		_trim(corners[2], corners[0], west[i], 0.3, trim)
 		_window_boards(corners[2], corners[0], west[i], 1.0, i)
+	_use_bays("east", corners[3], corners[1])
 	nailed = [0, 2, 1]
 	for i in range(east.size()):
 		_trim(corners[3], corners[1], east[i], 0.3, trim)
 		if east[i][2] > 0.3:
 			_window_boards(corners[3], corners[1], east[i], -1.0, nailed[i])
+	_use_bays("", Vector2.ZERO, Vector2.ZERO)
 	# Splintered boards around the breach in the kitchen wall, debris on both sides.
 	for i in range(17):
 		var y := 0.15 + i * 0.15
@@ -2152,7 +2298,30 @@ func _build_skirt() -> void:
 		["z", -HX, -HZ - 0.21, -6.1], ["z", -HX, -3.4, -2.6], ["z", -HX, -0.6, HZ + 0.21],
 		["z", HX, -0.4, 4.4], ["z", HX, 5.8, HZ + 0.21]
 	]
+	# (Where the wall can be rammed in, the plinth goes with it.)
+	var pieces: Array = []
 	for run in runs:
+		var cuts: Array = [float(run[2]), float(run[3])]
+		var near: Array = []
+		for bay in wall_bays:
+			var lies_x: bool = absf((bay.along as Vector2).x) > 0.5
+			var axis: float = bay.centre.x if lies_x else bay.centre.z
+			if lies_x == (run[0] == "x") and is_equal_approx(bay.centre.z if lies_x else bay.centre.x, float(run[1])):
+				var reach: float = (float(bay.s1) - float(bay.s0)) * 0.5
+				near.append([axis - reach, axis + reach, bay])
+				for edge in [axis - reach, axis + reach]:
+					if edge > cuts[0] and edge < run[3]:
+						cuts.append(edge)
+		cuts.sort()
+		for i in range(cuts.size() - 1):
+			var whose: Variant = null
+			for other in near:
+				if (cuts[i] + cuts[i + 1]) * 0.5 > other[0] and (cuts[i] + cuts[i + 1]) * 0.5 < other[1]:
+					whose = other[2]
+			pieces.append([run[0], run[1], cuts[i], cuts[i + 1], whose])
+	var house := batch
+	for run in pieces:
+		batch = house if run[4] == null else run[4].batch
 		var fixed: float = run[1]
 		var out := signf(fixed) * (absf(fixed) + 0.15 + face * 0.5)
 		var mid := (float(run[2]) + float(run[3])) * 0.5
@@ -2163,6 +2332,7 @@ func _build_skirt() -> void:
 		else:
 			_part("stone", Vector3(out, tall * 0.5, mid), Vector3(face, tall, length), stone)
 			_part("concrete", Vector3(out - signf(fixed) * 0.01, tall + 0.012, mid), Vector3(face + 0.03, 0.024, length), Color("4c4a45"))
+	batch = house
 	_chunk("Roof")
 	var tin := Color("3b3d3b")
 	var eave_z := HZ + 0.9
@@ -3159,84 +3329,217 @@ func _build_stations() -> void:
 	_chunk("HouseLow")
 	_station("ammo", "MUNITION", "60", Vector3(12.42, 0, -7.4), PI, Color("84d4c2"))
 	_station("health", "ERSTE HILFE", "100", Vector3(12.42, 0, -4.9), PI, Color("f5b68e"))
-	# The weapon shop stands in the great hall, between the two archways to the stair hall.
-	# Its shutter is rolled up between rounds and comes down while the infected attack.
-	var shop_pos := Vector3(0, 0, -2.53)
-	# Stop the counter before the right-hand bay, leaving the keeper visible to her feet.
-	_prop("siding", shop_pos + Vector3(-0.43, 0.45, 0), Vector3(1.04, 0.9, 0.7), Color("33403a"))
-	_part("siding", shop_pos + Vector3(-0.43, 0.93, 0), Vector3(1.12, 0.06, 0.8), Color("6b5a43"))
-	for x in [-0.97, 0.97]:
-		_part("metal", shop_pos + Vector3(x, 1.55, 0.3), Vector3(0.08, 1.2, 0.1), Color("3a3d3c"))
-		_part("metal", shop_pos + Vector3(x, 1.55, -0.02), Vector3(0.04, 1.2, 0.58), Color("30332f"))
-	_part("siding", shop_pos + Vector3(0, 1.55, -0.31), Vector3(1.9, 1.2, 0.04), Color("262b28"))
-	_part("metal", shop_pos + Vector3(0, 2.27, 0.14), Vector3(2.06, 0.26, 0.46), Color("3a3d3c"))
-	# The weapons hang on the left half of the stall; the right half is the shopkeeper's.
-	for x in [-0.32, 0.32]:
-		_part("metal", shop_pos + Vector3(x - 0.38, 1.08, 0), Vector3(0.04, 0.26, 0.06), Color("8d8468"))
-		_part("metal", shop_pos + Vector3(x * 0.9 - 0.38, 1.69, -0.24), Vector3(0.03, 0.03, 0.14), Color("8d8468"))
-	var display := P90Visual.create()
-	display.position = shop_pos + Vector3(-0.38, 1.27, 0)
-	display.rotation.y = PI / 2
-	display.scale = Vector3.ONE * 0.9
-	add_child(display)
-	# (The built Honey Badger is at its real size; its origin is in its grip.)
-	var carbine := BadgerVisual.create()
-	carbine.position = shop_pos + Vector3(-0.38, 1.7, -0.2)
-	carbine.rotation.y = PI / 2
-	add_child(carbine)
-	# Hanging in the stall the two models throw no shadow worth drawing them again for
-	# every lamp in the hall.
-	for model in [display, carbine]:
-		for mesh in model.find_children("*", "MeshInstance3D", true, false):
-			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Two more hooks above the carbine carry the shop's fourth weapon.
-	for x in [-0.2, 0.36]:
-		_part("metal", shop_pos + Vector3(x - 0.38, 1.97, -0.24), Vector3(0.03, 0.03, 0.14), Color("8d8468"))
-	# The shotgun hangs on the upper hooks. Its model is built by a game script, so the
-	# editor preview of the map goes without it.
+	_build_weapon_stall()
+
+## Where the counter of the weapon stall stands, and how high its top is.
+const STALL := Vector3(0, 0, -1.62)
+const STALL_TOP := 1.0
+
+## (v0.99) The weapon stall in the great hall, between the two archways to the stair hall,
+## after Henry's picture "Befestigte Barrikade": a counter of planks between timber posts,
+## weapons on wire panels behind it, a camouflage net over it, sandbags and a work light in
+## front. The shopkeeper stands behind the counter (KEEPER) and hides under it for as long
+## as the infected attack; nobody else gets in there.
+const KEEPER := Vector3(0, 0, -2.22)
+func _build_weapon_stall() -> void:
+	_own_dice(99120)
+	var timber := Color("3b2e22")
+	var wall := -2.91
+	var front := STALL.z + 0.33
+	_farm_prop("shopbar", STALL, 0.0)
+	_firm_solid(STALL + Vector3(0, STALL_TOP * 0.5, 0), Vector3(3.06, STALL_TOP, 0.66))
+	# Posts, the beams on them, and planks that close the sides.
+	for side in [-1.0, 1.0]:
+		for z in [front - 0.08, wall + 0.08]:
+			_part("furniture_wood", Vector3(side * 1.76, 1.24, z), Vector3(0.15, 2.48, 0.15), _vary(timber, 0.03))
+		_part("furniture_wood", Vector3(side * 1.76, 2.54, (front + wall) * 0.5), Vector3(0.13, 0.13, front - wall + 0.1), _vary(timber, 0.03))
+		_part("furniture_wood", Vector3(side * 1.62, 2.26, front - 0.06), Vector3(0.09, 0.5, 0.09), _vary(timber, 0.03), Vector3(0, 0, side * -45.0))
+		for k in range(6):
+			_part("siding", Vector3(side * 1.79, 0.12 + k * 0.2, (front + wall) * 0.5), Vector3(0.035, 0.185, front - wall - 0.12), _vary(Color("463828"), 0.05))
+		# (A hand short of the front, so that the way past the stall stays open to everybody.)
+		_solid(Vector3(side * 1.78, 0.62, (front - 0.2 + wall) * 0.5), Vector3(0.16, 1.24, front - 0.2 - wall))
+		_rail_solid(Vector3(side * 1.78, 1.9, (front + wall) * 0.5), Vector3(0.16, 1.4, front - wall), false)
+	_part("furniture_wood", Vector3(0, 2.54, front - 0.08), Vector3(3.9, 0.17, 0.15), _vary(timber, 0.03))
+	_rail_solid(Vector3(0, 1.8, STALL.z - 0.1), Vector3(3.4, 1.6, 0.3), false)
+	# The back of the stall: dark boards, and on them two frames of wire for the weapons.
+	for k in range(13):
+		_part("plank_v", Vector3(-1.62 + k * 0.27, 1.22, wall + 0.02), Vector3(0.255, 2.44, 0.03), _vary(Color("2a231c"), 0.06))
+	var panel := Vector2(1.42, 1.16)
+	for side in [-1.0, 1.0]:
+		var mid := Vector3(side * 0.92, 1.72, wall + 0.075)
+		for edge in [-1.0, 1.0]:
+			_part("metal", mid + Vector3(0, edge * panel.y * 0.5, 0), Vector3(panel.x + 0.04, 0.04, 0.035), Color("2b2e2c"))
+			_part("metal", mid + Vector3(edge * panel.x * 0.5, 0, 0), Vector3(0.04, panel.y, 0.035), Color("2b2e2c"))
+		for k in range(1, 15):
+			_part("metal", mid + Vector3(-panel.x * 0.5 + k * panel.x / 15.0, 0, 0), Vector3(0.007, panel.y, 0.007), Color("6d716c"))
+		for k in range(1, 12):
+			_part("metal", mid + Vector3(0, -panel.y * 0.5 + k * panel.y / 12.0, 0.007), Vector3(panel.x, 0.007, 0.007), Color("6d716c"))
+	_stall_weapons(wall + 0.125)
+	# On the counter: ammunition chests on the right, boxes with candles on the left.
+	_farm_prop("ammochests", Vector3(1.22, STALL_TOP, STALL.z - 0.02), -0.12, 30.0)
+	_farm_prop("ammobox", Vector3(-1.32, STALL_TOP, STALL.z - 0.06), 0.2, 20.0)
+	_farm_prop("ammobox", Vector3(-0.9, STALL_TOP, STALL.z - 0.1), -0.3, 20.0)
+	_part("cloth", Vector3(-0.42, STALL_TOP + 0.004, STALL.z + 0.12), Vector3(0.5, 0.008, 0.3), Color("3c4232"), Vector3(0, 6, 0))
+	_candles(Vector3(-1.18, STALL_TOP, STALL.z + 0.16), 2, 0.07, 0.5)
+	# In front of it: sandbags on both sides of the sign, and beside the
+	# pillar a work light. Both leave the passages left and right of the stall free.
+	for side in [-1.0, 1.0]:
+		var bags := Vector3(side * 1.05, 0, front + 0.34)
+		_farm_prop("sandbags", bags, side * -0.08 + (PI if side > 0.0 else 0.0))
+		_firm_solid(bags + Vector3(0, 0.36, 0), Vector3(0.94, 0.72, 0.6))
+	var stand := Vector3(-2.64, 0, 0.38)
+	var aim := Vector3(0.82, 0, -0.57).normalized()
+	_farm_prop("worklight", stand, atan2(aim.x, aim.z), 60.0)
+	_firm_solid(stand + Vector3(0, 0.92, 0), Vector3(0.32, 1.84, 0.32))
+	_stall_net(wall, front)
+	_stall_lights(stand, aim)
+	shop_label = lettering("WAFFENSHOP", Vector3(0, 2.52, front + 0.6), 26, Color("e8bd79"), true)
+	shop_label.name = "WeaponShopLabel"
+	stations.append({"kind": "shop", "title": "WAFFENSHOP", "pos": STALL + Vector3(0, 0, 0.27)})
+	_shared_dice()
+	set_shop_open(true, true)
+
+## The weapons on the wire panels and on the counter: the game's own models. Hanging there
+## they throw no shadow worth drawing them again for every lamp in the hall.
+func _stall_weapons(z: float) -> void:
+	var shown: Array = []
+	var badger := BadgerVisual.create()
+	shown.append([badger, Vector3(-0.92, 1.62, z), PI / 2, 0.0])
+	var p90 := P90Visual.create()
+	p90.scale = Vector3.ONE * 0.9
+	shown.append([p90, Vector3(0.62, 1.26, z), PI / 2, 0.0])
+	# These are built by a game script: the editor's preview of the map goes without them.
 	if not Engine.is_editor_hint():
 		var scatter: Node3D = WeaponView.shotgun_model(false)
 		(scatter.find_child("Shell", true, false) as Node3D).hide()
-		scatter.position = shop_pos + Vector3(-0.18, 1.93, -0.2)
-		scatter.rotation.y = PI / 2
-		scatter.scale = Vector3.ONE * 0.8
-		add_child(scatter)
-	# The shutter hangs from its housing; rolling it up squeezes the slats together.
-	shop_shutter = Node3D.new()
-	shop_shutter.name = "ShopShutter"
-	shop_shutter.position = shop_pos + Vector3(0, 2.15, 0.33)
-	add_child(shop_shutter)
-	var steel := StandardMaterial3D.new()
-	steel.vertex_color_use_as_albedo = true
-	steel.vertex_color_is_srgb = true
-	steel.roughness = 0.5
-	steel.metallic = 0.6
-	var slats := MeshBatch.new()
-	for i in range(18):
-		slats.box(steel, Vector3(0, -0.033 - i * 0.066, 0), Vector3(1.86, 0.058, 0.03), Color("5b605d") if i % 2 == 0 else Color("474c49"))
-	slats.box(steel, Vector3(0, -1.2, 0), Vector3(1.9, 0.05, 0.05), Color("2c2f2d"))
-	slats.commit(shop_shutter, "Slats", true)
+		shown.append([scatter, Vector3(-0.9, 1.28, z), PI / 2, 0.0])
+		shown.append([WeaponView.model_scene("m14", false), Vector3(-0.86, 1.98, z), PI / 2, 0.0])
+		shown.append([WeaponView.model_scene("svd", false), Vector3(0.98, 1.98, z), PI / 2, 0.0])
+		shown.append([WeaponView.model_scene("autoshotgun", false), Vector3(0.96, 1.6, z), PI / 2, 0.0])
+		shown.append([WeaponView.model_scene("deagle", false), Vector3(-0.5, STALL_TOP + 0.028, STALL.z + 0.14), 1.9, PI / 2])
+		shown.append([WeaponView.model_scene("revolver", false), Vector3(-0.26, STALL_TOP + 0.028, STALL.z + 0.1), 1.2, PI / 2])
+	for entry in shown:
+		var model: Node3D = entry[0]
+		var size := model.scale
+		model.transform = Transform3D(Basis(Vector3.UP, entry[2]) * Basis(Vector3.BACK, entry[3]) * Basis.from_scale(size), entry[1])
+		add_child(model)
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.visibility_range_end = 28.0
+		if float(entry[3]) == 0.0:
+			for x in [-0.16, 0.16]:
+				_part("metal", (entry[1] as Vector3) + Vector3(x, 0.02, -0.04), Vector3(0.018, 0.018, 0.09), Color("8d8468"))
+
+## The camouflage net: from the wall over the front beam, sagging between them, and a
+## ragged edge that hangs down in front, deeper at the posts.
+func _stall_net(wall: float, front: float) -> void:
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_texture = load("res://assets/textures/camo_net.png")
+	cloth.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	cloth.alpha_scissor_threshold = 0.5
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.roughness = 0.95
+	var across := 28
+	var along := 14
+	var half := 2.06
+	var points_of := func(i: int, j: int) -> Vector3:
+		var u := float(i) / across
+		var v := float(j) / along
+		var x := lerpf(-half, half, u)
+		var ripple := sin(u * 23.0) * 0.5 + sin(u * 11.0 + 1.3) * 0.5
+		if v <= 0.6:
+			var t := v / 0.6
+			return Vector3(x, lerpf(2.74, 2.66, t) - sin(t * PI) * (0.1 + 0.03 * ripple), lerpf(wall + 0.03, front + 0.02, t))
+		var down := (v - 0.6) / 0.4
+		var edge := absf(u * 2.0 - 1.0)
+		var depth := 0.2 + 0.62 * pow(edge, 3.0) + 0.05 * ripple
+		return Vector3(x, 2.66 - down * depth, front + 0.05 + sin(down * PI * 0.5) * 0.05 + ripple * 0.03 * down)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in range(along + 1):
+		for i in range(across + 1):
+			var at: Vector3 = points_of.call(i, j)
+			tool.set_uv(Vector2(at.x / 1.5, (at.z if j <= along * 0.6 else front + 2.66 - at.y) / 1.5))
+			tool.add_vertex(at)
+	for j in range(along):
+		for i in range(across):
+			var k := j * (across + 1) + i
+			for corner in [k, k + 1, k + across + 1, k + 1, k + across + 2, k + across + 1]:
+				tool.add_index(corner)
+	tool.generate_normals()
+	tool.set_material(cloth)
+	var net := MeshInstance3D.new()
+	net.name = "StallNet"
+	net.mesh = tool.commit()
+	net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	net.visibility_range_end = 60.0
+	add_child(net)
+
+## The lights of the stall: the work light (its glass and its beam), two bulbs under the net
+## over the weapons, and the small lamp on the beam, green or red.
+func _stall_lights(stand: Vector3, aim: Vector3) -> void:
+	var across := Vector3(aim.z, 0, -aim.x)
+	shop_glass = _glow_material(Color("ffe2b0"), 3.0)
+	for side in [-1.0, 1.0]:
+		var glass := MeshInstance3D.new()
+		var plate := BoxMesh.new()
+		plate.size = Vector3(0.21, 0.18, 0.012)
+		glass.mesh = plate
+		glass.material_override = shop_glass
+		glass.position = stand + Vector3(0, 1.72, 0) + across * side * 0.21 + aim * 0.13
+		glass.rotation.y = atan2(aim.x, aim.z)
+		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(glass)
+	var bulbs: Array[OmniLight3D] = []
+	for side in [-1.0, 1.0]:
+		var bulb := OmniLight3D.new()
+		bulb.position = Vector3(side * 0.95, 2.2, STALL.z - 0.5)
+		bulb.light_color = Color("ffd29c")
+		bulb.omni_range = 2.9
+		bulb.light_volumetric_fog_energy = 0.15
+		bulbs.append(bulb)
+		# The bulb itself hangs on a wire from the beam over the panel.
+		_part("plain", bulb.position + Vector3(0, 0.2, 0), Vector3(0.01, 0.32, 0.01), Color("0c0c0c"))
+		var glow := MeshInstance3D.new()
+		var drop := SphereMesh.new()
+		drop.radius = 0.035
+		drop.height = 0.09
+		drop.radial_segments = 10
+		drop.rings = 5
+		glow.mesh = drop
+		glow.material_override = shop_glass
+		glow.position = bulb.position
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(glow)
+	var beam := OmniLight3D.new()
+	beam.position = stand + Vector3(0, 1.75, 0) + aim * 0.45
+	beam.light_color = Color("ffe0ae")
+	beam.omni_range = 3.8
+	beam.light_volumetric_fog_energy = 0.4
+	for lamp: OmniLight3D in [bulbs[0], bulbs[1], beam]:
+		lamp.distance_fade_enabled = true
+		lamp.distance_fade_begin = 26.0
+		lamp.distance_fade_length = 6.0
+		add_child(lamp)
+		shop_lights.append(lamp)
 	shop_lamp = MeshInstance3D.new()
-	var lamp_mesh := SphereMesh.new()
-	lamp_mesh.radius = 0.05
-	lamp_mesh.height = 0.1
-	lamp_mesh.radial_segments = 10
-	lamp_mesh.rings = 5
-	shop_lamp.mesh = lamp_mesh
+	var ball := SphereMesh.new()
+	ball.radius = 0.05
+	ball.height = 0.1
+	ball.radial_segments = 10
+	ball.rings = 5
+	shop_lamp.mesh = ball
 	shop_lamp.material_override = _glow_material(Color("5ee07a"), 4.0)
-	shop_lamp.position = shop_pos + Vector3(0.86, 2.27, 0.42)
+	shop_lamp.position = Vector3(1.76, 2.22, STALL.z + 0.36)
 	shop_lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shop_lamp)
 	shop_glow = OmniLight3D.new()
-	shop_glow.position = shop_pos + Vector3(0, 1.9, 0.75)
-	shop_glow.omni_range = 3.2
-	shop_glow.light_energy = 0.45
+	shop_glow.position = shop_lamp.position + Vector3(0, 0, 0.3)
+	shop_glow.omni_range = 2.6
+	shop_glow.light_energy = 0.4
 	shop_glow.light_volumetric_fog_energy = 0.3
 	add_child(shop_glow)
-	shop_label = lettering("WAFFENSHOP", shop_pos + Vector3(0, 2.6, 0.6), 28, Color("e8bd79"), true)
-	shop_label.name = "WeaponShopLabel"
-	stations.append({"kind": "shop", "title": "WAFFENSHOP", "pos": shop_pos})
-	set_shop_open(true, true)
 
 ## Cuts or restores the farm's power: lamps on the generator circuit and their glass.
 func set_power(on: bool) -> void:
@@ -3244,10 +3547,13 @@ func set_power(on: bool) -> void:
 	(mats["glow"] as StandardMaterial3D).albedo_color = Color(2.42, 2.42, 2.42) if on else Color(0.1, 0.1, 0.1)
 	for entry in lamp_glass:
 		(entry[0] as BaseMaterial3D).emission_energy_multiplier = float(entry[1]) if on else 0.0
+	_show_shop_lights(1.0 if shop_open else 0.0)
 
-## Rolls the shop's shutter up or down and switches its lamp and sign.
+## Opens or closes the weapon stall: its lights go on or out, its lamp turns green or red.
+## The shopkeeper watches shop_open and hides or comes up by herself (NpcVisual).
 func set_shop_open(open: bool, instant: bool = false) -> void:
 	shop_open = open
+	shop_at_once = instant
 	var tint := Color("5ee07a") if open else Color("e2503c")
 	shop_label.text = "WAFFENSHOP\n" + ("GEÖFFNET" if open else "GESCHLOSSEN")
 	shop_label.modulate = Color("a8e59a") if open else Color("e8806c")
@@ -3255,14 +3561,25 @@ func set_shop_open(open: bool, instant: bool = false) -> void:
 	lamp.albedo_color = tint
 	lamp.emission = tint
 	shop_glow.light_color = tint
-	var target := 0.045 if open else 1.0
+	var target := 1.0 if open else 0.0
 	if shop_tween != null and shop_tween.is_valid():
 		shop_tween.kill()
-	if instant:
-		shop_shutter.scale.y = target
+	if instant or not is_inside_tree():
+		_show_shop_lights(target)
 	else:
 		shop_tween = create_tween()
-		shop_tween.tween_property(shop_shutter, "scale:y", target, 1.0 if open else 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT if open else Tween.EASE_IN)
+		shop_tween.tween_method(_show_shop_lights, shop_bright, target, 0.9 if open else 0.25)
+
+func _show_shop_lights(bright: float) -> void:
+	shop_bright = bright
+	if shop_glass == null:
+		return
+	var now := bright if powered else 0.0
+	shop_glass.emission_energy_multiplier = 3.0 * now
+	shop_glass.albedo_color = Color("ffe2b0").lerp(Color("39413f"), 1.0 - now)
+	for k in range(shop_lights.size()):
+		shop_lights[k].visible = now > 0.01
+		shop_lights[k].light_energy = [1.7, 1.7, 1.2][k] * now
 
 # ---------------------------------------------------------------- outbuildings
 
@@ -3698,12 +4015,15 @@ func _fence(from: Vector2, to: Vector2, standing: bool = true) -> void:
 	var direction := (to - from) / length
 	var along_x := absf(direction.x) > 0.5
 	var count := int(ceil(length / 2.4))
+	var pieces: Array[MeshBatch] = []
+	for i in range(count):
+		pieces.append(MeshBatch.new())
 	for i in range(count + 1):
 		var p := from + direction * (length * i / count)
 		var paint := _vary(Color("3b362f"), 0.04)
 		var lean := Basis.from_euler(Vector3(deg_to_rad(random.randf_range(-5, 5)), 0, deg_to_rad(random.randf_range(-5, 5))))
 		if standing:
-			batch.box(mats["plank_v"], Vector3(p.x, 0.62, p.y), Vector3(0.12, 1.3, 0.12), paint, lean)
+			pieces[mini(i, count - 1)].box(mats["plank_v"], Vector3(p.x, 0.62, p.y), Vector3(0.12, 1.3, 0.12), paint, lean)
 	for height in [0.42, 0.98]:
 		for i in range(count):
 			if random.randf() < 0.13:
@@ -3718,11 +4038,17 @@ func _fence(from: Vector2, to: Vector2, standing: bool = true) -> void:
 			if not standing:
 				continue
 			if along_x:
-				batch.box(mats["siding"], Vector3(mid.x, height + lift, mid.y), Vector3(span, 0.11, 0.035), tint, Basis(Vector3.BACK, sag))
+				pieces[i].box(mats["siding"], Vector3(mid.x, height + lift, mid.y), Vector3(span, 0.11, 0.035), tint, Basis(Vector3.BACK, sag))
 			else:
-				batch.box(mats["siding"], Vector3(mid.x, height + lift, mid.y), Vector3(0.035, 0.11, span), tint, Basis(Vector3.RIGHT, sag))
+				pieces[i].box(mats["siding"], Vector3(mid.x, height + lift, mid.y), Vector3(0.035, 0.11, span), tint, Basis(Vector3.RIGHT, sag))
 	if not standing:
 		return
+	for i in range(count):
+		var parts := pieces[i].commit(self, "Fence_%d_%d_" % [fence_lines.size(), i])
+		for part in parts:
+			part.visibility_range_end = 90.0
+			part.visibility_range_end_margin = 8.0
+		fence_sections.append({"from": from + direction * (length * i / count), "to": from + direction * (length * (i + 1) / count), "line": fence_lines.size() - 1, "nodes": parts})
 	var centre := (from + to) * 0.5
 	_rail_solid(Vector3(centre.x, 0.65, centre.y), Vector3(length, 1.3, 0.14) if along_x else Vector3(0.14, 1.3, length))
 
@@ -3817,6 +4143,7 @@ func _farm_prop(id: String, pos: Vector3, yaw: float, reach: float = 60.0, stret
 		model_scenes[path] = load(path)
 	var piece: Node3D = (model_scenes[path] as PackedScene).instantiate()
 	piece.name = "farm_" + id
+	piece.set_meta("prop", id)
 	piece.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(stretch), pos)
 	for part in piece.find_children("*", "MeshInstance3D", true, false):
 		var mesh := part as MeshInstance3D

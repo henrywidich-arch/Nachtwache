@@ -20,16 +20,28 @@ const SKIN_WEIGHTS := {"toxin": 8, "vektor": 8, "neon": 8, "mondnacht": 5, "saku
 	"rotelinie": 5, "eisernerose": 5, "toterwinkel": 5,
 	"kintsugi": 8, "horizont": 8, "frostwurm": 8, "tarot": 8, "oni": 8, "pfau": 8, "pharao": 8, "koi": 8, "jade": 8, "feuerzwerg": 8, "vietnam": 8, "fliegenpilz": 8,
 	"giftbluete": 12, "sonnenfalke": 12, "cyberbluete": 12, "reaktor": 12, "spielhalle": 12, "zuckerschaedel": 12, "donnertiger": 12, "vulkan": 12, "strassenkunst": 12, "sturmatlas": 12}
-const GEAR_WEIGHT := 84
+const GEAR_WEIGHT := 120
 ## Gear. icon: the symbol (ShopIcons/UiSymbols). model: what is shown once it exists.
 const GEAR := {
-	"gasmaske": {"label": "GASMASKE", "icon": "mask", "model": "res://assets/models/gasmaske.glb",
+	"gasmaske": {"label": "GASMASKE", "icon": "mask", "model": "res://assets/finds/gasmask.glb",
 		"note": "Du startest mit Gasmaske (Stufe 2). Ihr Filter hält 50 % länger – auch nach jedem Kauf im Laden."},
 	"medpack": {"label": "MEDPACK", "icon": "heal",
 		"note": "Zwei Medpacks zum Hinlegen (Taste K): Alle 2 Sekunden heilt es jeden in der Nähe, bis sein Vorrat aufgebraucht ist – dann zerplatzt es."},
-	"rucksack": {"label": "RUCKSACK", "icon": "gear",
-		"note": "Ein Waffenplatz mehr für jede Art, und eine Waffe mit Skin aus dem Spind kommt mit: Hake sie an, dann startest du mit ihr. Ohne Rucksack findest du Waffen wie gewohnt im Einsatz."}
+	"rucksack": {"label": "RUCKSACK", "icon": "gear", "model": "res://assets/finds/backpack.glb",
+		"note": "Ein Waffenplatz mehr für jede Art, und eine Waffe mit Skin aus dem Spind kommt mit: Hake sie an, dann startest du mit ihr. Ohne Rucksack findest du Waffen wie gewohnt im Einsatz."},
+	# (v1.00, Henry) Small gains to wear; they are also found in a mission (GearFinds).
+	"stiefel": {"label": "LAUFSTIEFEL", "icon": "speed", "model": "res://assets/finds/boots.glb",
+		"note": "Du bist 6 % schneller zu Fuß."},
+	"handschuhe": {"label": "GRIFFHANDSCHUHE", "icon": "gloves", "model": "res://assets/finds/gloves.glb",
+		"note": "Du lädst jede Waffe 10 % schneller nach."},
+	"tragegurt": {"label": "TRAGEGESTELL", "icon": "harness", "model": "res://assets/finds/harness.glb",
+		"note": "Du kannst eine zweite schwere Waffe tragen."},
+	"helm": {"label": "SPRENGHELM", "icon": "helmet", "model": "res://assets/finds/helmet.glb",
+		"note": "Explosionen tun dir 25 % weniger weh."}
 }
+## The gear in three words, for who finds it.
+const SHORT := {"gasmaske": "Gasmaske Stufe 2, Filter hält länger", "medpack": "Zwei Medpacks (Taste K)", "rucksack": "Ein Waffenplatz mehr für jede Art",
+	"stiefel": "6 % schneller zu Fuß", "handschuhe": "10 % schneller nachladen", "tragegurt": "Platz für eine zweite schwere Waffe", "helm": "25 % weniger Schaden durch Explosionen"}
 ## The filter of the crate's mask lasts this much longer (Survivor.filter_capacity).
 const MASK_BONUS := 0.5
 const MASK_LEVEL := 2
@@ -242,8 +254,8 @@ func add(id: String, days: int) -> void:
 ## ALBTRAUM a crate whose prizes last longer. (v0.88) That one is a special crate: it
 ## gives two prizes (prizes), the second shown under the first.
 ## (v0.95, Henry) Every won mission gives a crate now, on every level: LEICHT and NORMAL the
-## plain one (temporary skins and gear for a day, no legendaries, never a skin for good),
-## SCHWER and ALBTRAUM the good ones - only they can hold a skin for good (FOREVER_CHANCE).
+## plain one (skins and gear for a day, no legendaries), SCHWER and ALBTRAUM the good ones.
+## Each of them can hold a skin for good (FOREVER_CHANCE).
 const CRATE_CHANCE := {"easy": 1.0, "normal": 1.0, "hard": 1.0, "nightmare": 1.0}
 const TIER_OF := {"easy": "plain", "normal": "plain", "hard": "hard", "nightmare": "nightmare"}
 const TIERS := {
@@ -252,10 +264,10 @@ const TIERS := {
 	"nightmare": {"label": "ALBTRAUM-SPEZIALKISTE", "durations": [[1, 35], [3, 40], [7, 25]], "legendary": true, "prizes": 2}
 }
 ## (v0.95, Henry) Seldom a skin comes out for good instead of for days: its days are
-## PERMANENT. Never from the plain crate; once in 100 skins from SCHWER, 3 in 100 from
-## the ALBTRAUM special crate. Gear always comes for days.
+## PERMANENT. Gear always comes for days. (v1.00, Henry: far more often, and from the
+## plain crate of LEICHT and NORMAL too; it was 0, 1 and 3 in 100.)
 const PERMANENT := -1
-const FOREVER_CHANCE := {"plain": 0.0, "hard": 0.01, "nightmare": 0.03}
+const FOREVER_CHANCE := {"plain": 0.06, "hard": 0.1, "nightmare": 0.15}
 ## What left() says for a skin held for good (100 years).
 const FOREVER_SECONDS := 100 * 365 * DAY
 
@@ -508,7 +520,10 @@ func boost(weapon: String, line: String) -> float:
 ## medpacks. (A weapon found later is painted already: every model gets its skin here.)
 func equip(player: Survivor) -> void:
 	prune()
-	player.backpack = gear_on("rucksack")
+	player.backpack = false
+	for id: String in GEAR:
+		if gear_on(id):
+			put_on(player, id)
 	for weapon: String in player.weapon_models:
 		WeaponSkins.apply(player.weapon_models[weapon], skin_for(weapon))
 	var first := ""
@@ -519,11 +534,18 @@ func equip(player: Survivor) -> void:
 			player.inventory[weapon] = player.new_record(weapon)
 		if first == "":
 			first = weapon
-	if gear_on("gasmaske"):
-		player.mask_level = maxi(player.mask_level, MASK_LEVEL)
-		player.mask_bonus = MASK_BONUS
-		player.filter_left = player.filter_capacity()
-	if gear_on("medpack"):
-		player.items["medpack"] = MEDPACKS
 	if first != "" and first != player.current_weapon:
 		player.equip_weapon(first, true)
+
+## A piece of gear is worn: at the start of a mission, or when it is found in one.
+func put_on(player: Survivor, id: String) -> void:
+	player.game.kit.put_on(id)
+	match id:
+		"rucksack":
+			player.backpack = true
+		"gasmaske":
+			player.mask_level = maxi(player.mask_level, MASK_LEVEL)
+			player.mask_bonus = MASK_BONUS
+			player.filter_left = player.filter_capacity()
+		"medpack":
+			player.items["medpack"] = mini(int(player.items.get("medpack", 0)) + MEDPACKS, MEDPACKS * 2)

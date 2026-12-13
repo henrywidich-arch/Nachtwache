@@ -6,22 +6,24 @@ extends Node3D
 ## Who attacks in a plain round. Strikers join in round five, the Crusher closes the night.
 ## (Few Strikers, and not too many Chargers: a yard full of growths and blasts is no fun.)
 ## The mission director turns some rounds into hordes or mutant packs and adds tasks.
+## (v1.00, Henry) Fewer Chargers, and more of the small ones that burst (Platzer).
+## (Later that day: a third fewer Platzer and Rippers than at first; plain ones in their place.)
 const ROUNDS := [
 	{"mauler": 7, "charger": 1},
-	{"mauler": 9, "charger": 2},
-	{"mauler": 10, "charger": 2, "ripper": 2},
-	{"mauler": 12, "charger": 3, "ripper": 3, "leech": 2, "healer": 1},
-	{"mauler": 13, "charger": 3, "striker": 1, "ripper": 2, "leech": 2, "healer": 1},
-	{"mauler": 15, "charger": 3, "striker": 1, "ripper": 3, "leech": 3, "healer": 1, "crusher": 1},
-	{"mauler": 15, "charger": 4, "striker": 2, "ripper": 4, "leech": 3, "healer": 1},
-	{"mauler": 18, "charger": 4, "striker": 2, "ripper": 4, "leech": 4, "healer": 2, "crusher": 1},
-	{"mauler": 18, "charger": 5, "striker": 2, "ripper": 5, "leech": 4, "healer": 2},
-	{"mauler": 22, "charger": 5, "striker": 2, "ripper": 6, "leech": 5, "healer": 2, "crusher": 1}
+	{"mauler": 9, "charger": 1, "burster": 1},
+	{"mauler": 11, "charger": 1, "burster": 2, "ripper": 1},
+	{"mauler": 13, "charger": 2, "burster": 2, "ripper": 2, "leech": 2, "healer": 1},
+	{"mauler": 13, "charger": 2, "burster": 3, "striker": 1, "ripper": 2, "leech": 2, "healer": 1},
+	{"mauler": 16, "charger": 2, "burster": 3, "striker": 1, "ripper": 2, "leech": 3, "healer": 1, "crusher": 1},
+	{"mauler": 17, "charger": 2, "burster": 3, "striker": 2, "ripper": 3, "leech": 3, "healer": 1},
+	{"mauler": 19, "charger": 3, "burster": 3, "striker": 2, "ripper": 3, "leech": 4, "healer": 2, "crusher": 1},
+	{"mauler": 20, "charger": 3, "burster": 4, "striker": 2, "ripper": 3, "leech": 4, "healer": 2},
+	{"mauler": 24, "charger": 3, "burster": 4, "striker": 2, "ripper": 4, "leech": 5, "healer": 2, "crusher": 1}
 ]
 ## Shares of the window's pixels the 3D picture can be drawn with (menu: 3D).
 const RENDER_SCALES := [1.0, 0.85, 0.7, 0.6, 0.5, 0.4]
 ## A round begins only after the survivor deliberately holds the start key.
-const WAVE_HOLD_SECONDS := 1.5
+const WAVE_HOLD_SECONDS := 1.0
 ## What the end of a round gives back: health (all of it on normal difficulty; ammunition:
 ## see Survivor.ROUND_AMMO).
 const ROUND_HEAL := 100.0
@@ -73,7 +75,7 @@ const MODIFIERS := {
 	"loot": {"label": "FETTE BEUTE", "note": "Abschüsse bringen doppelte Tokens, und es fällt mehr Nachschub.", "rules": {"loot": 2.0, "drops": 2.5}, "from": 2}
 }
 ## The kinds a pack can be made of: what the note calls them, and the first round for each.
-const PACKS := {"charger": ["Charger", 3], "ripper": ["Ripper", 3], "leech": ["Leeches", 4], "striker": ["Striker", 5]}
+const PACKS := {"charger": ["Charger", 3], "burster": ["Platzer", 3], "ripper": ["Ripper", 3], "leech": ["Leeches", 4], "striker": ["Striker", 5]}
 ## Orders for the squad and how the HUD names them.
 const ORDERS := {"follow": "FOLGT", "hold": "HÄLT", "free": "FREI"}
 const ORDER_CALLS := {"follow": "BEI MIR BLEIBEN", "hold": "POSITION HALTEN", "free": "FREI BEWEGEN"}
@@ -124,6 +126,8 @@ var spawned_this_wave := 0
 var spawn_left := 0.0
 var last_spawn := -1
 var boss: Infected
+## What Helix sends against fire and against camping in the cellar.
+var counters := Counters.new()
 ## The operators on the field right now (see Operator), and the kinds that are still to
 ## come this night with the round each is due in: [[round, kind], ...].
 var operators: Array = []
@@ -180,7 +184,7 @@ var squad_order := "follow"
 ## one of them says something into the quiet between two rounds (negative: nothing due).
 var round_called := false
 var idle_wait := -1.0
-## She runs the weapon shop and stands behind its counter.
+## She runs the weapon shop, stands behind its counter and hides under it during a round.
 var shopkeeper: NpcVisual
 ## Radio lines wait their turn: [cue, seconds]. radio_busy counts down while one is heard.
 var radio_queue: Array = []
@@ -221,6 +225,14 @@ var finds: GrenadeFinds
 ## The weapon crates (the town's, the endless night's), and the choice of one in three that a
 ## weapon find is on every map (WeaponFinds).
 var weapon_finds: WeaponFinds
+## (v1.00) Vests, gear, supply crates and data capsules to be found (GearFinds), and what
+## the player's character and his gear can do (SurvivorKit).
+var drops: GearFinds
+var kit: SurvivorKit
+## DIENSTMARKEN found in this run, and what its end gave: {marks, why}, and a piece of gear ("").
+var marks_found := 0
+var last_pay: Dictionary = {}
+var gear_won := ""
 ## The thread through the night: clues, the hack module, the lab, Nadja, the way out.
 var story: StoryDirector
 ## Gas that comes and goes in the yard and in the house.
@@ -311,6 +323,14 @@ func _ready() -> void:
 	_configure_input()
 	cabin = $Waldposten
 	farm = cabin
+	kit = SurvivorKit.new()
+	kit.name = "Kit"
+	kit.game = self
+	add_child(kit)
+	drops = GearFinds.new()
+	drops.name = "GearFinds"
+	drops.game = self
+	add_child(drops)
 	enemies = Node3D.new()
 	enemies.name = "Infected"
 	add_child(enemies)
@@ -350,10 +370,7 @@ func _ready() -> void:
 	shopkeeper.game = self
 	shopkeeper.look = "shopkeeper"
 	add_child(shopkeeper)
-	for station in cabin.stations:
-		if station.kind == "shop":
-			# In the open bay to the counter's right; the back panel stays behind her.
-			shopkeeper.position = (station.pos as Vector3) + Vector3(0.56, 0, -0.14)
+	shopkeeper.position = CabinMap.KEEPER
 	story = StoryDirector.new()
 	story.name = "Story"
 	story.game = self
@@ -743,7 +760,7 @@ func _warm_up() -> void:
 ## three orders lie beside them on 5, 6 and 7.
 const BINDINGS := {
 	"move_forward": [KEY_W], "move_left": [KEY_A], "move_back": [KEY_S], "move_right": [KEY_D], "sprint": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C],
-	"reload": [KEY_R], "interact": [KEY_E], "flashlight": [KEY_F], "melee": [KEY_V], "syringe": [KEY_Q],
+	"reload": [KEY_R], "interact": [KEY_E], "flashlight": [KEY_F], "melee": [KEY_V], "syringe": [KEY_Q], "ability": [KEY_Y],
 	"weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_Z],
 	"throw_grenade": [KEY_G], "throw_flash": [KEY_T], "throw_molotov": [KEY_H], "throw_heal": [KEY_J], "place_claymore": [KEY_B], "place_medpack": [KEY_K],
 	"squad_follow": [KEY_5], "squad_hold": [KEY_6, KEY_X], "squad_free": [KEY_7],
@@ -753,7 +770,7 @@ const BINDINGS := {
 ## What a key is called where its name on the keyboard is not what OS.get_keycode_string says.
 ## (The bindings are places on the keyboard: where the English one has its Z, the German
 ## one has the Y.)
-const KEY_NAMES := {KEY_SPACE: "Leertaste", KEY_ESCAPE: "Esc", KEY_SHIFT: "Shift", KEY_Z: "Y"}
+const KEY_NAMES := {KEY_SPACE: "Leertaste", KEY_ESCAPE: "Esc", KEY_SHIFT: "Shift", KEY_Z: "Y", KEY_Y: "Z"}
 
 ## Keys that more than one action of BINDINGS uses: "KEY: action, action". Empty is right.
 static func key_clashes() -> Array:
@@ -796,6 +813,10 @@ func _configure_input() -> void:
 	var middle := InputEventMouseButton.new()
 	middle.button_index = MOUSE_BUTTON_MIDDLE
 	InputMap.action_add_event("show_way", middle)
+	# (The ability of the character also lies on the side button of the mouse.)
+	var thumb := InputEventMouseButton.new()
+	thumb.button_index = MOUSE_BUTTON_XBUTTON1
+	InputMap.action_add_event("ability", thumb)
 
 func is_playing() -> bool:
 	return state == "playing"
@@ -881,6 +902,7 @@ func _process(delta: float) -> void:
 				if talker != null and randf() < 0.55:
 					bark(talker, talker.look, "idle")
 	elif phase == "wave":
+		counters.tick(delta)
 		spawn_left -= delta
 		if not spawn_queue.is_empty() and spawn_left <= 0 and alive_count < alive_cap():
 			spawn_enemy()
@@ -956,6 +978,8 @@ func _clear_match_nodes() -> void:
 	fx.clear()
 	brass.clear()
 	boss = null
+	counters.game = self
+	counters.clear()
 
 ## The words under the opening banner: what is open tonight.
 func opening_note() -> String:
@@ -994,6 +1018,8 @@ func start_run(test: bool = false) -> void:
 	if net.hosting:
 		net.start_match()
 	_clear_match_nodes()
+	FarmWreckage.restore(self)
+	harvester_due = HARVESTER_FROM
 	sandbox.end()
 	hive.end()
 	banter.reset()
@@ -1069,7 +1095,11 @@ func start_run(test: bool = false) -> void:
 	state = "playing"
 	menu_light.hide()
 	player.reset_survivor()
-	# What the player took along from the locker (crates, v0.79).
+	# What his character gives him, and what he took along from the locker (crates, v0.79).
+	marks_found = 0
+	last_pay = {}
+	gear_won = ""
+	kit.begin([])
 	rewards.equip(player)
 	player.controlled = true
 	player.camera.current = true
@@ -1107,6 +1137,7 @@ func start_run(test: bool = false) -> void:
 		if not (cabin is APPENWEIER):
 			_say("mission_start", 11.0)
 	finds.night_begins()
+	drops.night_begins()
 	weapon_finds.clear()
 	# (v0.93) The voices of this night are read in the background before they are needed.
 	var speakers: Array = ["cru", "cru2", "cru3", "cru4"]
@@ -1191,6 +1222,7 @@ func markers() -> Array:
 func all_markers() -> Array:
 	# (In the second mission also the side goals: the weapon caches the survivor knows of.)
 	var test: Array = sandbox.convoy_marks() if sandbox.on else []
+	test = drops.markers() + test
 	return hive.markers() + hive.caches.markers() + weapon_finds.markers() + test if hive.on else mission.markers() + weapon_finds.markers() + test
 
 ## Of several markers with the same word (canisters, fuses, switches, things to pick up)
@@ -1302,6 +1334,7 @@ func begin_wave() -> void:
 	spawn_queue.clear()
 	mission.begin_round(wave)
 	finds.round_begins(wave)
+	drops.round_begins(wave)
 	_draw_modifier()
 	var roster: Dictionary = roster_of(wave)
 	if modifier == "pack":
@@ -1332,6 +1365,7 @@ func begin_wave() -> void:
 		for i in range(maxi(1, int(round(amount)))):
 			spawn_queue.append(entry)
 	spawn_queue.append_array(mission.squad())
+	spawn_queue.append_array(counters.for_round(wave))
 	spawn_queue.shuffle()
 	cru_gate = -1
 	# The Crusher arrives once the round is well under way. Before the last round it comes
@@ -1350,8 +1384,12 @@ func begin_wave() -> void:
 	for i in range(bosses):
 		spawn_queue.insert(int(spawn_queue.size() * 0.55), "crusher")
 	# The operators come once the round is under way, before the Crusher would.
-	for kind in operators_for(wave, bosses > 0):
+	var operators := operators_for(wave, bosses > 0)
+	for kind in operators:
 		spawn_queue.insert(int(spawn_queue.size() * 0.4), kind)
+	if _harvester_comes(bosses > 0 or not operators.is_empty()):
+		_plan_next_harvester()
+		spawn_queue.insert(int(spawn_queue.size() * 0.3), "harvester")
 	gas.begin_round(wave, story.enabled and story.stage in ["module", "rescue", "evac"])
 	if modifier == "gas":
 		# More banks in the yard, sooner, and a part of the yard under the fog as well.
@@ -1362,6 +1400,29 @@ func begin_wave() -> void:
 	spawn_left = 0.5
 	present_wave_begin()
 	net.send_round("begin", wave)
+
+## [harvester] Whether the combine harvester comes in this round: on the farm only, from
+## HARVESTER_FROM on, nine times in ten in the first round that has room for it. Once it has
+## been there it comes again only in three nights of ten, and HARVESTER_GAP rounds later at
+## the earliest (in an endless night that is drawn anew after each). Never beside a Crusher or one of the
+## operators (Phantom, Havoc, Ghost), and not in the last round.
+const HARVESTER_FROM := 3
+const HARVESTER_SHARE := 0.9
+const HARVESTER_AGAIN := 0.3
+const HARVESTER_GAP := 4
+const HARVESTER_NEVER := 1 << 30
+## The first round in which it may come (again).
+var harvester_due := HARVESTER_FROM
+
+func _plan_next_harvester() -> void:
+	harvester_due = wave + HARVESTER_GAP if randf() < HARVESTER_AGAIN else HARVESTER_NEVER
+
+func _harvester_comes(taken: bool) -> bool:
+	if check_mode or taken or wave < harvester_due or cabin.name != "Waldposten":
+		return false
+	if not endless and wave >= ROUNDS.size():
+		return false
+	return randf() < HARVESTER_SHARE
 
 ## What both players of a co-op match see and hear when a round starts.
 func present_wave_begin() -> void:
@@ -1376,9 +1437,9 @@ func present_wave_begin() -> void:
 		hud.announce("RUNDE %02d" % wave + ("" if kind_label == "" else "  ·  " + kind_label), "Infizierte im Anmarsch. Haltet die Zugänge.")
 	_say(mission.opening_cue(), 7.0)
 	sounds.play_sound("wave")
-	# The shop locks up for as long as the infected attack.
+	# The shop closes for as long as the infected attack: the shopkeeper hides.
 	cabin.set_shop_open(false)
-	sounds.play_at("shutter_close", shop_position())
+	sounds.play_at("thud", shop_position())
 
 ## Which operators come in a round. In the story: those that are due (see plan_operators),
 ## one at a time, not beside a Crusher and not in the last round. In the endless night:
@@ -1412,7 +1473,7 @@ func plan_operators() -> void:
 ## An operator has come through the fence: both players are told, and he says hello.
 func operator_arrived(who: Operator) -> void:
 	var name_shown := str(who.spec.label)
-	notice(name_shown, "Helix-Operator im Anmarsch. Er lässt sich vertreiben, nicht töten.", 5.0)
+	notice(name_shown, "", 3.0)
 	# He has the first word; command explains him afterwards, the first time one comes.
 	op_radio(who.kind, "op_arrive", 6.0, true)
 	tell_once("operator", "operator_seen", 8.0)
@@ -1508,6 +1569,11 @@ func spawn_enemy(forced_kind: String = "", visual: String = "") -> Infected:
 		cru_gate_uses += 1
 	last_spawn = index
 	enemy.position = cabin.spawn_points[index] + Vector3(randf_range(-1.2, 1.2), 0.08, randf_range(-1.2, 1.2))
+	if kind == "harvester":
+		# It drives in from the edge of the yard, not through a gap.
+		var gate := Harvester.entry(self)
+		if gate != Vector3.INF:
+			enemy.position = gate
 	enemy.net_id = next_net_id
 	next_net_id += 1
 	enemies.add_child(enemy)
@@ -1518,8 +1584,11 @@ func spawn_enemy(forced_kind: String = "", visual: String = "") -> Infected:
 		alive_count += 1
 	if kind == "crusher":
 		boss = enemy
-		hud.announce("CRUSHER", "Schweres Ziel im Anmarsch. Halte Abstand – auch wenn er fällt.", 5)
+		hud.announce("CRUSHER", "", 3.0)
 		sounds.play_at("roar", enemy.position + Vector3.UP * 2, 2.0)
+	elif kind == "juggernaut" and (not is_instance_valid(boss) or boss.dead):
+		# (His bar says who it is; no banner.)
+		boss = enemy
 	elif kind == "ripper" and forced_kind == "" and randf() < 0.5:
 		sounds.play_at("dog_howl", enemy.position + Vector3.UP, 4.0)
 	return enemy
@@ -1535,6 +1604,8 @@ static func body_for(kind: String) -> Infected:
 		return Prowler.new()
 	if spec.get("shark", false):
 		return Shark.new()
+	if spec.get("harvester", false):
+		return Harvester.new()
 	if spec.get("monkey", false):
 		return Monkey.new()
 	return CruSoldier.new() if spec.get("human", false) else Infected.new()
@@ -1589,6 +1660,8 @@ func nearest_survivor(from: Vector3, current: Node3D = null) -> Node3D:
 		# Somebody the hunters overlook seems further away to them than he is.
 		if candidate is Teammate:
 			gap *= (candidate as Teammate).overlooked
+		else:
+			gap *= kit.seems(candidate)
 		if candidate == current:
 			gap *= 0.75
 		if gap < best_gap:
@@ -1646,11 +1719,12 @@ func enemy_defeated(enemy: Infected, by_team: bool, headshot: bool, killer: Node
 		hud.kill_feed("%s · %s" % [killer.label, enemy.spec.label], points, headshot, true)
 	if enemy.kind != "crusher":
 		# Soldiers carry what a survivor needs; the infected rarely do.
-		var roll := randf() / float(rules.drops) * (0.45 if human else 1.0)
+		var roll := randf() / float(rules.drops) * (0.45 if human else 1.0) / (1.0 + kit.luck())
 		if roll < 0.05:
 			drop_pickup(enemy.global_position, "health")
 		elif roll < 0.16:
 			drop_pickup(enemy.global_position, "ammo")
+		drops.fallen(enemy)
 
 ## The last soldier of a C.R.U. squad is down and no more are on their way.
 func _check_squad_gone() -> void:
@@ -1685,6 +1759,11 @@ func toxic_at(pos: Vector3) -> bool:
 		if (node as Infected).in_cloud(pos):
 			return true
 	return false
+
+## What kind of gas lies at a place: "toxic" wherever the air hurts (toxic_at), one of the
+## other kinds of GasField.KINDS, or "".
+func gas_kind_at(pos: Vector3) -> String:
+	return "toxic" if toxic_at(pos) else gas.kind_at(pos)
 
 ## Which way something at a named place of the map looks (0 on maps that do not say).
 func facing_of(place: String) -> float:
@@ -1729,7 +1808,7 @@ func present_wave_done() -> void:
 		bark(speaker, speaker.look, "clear")
 	sounds.play_sound("clear")
 	cabin.set_shop_open(true)
-	sounds.play_at("shutter_open", shop_position())
+	sounds.play_at("click", shop_position())
 	weapon_finds.round_over(wave)
 
 ## Test helper (F2): clears the current round at once.
@@ -1776,7 +1855,7 @@ func explode(center: Vector3, radius: float, player_damage: float, infected_dama
 		var enemy := node as Infected
 		if enemy == source or enemy.dead:
 			continue
-		var gap := (enemy.global_position + Vector3(0, 0.9, 0)).distance_to(center)
+		var gap := enemy.blast_gap(center)
 		if gap < radius:
 			# Whom it kills it throws up and away, hardest close to the middle.
 			var throw := clampf(infected_damage / 14.0, 4.0, 8.0) * (1.0 - 0.5 * gap / radius)
@@ -1861,7 +1940,7 @@ func scorch(enemy: Infected, damage: float, direction: Vector3, source: Node = n
 	if tame:
 		enemy.burn_tame = true
 	blasting = true
-	enemy.receive_hit(damage, direction, false, source)
+	enemy.receive_hit(damage * enemy.fire_share(), direction, false, source)
 	blasting = false
 	enemy.ignite(seconds, source, tame)
 
@@ -1991,11 +2070,18 @@ func _update_pickups(delta: float) -> void:
 		var age: float = crate.get_meta("age") + delta
 		crate.set_meta("age", age)
 		# (A crate of throwables lies until it is found: GrenadeFinds.)
-		if age > 30.0 and crate.get_meta("kind") != GrenadeFinds.KIND:
+		var kind := str(crate.get_meta("kind"))
+		if age > (GearFinds.life_of(kind) if GearFinds.mine(kind) else 30.0) and kind != GrenadeFinds.KIND:
 			crate.queue_free()
+		elif kind == "supply":
+			# (Opened with [E]: GearFinds.use.)
+			continue
 		elif Vector2(crate.position.x - player.position.x, crate.position.z - player.position.z).length() < 1.2 and absf(player.position.y - float(crate.get_meta("floor"))) < 1.5:
 			if crate.get_meta("kind") == GrenadeFinds.KIND:
 				if not finds.take(player, crate):
+					continue
+			elif GearFinds.mine(kind):
+				if player.down or not drops.take(crate):
 					continue
 			elif crate.get_meta("kind") == "ammo":
 				if player.reserve >= player.max_reserve():
@@ -2154,9 +2240,13 @@ func focused_object() -> Node3D:
 		if objective.has("node"):
 			return objective.node
 		var aside: Node3D = hive.side_focus()
-		return aside if aside != null else weapon_finds.focused_object()
+		if aside != null:
+			return aside
+		return weapon_finds.focused_object() if weapon_finds.focused_object() != null else drops.focused_object()
 	var thing: Node3D = mission.focused_object()
-	return thing if thing != null else weapon_finds.focused_object()
+	if thing != null:
+		return thing
+	return weapon_finds.focused_object() if weapon_finds.focused_object() != null else drops.focused_object()
 
 func interaction_progress() -> float:
 	var progress := maxf(help_share(), wave_hold_share())
@@ -2172,6 +2262,8 @@ func interaction_prompt() -> String:
 		if gas.flood_strength > GasField.BITE and absf(player.position.x) < CabinMap.HX and absf(player.position.z) < CabinMap.HZ:
 			return "GIFTGAS · Nach oben!"
 		return "GIFTGAS · Raus aus dem Gas!" if not cabin.is_toxic(player.position) else "GIFTGAS · Zurück zum Haus!"
+	if kit.gas != "" and kit.gas != "toxic" and not kit.masked and weapon_finds.prompt() == "" and drops.prompt() == "":
+		return str(GasField.KINDS[kit.gas].breath)
 	if player.down:
 		var helper := rescuer()
 		if helper != null and not net.active:
@@ -2195,6 +2287,8 @@ func interaction_prompt() -> String:
 		return task_prompt
 	if weapon_finds.prompt() != "":
 		return weapon_finds.prompt()
+	if drops.prompt() != "":
+		return drops.prompt()
 	var station := closest_station()
 	if station.is_empty():
 		if player.ammo == 0 and player.reserve == 0 and Survivor.kind_of(player.current_weapon) != "special":
@@ -2278,6 +2372,8 @@ func interact() -> void:
 		return
 	if weapon_finds.use():
 		return
+	if drops.use():
+		return
 	var station := closest_station()
 	if station.is_empty():
 		return
@@ -2285,7 +2381,7 @@ func interact() -> void:
 		if cabin.shop_open:
 			open_shop()
 		else:
-			hud.announce("WAFFENSHOP GESCHLOSSEN", "Der Rollladen geht nach der Runde wieder hoch.", 1.8)
+			hud.announce("WAFFENSHOP GESCHLOSSEN", "Die Händlerin versteckt sich unter dem Tresen. Nach der Runde verkauft sie wieder.", 1.8)
 			sounds.play_sound("click", 0.0, 0.7)
 		return
 	if station.kind == "upgrade":
@@ -2373,6 +2469,17 @@ func speak_radio(cue: String, seconds: float, intruder: String = "", tint: Color
 	hud.radio("%s:  %s" % [line.name, line.text], seconds, tint if tint.a > 0.0 else (Operator.TINT if intruder != "" else Color(0, 0, 0, 0)))
 	return radio_busy
 
+## (v1.00, Henry) Whose calls are also read on the radio's panel, not only heard.
+const CAPTIONED := ["simon"]
+
+## The words of a call on the radio's panel, as long as nothing of the mission is said there.
+func caption(line: Dictionary, length: float) -> void:
+	if radio_busy > 0.0 or Time.get_ticks_msec() < talk_until:
+		return
+	hud.radio_label.text = "%s:  %s" % [line.name, line.text]
+	hud.radio_label.add_theme_color_override("font_color", HiveDirector.INK.get(str(line.speaker), SurvivalHUD.RADIO_INK))
+	hud.radio_left = length + 0.7
+
 ## Somebody who stands in the world calls something out: a squad member, a C.R.U. soldier,
 ## the shopkeeper. Nobody talks over himself, and the C.R.U. take turns.
 func bark(who: Node3D, speaker: String, cue: String, volume: float = 0.0, scripted: bool = false) -> bool:
@@ -2404,6 +2511,8 @@ func bark(who: Node3D, speaker: String, cue: String, volume: float = 0.0, script
 		return false
 	var length := sounds.speak_at(str(line.sound), who.global_position + Vector3(0, 1.6, 0), volume)
 	bark_until[key] = now + int((length + (1.6 if unit else 0.5)) * 1000.0)
+	if speaker in CAPTIONED and length > 0.0:
+		caption(line, length)
 	if rationed and length > 0.0:
 		var after := now + int(length * 1000.0)
 		# (v0.86) The second mission has much talk of its own: the squad keeps quieter there.
@@ -2636,7 +2745,7 @@ func notice(title: String, detail: String, seconds: float = 3.0) -> void:
 
 ## What something costs on this difficulty, rounded to fives.
 func price(base: int) -> int:
-	return int(round(base * float(rules.prices) / 5.0)) * 5
+	return int(round(base * float(rules.prices) * (1.0 - (minf(0.5, kit.value("shop")) if kit != null else 0.0)) / 5.0)) * 5
 
 ## What medicine restores on this difficulty.
 func healing(base: float) -> float:
@@ -2912,6 +3021,7 @@ func finish(victory: bool) -> void:
 	elif victory and rewards.earn(level):
 		crates_won.append(str(Rewards.TIER_OF.get(level, "hard")))
 	crate_won = not crates_won.is_empty()
+	_pay(victory)
 	overlay = ""
 	player.menu_open = false
 	state = "win" if victory else "lose"
@@ -2920,6 +3030,31 @@ func finish(victory: bool) -> void:
 	hud.play_ui.hide()
 	hud.end_reveal = not check_mode
 	hud.show_menu(state)
+
+## (v1.00) What a mission that was played to its end is worth in DIENSTMARKEN, won or lost:
+## the rounds (in the second mission the stages, in an endless night there the minutes),
+## the enemies, the tasks and the victory, more on a harder level - and now and then a
+## piece of gear for a week beside it, on every level.
+func pay_of(victory: bool) -> Dictionary:
+	var rounds: float = 8.0 * wave
+	if hive.on:
+		rounds = elapsed / 60.0 * 5.0 if hive.endless else 12.0 * maxi(0, hive.order.find(hive.stage))
+	var base: float = rounds + int(stats.kills) / 10.0 + 5.0 * int(stats.objectives) + (60.0 if victory else 0.0)
+	var who := kit.who()
+	var sum := base * float(rules.score) * (1.0 + kit.value("marks") + profile.service_bonus(who))
+	return {"marks": int(round(sum)), "found": marks_found, "who": who}
+
+func _pay(victory: bool) -> void:
+	last_pay = pay_of(victory)
+	var who := str(last_pay.who)
+	profile.service[who] = int(profile.service.get(who, 0)) + 1
+	profile.earn(int(last_pay.marks))
+	gear_won = ""
+	if check_mode:
+		return
+	if randf() < (0.35 if victory else (0.12 if (hive.on and hive.order.find(hive.stage) >= 3) or wave >= 5 else 0.0)):
+		gear_won = drops.pick_gear()
+		rewards.add(gear_won, GearFinds.GEAR_DAYS)
 
 func _on_focus_lost() -> void:
 	if is_playing() and not check_mode and not net.active:

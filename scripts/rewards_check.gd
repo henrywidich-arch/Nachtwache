@@ -101,8 +101,8 @@ static func run(v: Node, game: Node3D) -> void:
 	reread.stored = false
 	reread.read(JSON.parse_string(JSON.stringify({"forever": ["toxin/rifle", "medpack", "nix/rifle"], "worn": {"rifle": "toxin"}})))
 	var forever_saved: bool = reread.forever == ["toxin/rifle"] and reread.skin_for("rifle") == "toxin"
-	v.expect(forever_plain == 0 and forever_gear == 0 and forever_hard > 20 and forever_hard < 110 and forever_night > forever_hard and forever_now and forever_kept and forever_saved and Rewards.days_words(Rewards.PERMANENT) == "DAUERHAFT",
-		"(v0.95) Seldom a crate gives a skin for good (never the plain crate, never gear; SCHWER %d, ALBTRAUM %d of 6000): it is held at once, never runs out, more days change nothing, and it is kept in the file" % [forever_hard, forever_night])
+	v.expect(forever_plain > 120 and forever_gear == 0 and forever_hard > forever_plain and forever_hard < 660 and forever_night > forever_hard and forever_now and forever_kept and forever_saved and Rewards.days_words(Rewards.PERMANENT) == "DAUERHAFT",
+		"(v0.95) Now and then a crate gives a skin for good (never gear; plain %d, SCHWER %d, ALBTRAUM %d of 6000): it is held at once, never runs out, more days change nothing, and it is kept in the file" % [forever_plain, forever_hard, forever_night])
 	rewards.forever.clear()
 	# --- the loadout: skins (no weapons: v0.88), backpack, mask, medpacks
 	rewards.owned.clear()

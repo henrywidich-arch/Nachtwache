@@ -767,7 +767,8 @@ func _special(delta: float, toward: Vector3) -> void:
 func _land_blow(distance: float, same_floor: bool, target: Vector3) -> void:
 	if not sweeping:
 		if distance < attack_reach and same_floor and _clear_line(target):
-			prey.receive_damage(attack_damage * _harm(), global_position, "", Skills.kind_of(self))
+			if not game.kit.veiled(prey):
+				prey.receive_damage(attack_damage * _harm(), global_position, "", Skills.kind_of(self))
 			landed += 1
 			if prey == game.player:
 				game.player.shake_from(global_position, 0.45, 6.0)
@@ -844,7 +845,7 @@ func _physics_process(delta: float) -> void:
 		burst = 0.0
 	if not is_instance_valid(prey) or not prey.has_method("is_targetable") or not prey.is_targetable() or (swap_left <= 0.0 and mode in ["close", "circle"]):
 		_pick_prey()
-	var target: Vector3 = prey.global_position
+	var target: Vector3 = game.kit.where(prey)
 	var offset := Vector3(target.x - global_position.x, 0, target.z - global_position.z)
 	var distance := offset.length()
 	var toward := offset / distance if distance > 0.01 else facing()

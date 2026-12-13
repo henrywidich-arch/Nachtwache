@@ -6,8 +6,10 @@ extends CruSoldier
 ## and then he throws a flashbang at whoever he hunts, vanishes behind it and comes back
 ## from somewhere else. And he talks: into the Fireteam's own radio, to tell it what he
 ## thinks of it.
-## Abilities of their own are still to come; for now the three differ in weapon, armour
-## and temper (CruSoldier.ROLES, Infected.TYPES, Radio.BARKS).
+## Each has an ability of his own (ABILITY_EVERY, _consider_ability): Phantom rushes round
+## his prey so fast that he leaves pictures of himself behind, Havoc throws three grenades
+## in one go, Ghost's suit bends the light until he is hardly to be seen. Beside that they
+## differ in weapon, armour and temper (CruSoldier.ROLES, Infected.TYPES, Radio.BARKS).
 
 const KINDS := ["phantom", "havoc", "ghost"]
 ## Seconds between two flashbangs; how close his prey must be for one; how long he is
@@ -31,6 +33,15 @@ const STUN_AT_MOST := 1.2
 const CLOSE_AFTER := 5.0
 const CLOSE_OVER := 8.0
 const CLOSE_REACH := Vector2(5.0, 11.0)
+## Seconds between two uses of his ability. CLOAK: how long Ghost stays hard to see. RUSH:
+## how long Phantom rushes and how much faster he is. SALVO: where Havoc's grenades come
+## down, beside his prey (metres), and from how far he throws them.
+const ABILITY_EVERY := {"phantom": Vector2(9.0, 14.0), "havoc": Vector2(12.0, 18.0), "ghost": Vector2(13.0, 19.0)}
+const CLOAK_SECONDS := 8.0
+const RUSH_SECONDS := 1.5
+const RUSH_PACE := 2.3
+const SALVO := [Vector3(0, 0, 0), Vector3(3.0, 0, 1.0), Vector3(-2.6, 0, -1.6)]
+const SALVO_FROM := Vector2(6.0, 24.0)
 ## What marks him on the screen: the colour of his name, his bar and his eyes.
 const TINT := Color("69c8ff")
 
@@ -43,6 +54,9 @@ var next_place := Vector3.INF
 ## How many of SHAKEN_AT he has been through.
 var breaks_done := 0
 var taunt_wait := 14.0
+var ability_wait := 6.0
+var cloak_left := 0.0
+var rush_left := 0.0
 ## His bar is empty: he is on his way out and nothing touches him any more.
 var leaving := false
 var gloated := false
@@ -53,6 +67,7 @@ func _ready() -> void:
 	super._ready()
 	flash_wait = randf_range(7.0, 11.0)
 	taunt_wait = randf_range(12.0, 18.0)
+	ability_wait = randf_range(4.0, 8.0)
 	game.operators.append(self)
 	if not puppet and game.is_playing():
 		game.operator_arrived(self)
@@ -69,6 +84,12 @@ func voice() -> String:
 
 func show_cue(action: String, args: Array) -> void:
 	match action:
+		"cloak":
+			body.set_cloak(bool(args[0]))
+			game.sounds.play_at("equip", global_position + Vector3(0, 1.2, 0), -2.0, 1.5 if bool(args[0]) else 1.2)
+		"rush":
+			body.rush_left = RUSH_SECONDS
+			game.sounds.play_at("swipe", global_position + Vector3(0, 1.0, 0), 3.0, 0.6)
 		"flash":
 			body.soldier.throw()
 			game.sounds.play_at("equip", global_position + Vector3(0, 1.4, 0), 2.0, 0.8)
@@ -122,6 +143,7 @@ func _die(_direction: Vector3, _headshot: bool, source: Node = null, _overkill: 
 	collision_mask = 0
 	head_box.collision_layer = 0
 	game.operator_driven_off(self, source)
+	_drop_ability()
 	cue("leave")
 	_retire()
 	get_tree().create_timer(0.8, false).timeout.connect(queue_free)
@@ -153,6 +175,7 @@ func _physics_process(delta: float) -> void:
 				return
 		unseen_for = maxf(0.0, unseen_for - delta * 2.0) if seen_for > 0.0 else unseen_for + delta
 		_consider_flash(delta)
+		_consider_ability(delta)
 		_talk(delta)
 	super._physics_process(delta)
 
@@ -163,6 +186,64 @@ func _reach() -> Vector2:
 	if game.spawn_queue.is_empty() and game.alive_count <= game.operators.size():
 		share = 1.0
 	return Vector2(minf(far.x, lerpf(far.x, CLOSE_REACH.x, share)), minf(far.y, lerpf(far.y, CLOSE_REACH.y, share)))
+
+func haste() -> float:
+	return RUSH_PACE if rush_left > 0.0 else 1.0
+
+## His ability: when its time has come, he sees his prey and has both hands free.
+func _consider_ability(delta: float) -> void:
+	rush_left = maxf(0.0, rush_left - delta)
+	if cloak_left > 0.0:
+		cloak_left -= delta
+		if cloak_left <= 0.0:
+			cue("cloak", [false])
+	ability_wait -= delta
+	if ability_wait > 0.0 or vanish_in >= 0.0 or roll_left > 0.0 or held_left > 0.0 or reload_left > 0.0 or not is_instance_valid(prey) or seen_for < 0.5:
+		return
+	if use_ability():
+		var every: Vector2 = ABILITY_EVERY[kind]
+		ability_wait = randf_range(every.x, every.y) / _tactics()
+	else:
+		ability_wait = 1.5
+
+## Does what he can do; false if it makes no sense from here.
+func use_ability() -> bool:
+	var target: Vector3 = prey.global_position
+	match kind:
+		"ghost":
+			cloak_left = CLOAK_SECONDS
+			cue("cloak", [true])
+		"phantom":
+			# Round to the other side of his prey, as fast as he can.
+			flanker = true
+			flank_side = -flank_side
+			_choose_post(target)
+			post_left = RUSH_SECONDS + 1.0
+			rush_left = RUSH_SECONDS
+			pause_wait = maxf(pause_wait, RUSH_SECONDS * 0.7)
+			cue("rush")
+		"havoc":
+			var distance := global_position.distance_to(target)
+			if distance < SALVO_FROM.x or distance > SALVO_FROM.y:
+				return false
+			rounds_left = 0
+			pause_wait = 1.3
+			cue("grenade", [target, false])
+			for i in range(SALVO.size()):
+				var at: Vector3 = target + SALVO[i]
+				get_tree().create_timer(0.45 + i * 0.14, false).timeout.connect(_release.bind(at, global_position.distance_to(at)))
+	return true
+
+func threatened(force: bool = false) -> void:
+	if rush_left <= 0.0:
+		super.threatened(force)
+
+## Whatever runs of his ability is over: he is leaving, or gone for a moment.
+func _drop_ability() -> void:
+	rush_left = 0.0
+	if cloak_left > 0.0:
+		cloak_left = 0.0
+		cue("cloak", [false])
 
 ## Decides whether it is time to throw a flashbang and be gone behind it.
 func _consider_flash(delta: float) -> void:
@@ -220,6 +301,7 @@ func _release_flash(target: Vector3) -> void:
 ## Gone: out of sight and out of reach until he comes back somewhere else.
 func _vanish() -> void:
 	vanish_in = -1.0
+	_drop_ability()
 	gone_left = randf_range(GONE.x, GONE.y)
 	next_place = _place_to_return()
 	rounds_left = 0

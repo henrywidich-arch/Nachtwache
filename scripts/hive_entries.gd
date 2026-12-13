@@ -35,7 +35,7 @@ const REACH := 30.0
 ## How many of the nearest are looked at (each costs one search for a path).
 const MOST := 9
 ## Who can use them: everybody but the big ones and the soldiers.
-const KINDS := ["mauler", "striker", "ripper", "charger", "leech", "healer"]
+const KINDS := ["mauler", "striker", "ripper", "charger", "burster", "leech", "healer"]
 ## Of these a pack has one at the most (two that burst side by side, or two that mend
 ## each other, are more than a pack is meant to be): the others of it are plain infected.
 const RARE := ["charger", "leech", "healer"]

@@ -1,0 +1,71 @@
+{
+  "line": {
+    "harvester_seen": {
+      "speaker": "coleman",
+      "takes": [
+        "Fireteam, there is a combine harvester moving on the farm. And something infected is driving it. Stay out of its way!",
+        "That engine is not ours. A harvester, heading for your position! Put your bullets in the driver, not the machine!",
+        "Combine harvester in the field! Do not waste ammo on the metal. Take out whoever sits in that cab!"
+      ]
+    },
+    "harvester_wall": {
+      "speaker": "coleman",
+      "takes": [
+        "It is coming for the house! Get away from the walls!",
+        "You have been in there too long. It is going to tear that house down around you. Move!"
+      ]
+    },
+    "harvester_hole": {
+      "speaker": "coleman",
+      "takes": [
+        "It just went through the wall! They will use that hole. Cover it!",
+        "The house is open! Watch the breach!"
+      ]
+    },
+    "harvester_down": {
+      "speaker": "coleman",
+      "takes": [
+        "The driver is dead! Get clear of that machine before it blows!",
+        "Good kill, Fireteam. Now back off, that thing is about to go up!"
+      ]
+    }
+  },
+  "bark": {
+    "harvester": {
+      "viper": [
+        "Harvester! Stay clear of the blades!",
+        "Shoot the driver, not the metal!"
+      ],
+      "scorpion": [
+        "Is that thing driving a harvester? You have got to be kidding me!",
+        "Big machine, ugly driver! Aim for the cab!"
+      ],
+      "raven": [
+        "Harvester. I have eyes on the driver.",
+        "Do not stand in front of that thing. Ever."
+      ]
+    },
+    "harvester_wall": {
+      "viper": [
+        "It is going for the wall! Move!"
+      ],
+      "scorpion": [
+        "There goes the wall!"
+      ],
+      "raven": [
+        "These walls will not hold. Watch the gap!"
+      ]
+    },
+    "harvester_down": {
+      "viper": [
+        "Driver down! Back off, it is going to blow!"
+      ],
+      "scorpion": [
+        "Harvest is over, buddy!"
+      ],
+      "raven": [
+        "Driver is dead. Keep your distance."
+      ]
+    }
+  }
+}

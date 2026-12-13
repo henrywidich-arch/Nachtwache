@@ -47,7 +47,9 @@ const SKINS := {
 	# The user's two plain men: open from the start, for the player and for the squad
 	# (where they keep quiet: they have no lines of their own).
 	"dude_shorts": {"label": "STRANDTYP", "need": "", "count": 0, "note": "von Anfang an  ·  als Begleiter ohne Funksprüche", "bot": true},
-	"dude_turtleneck": {"label": "ROLLKRAGEN", "need": "", "count": 0, "note": "von Anfang an  ·  als Begleiter ohne Funksprüche", "bot": true}
+	"dude_turtleneck": {"label": "ROLLKRAGEN", "need": "", "count": 0, "note": "von Anfang an  ·  als Begleiter ohne Funksprüche", "bot": true},
+	# (v1.00) Simon Enton: he comes along, nobody wears him (he is not in SurvivorKit.WHO).
+	"simon": {"label": "SIMON", "need": "", "count": 0, "note": "von Anfang an  ·  nur als Begleiter", "bot": true}
 }
 
 ## Off during automatic checks: nothing is read from or written to the player's file.
@@ -91,9 +93,65 @@ var company := "fireteam"
 ## where he joins at the station - until then one of the squad who was not picked walks in
 ## his place and stays behind there. `squad` (who starts) and `company` (who goes on from
 ## the station) are worked out from these two (settle_picks).
-const CANDIDATES := ["viper", "scorpion", "raven", "phantom", "havoc", "ghost", "dude_shorts", "dude_turtleneck"]
+const CANDIDATES := ["viper", "scorpion", "raven", "phantom", "havoc", "ghost", "dude_shorts", "dude_turtleneck", "simon"]
 const OPERATORS := ["phantom", "havoc", "ghost"]
 var picks: Array = ["viper", "scorpion"]
+## (v1.00, Henry) DIENSTMARKEN: earned with every mission that is played to its end, spent
+## in the menu on characters (SurvivorKit.WHO) and their upgrades. Kept for ever.
+var marks := 0
+## Characters bought, beside "main", and character -> the ranks of its three lines.
+var bought: Array = []
+var ranks: Dictionary = {}
+## Character -> missions played with it: from SERVICE on it earns more marks.
+var service: Dictionary = {}
+const SERVICE := [[5, 0.05], [15, 0.1], [30, 0.15]]
+## What a profile from before the marks gets for every mission it had played, at most WELCOME.
+const WELCOME_EACH := 15
+const WELCOME := 300
+
+## Whether the player may wear a look (a companion's look is asked with unlocked).
+func playable(id: String) -> bool:
+	return id == "main" or bought.has(id)
+
+func rank(id: String, line: int) -> int:
+	var own: Variant = ranks.get(id)
+	return int(own[line]) if own is Array and line < (own as Array).size() else 0
+
+func earn(sum: int) -> void:
+	marks += maxi(0, sum)
+	save()
+
+func buy(id: String) -> bool:
+	if not SurvivorKit.WHO.has(id) or playable(id) or marks < int(SurvivorKit.WHO[id].price):
+		return false
+	marks -= int(SurvivorKit.WHO[id].price)
+	bought.append(id)
+	save()
+	return true
+
+## What the next rank of a line costs (0: there is none).
+func rank_price(id: String, line: int) -> int:
+	var now := rank(id, line)
+	return 0 if now >= SurvivorKit.RANKS else int(SurvivorKit.RANK_PRICES[now])
+
+func raise(id: String, line: int) -> bool:
+	var cost := rank_price(id, line)
+	if not playable(id) or line >= (SurvivorKit.WHO[id].lines as Array).size() or cost <= 0 or marks < cost:
+		return false
+	marks -= cost
+	if not ranks.get(id) is Array:
+		ranks[id] = [0, 0, 0]
+	ranks[id][line] = rank(id, line) + 1
+	save()
+	return true
+
+## How much more a character earns for the missions he has behind him.
+func service_bonus(id: String) -> float:
+	var bonus := 0.0
+	for step: Array in SERVICE:
+		if int(service.get(id, 0)) >= int(step[0]):
+			bonus = float(step[1])
+	return bonus
 
 func open() -> void:
 	if not stored or not FileAccess.file_exists(PATH):
@@ -131,7 +189,26 @@ func read(parsed: Dictionary) -> void:
 	if parsed.get("totals") is Dictionary:
 		for key in totals:
 			totals[key] = int(parsed.totals.get(key, 0))
-	if SKINS.has(str(parsed.get("skin", ""))) and unlocked(str(parsed.skin)):
+	if parsed.has("marks"):
+		marks = maxi(0, int(parsed.marks))
+	else:
+		marks = mini(WELCOME, int(totals.missions) * WELCOME_EACH)
+	bought.clear()
+	if parsed.get("bought") is Array:
+		for id in parsed.bought:
+			if SurvivorKit.WHO.has(str(id)) and not bought.has(str(id)):
+				bought.append(str(id))
+	ranks.clear()
+	if parsed.get("ranks") is Dictionary:
+		for id: String in parsed.ranks:
+			if SurvivorKit.WHO.has(id) and parsed.ranks[id] is Array and (parsed.ranks[id] as Array).size() == 3:
+				ranks[id] = (parsed.ranks[id] as Array).map(func(value: Variant) -> int: return clampi(int(value), 0, SurvivorKit.RANKS))
+	service.clear()
+	if parsed.get("service") is Dictionary:
+		for id: String in parsed.service:
+			service[id] = maxi(0, int(parsed.service[id]))
+	skin = "main"
+	if SKINS.has(str(parsed.get("skin", ""))) and playable(str(parsed.skin)):
 		skin = str(parsed.skin)
 	if parsed.get("squad") is Array and (parsed.squad as Array).size() == 2:
 		var both := true
@@ -162,7 +239,7 @@ func save() -> void:
 
 ## What is written to the file.
 func kept() -> Dictionary:
-	var out := {"difficulty": difficulty, "mission": mission, "mode": mode, "modifiers": modifiers, "runs": runs, "totals": totals, "skin": skin, "squad": squad, "picks": picks, "room": room, "length": length, "hive_mode": hive_mode}
+	var out := {"difficulty": difficulty, "mission": mission, "mode": mode, "modifiers": modifiers, "runs": runs, "totals": totals, "skin": skin, "squad": squad, "picks": picks, "room": room, "length": length, "hive_mode": hive_mode, "marks": marks, "bought": bought, "ranks": ranks, "service": service}
 	if not skills.is_empty():
 		out["skills"] = skills
 	if skill_tree != "":
@@ -183,7 +260,7 @@ func progress(id: String) -> String:
 	return "%s  ·  %d / %d" % [data.note, mini(int(totals.get(data.need, 0)), int(data.count)), int(data.count)]
 
 func wear(id: String) -> void:
-	if SKINS.has(id) and unlocked(id):
+	if SKINS.has(id) and playable(id):
 		skin = id
 		save()
 

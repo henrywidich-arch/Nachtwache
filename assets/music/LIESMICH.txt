@@ -18,5 +18,11 @@ Neu dazu (Oktober 2026):
   warten_         Hauptmenue und Lobby, Pausen zwischen den Runden, ruhige Strecken in Mission 2
                   (anfang_ laeuft jetzt nur noch bei der Ankunft vor der ersten Runde)
   tokio_          wenn in der Tokio-Simulationshalle gekaempft wird
+  crusher_        solange ein Crusher, der Prowler oder ein Juggernaut da ist
+  maehdrescher_   solange der Maehdrescher faehrt
+  operator_       solange Phantom, Havoc oder Ghost da ist
+  endboss_        der Endboss von Mission 2
+  hive_ruhe_      ruhige Strecken in Mission 2
+  hive_kampf_     Kaempfe in Mission 2 (grosse: harte_welle_)
   rausch_         solange man im Weed-Rausch ist und die Gartenzwerge kommen (nur beim Spieler,
                   der die Wolke eingeatmet hat)

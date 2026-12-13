@@ -78,19 +78,32 @@ static func build(hud: SurvivalHUD, column: VBoxContainer, mode: String) -> Cont
 	var table := preload("res://scripts/scoreboard.gd").build(hud, 0, true)
 	column.add_child(table)
 	var gain: Dictionary = game.last_gain
-	var earned: Label = null
+	# What the mission brought, under the table; it comes in after the rows.
+	var earned := VBoxContainer.new()
+	earned.name = "Earned"
+	earned.add_theme_constant_override("separation", 2)
+	column.add_child(earned)
 	if not gain.is_empty():
 		var text := "+%d Erfahrung   ·   Stufe %d" % [int(gain.xp), int(gain.level)]
 		if int(gain.get("stages", 0)) > 0:
 			text += "   ·   Neue Wahl in allen Klassen: KARRIERE, KLASSE"
-		earned = hud.label(text, 16, SurvivalHUD.MINT, true)
-		column.add_child(earned)
+		earned.add_child(hud.label(text, 16, SurvivalHUD.MINT, true))
 	# (v0.79) A won mission gives a crate (Rewards); v0.88: a long night more, and the
 	# endless night some for the time survived, even though it ends lost.
 	if game.crate_won and not game.crates_won.is_empty():
 		var crate := hud.label("+%s   ·   im Hauptmenü unter KISTEN öffnen  (%d bereit)" % [Rewards.tiers_words(game.crates_won), game.rewards.crates], 16, Color("f5c542"), true)
 		crate.name = "CrateEarned"
-		column.add_child(crate)
+		earned.add_child(crate)
+	# (v1.00) DIENSTMARKEN for every mission played to its end, and now and then gear.
+	var pay: Dictionary = game.last_pay
+	if not pay.is_empty():
+		var sum := int(pay.marks) + int(pay.found)
+		var words := "+%d Dienstmarken   ·   du hast jetzt %d   ·   im Hauptmenü unter CHARAKTERE" % [sum, game.profile.marks]
+		if game.gear_won != "":
+			words += "\n+Ausrüstung: %s für %d Tage   ·   im SPIND" % [Rewards.GEAR[game.gear_won].label, GearFinds.GEAR_DAYS]
+		var paid := hud.label(words, 16, SurvivalHUD.CYAN, true)
+		paid.name = "MarksEarned"
+		earned.add_child(paid)
 	hud._gap(column, 4)
 	var buttons := HBoxContainer.new()
 	buttons.name = "EndButtons"
@@ -119,7 +132,7 @@ static func build(hud: SurvivalHUD, column: VBoxContainer, mode: String) -> Cont
 
 ## The slow part. Everything of the page starts hidden and is brought in by one tween; a
 ## click anywhere runs it to its end.
-static func _play(hud: SurvivalHUD, column: VBoxContainer, veil: ColorRect, vignette: TextureRect, header: Control, table: PanelContainer, earned: Label, buttons: HBoxContainer, again: Button, tone: Color, win: bool) -> void:
+static func _play(hud: SurvivalHUD, column: VBoxContainer, veil: ColorRect, vignette: TextureRect, header: Control, table: PanelContainer, earned: Control, buttons: HBoxContainer, again: Button, tone: Color, win: bool) -> void:
 	var veil_color := veil.color
 	veil.color = Color(veil_color.r, veil_color.g, veil_color.b, 0.0)
 	vignette.modulate.a = 0.0

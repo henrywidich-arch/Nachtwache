@@ -16,6 +16,10 @@ var kills := 0
 var tally := Tally.blank()
 var assisted := 0
 var down := false
+## What the partner's character and gas do to the enemies (SurvivorKit.flags), and where he
+## vanished or set his cloud.
+var kit_flags := 0
+var kit_spot := Vector3.ZERO
 ## The Leech hanging on to the partner, as the host sees it.
 var clung_by: Infected
 var aiming := false
@@ -74,6 +78,15 @@ func _ready() -> void:
 
 func is_targetable() -> bool:
 	return health > 0.0 and not down
+
+func set_kit(bits: int) -> void:
+	var was := kit_flags & SurvivorKit.VEILED != 0
+	var now := bits & SurvivorKit.VEILED != 0
+	kit_flags = bits
+	if was != now:
+		# Only a shimmer is left of him.
+		for mesh: Node in visual.find_children("*", "GeometryInstance3D", true, false):
+			(mesh as GeometryInstance3D).transparency = 0.82 if now else 0.0
 
 ## Its owner's machine applies hazards; this one only passes on what the infected do.
 func takes_local_damage() -> bool:

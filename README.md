@@ -12,7 +12,7 @@ Ein verlassener Hof bei Nacht, Regen und Nebel – und darunter ein geheimes Lab
 
 Die Hauptszene ist `scenes/main.tscn`. Die Karte wird von `scripts/cabin.gd` erzeugt und erscheint auch im 3D-Editor; Änderungen am Skript siehst du nach erneutem Öffnen der Szene.
 
-Im Hauptmenü führt **SPIELEN** zur Auswahl der beiden Karten. Links wählst du Karte, Schwierigkeit, Modus, Modifikatoren und Bots; rechts stehen die Spieler, Raum öffnen/beitreten und der Missionsstart. **KARRIERE** bündelt **KLASSE** (siehe „Klassen“) und **SKINS** (mit Charaktervorschau). **TESTRAUM** hat einen eigenen Menüpunkt zwischen Karriere und Einstellungen. **PATCHNOTES** zwischen Bestenliste und Beenden zeigt die Änderungen je Version.
+Im Hauptmenü führt **SPIELEN** zur Auswahl der beiden Karten. Links wählst du Karte, Schwierigkeit, Modus, Modifikatoren und Bots; rechts stehen die Spieler, Raum öffnen/beitreten und der Missionsstart. Unter **CHARAKTERE** kaufst und verbesserst du, wen du spielst (siehe „Charaktere und Dienstmarken“). **KARRIERE** führt zur **KLASSE** (siehe „Klassen“) und ebenfalls zu den Charakteren. **TESTRAUM** hat einen eigenen Menüpunkt zwischen Karriere und Einstellungen. **PATCHNOTES** zwischen Bestenliste und Beenden zeigt die Änderungen je Version.
 
 ## Steuerung
 
@@ -80,11 +80,11 @@ Dazu kommen **Aufträge** an zufälligen Orten (Marker mit Entfernung auf dem Bi
 | Auftrag | Was zu tun ist |
 |---|---|
 | **Zugangscodes bergen** | Die toten Helix-Forscher liegen von Beginn der Nacht an auf dem Hof, einer im Obergeschoss des Farmhauses. Beim Auftrag blinkt bei zwei oder drei von ihnen die Marke auf dem Rücken: hingehen, anvisieren und einmal **E** drücken. Zeitlimit |
-| **Generator verteidigen** | Generator mit **E** starten und 80 Sekunden am Laufen halten. Die Infizierten greifen ihn an; fällt er aus, muss ihn jemand neu starten |
+| **Generator verteidigen** | Generator mit **E** starten und 55 Sekunden am Laufen halten. Die Infizierten greifen ihn an; fällt er aus, muss ihn jemand neu starten |
 | **Strom wiederherstellen** | Stromausfall: alle Lampen aus, bis drei Sicherungskästen wieder eingeschaltet sind. Einer davon kann im Obergeschoss hängen |
 | **Versorgungskiste holen** | Abgeworfene Kiste (rote Fackel) erreichen und öffnen: Munition und Verbandszeug |
 | **Funkmast einschalten** | Zum Mast im Hof und am Schaltkasten **E halten** |
-| **Position halten** | Im markierten Kreis stehen, bis die Anzeige voll ist (45 Sekunden) |
+| **Position halten** | Im markierten Kreis stehen, bis die Anzeige voll ist (30 Sekunden) |
 | **Proben bergen** (Nadja) | Wie die Codes, aber für Nadja: die Koffer ihrer toten Kollegen |
 | **Festplatten sichern** (Nadja) | Drei Laufwerke im Labor ziehen |
 
@@ -104,6 +104,17 @@ Gas verletzt dich nach drei Sekunden und dann jede Sekunde weiter. Die **Gasmask
 | **Gasgranate des C.R.U. Elite** | wenn er eine wirft | Eine kleine Wolke für rund 13 Sekunden, dichter und besser zu sehen als das Gas im Hof, **auch in Räumen**. Raus aus der Wolke, oder Maske auf |
 
 In den Runden, in denen ein Hack-Modul läuft oder der Helikopter kommt, gibt es keinen Gasalarm im Haus.
+
+**Vier Gase (v1.00).** Auf beiden Karten gibt es neben dem Giftgas drei weitere, jedes mit eigener Farbe:
+
+| Gas | Ohne Maske | Maske Stufe 1–2 | Ab Stufe 3 (Stufe 4 stärker) |
+|---|---|---|---|
+| **Giftgas** (grün) | Schaden | hält es ab | hält es länger ab |
+| **Sedativgas** (blau) | du wirst bis auf 58 % langsamer | hält es ab | du bist 9 % (16 %) schneller |
+| **Nervengas** (violett) | Sicht verschwimmt, Anzeige zittert | hält es ab | du siehst Feinde auf 20 m (30 m) durch Wände |
+| **Lockstoff** (orange) | nach 4 Sekunden wittern dich alle Infizierten, noch 10 Sekunden lang | hält es ab | Infizierte um dich werden zahm: langsamer, und sie tun 15 % (30 %) weniger weh |
+
+Stellschrauben: `KINDS` in `scripts/gas_field.gd` und `breathe` in `scripts/kit.gd`.
 
 ### Stimmen
 
@@ -157,7 +168,7 @@ Mehr als 24 Angreifer sind nie gleichzeitig auf dem Hof (plus drei je Mitkämpfe
 
 **Nicht alles ist von Anfang an offen.** Bretter versperren das Kaminzimmer (samt Seitentür), eine Barrikade die Treppe im Haus, ein Gittertor die Außentreppe; die Kellertür, Nadjas Tür und der Tunnel sind verriegelt. Das Kaminzimmer öffnet sich nach Runde 1, das Obergeschoss nach Runde 3, der Rest durch die Geschichte. Rote Lampen an den Sperren werden grün, wenn der Weg frei ist. Auch die Infizierten kommen nur durch, wo offen ist.
 
-Der **Waffenshop** in der Halle ist **vor der ersten und nach jeder überstandenen Runde geöffnet** (grüne Lampe, Rollladen oben) und **während einer Runde geschlossen**. Die Pause ist unbegrenzt: Halte **F für 1,5 Sekunden**, wenn du für die nächste Runde bereit bist. Das gilt auch vor der ersten Runde. Loslassen bricht den Start ab; kurzes Drücken schaltet weiter die Taschenlampe.
+Der **Waffenshop** in der Halle ist **vor der ersten und nach jeder überstandenen Runde geöffnet** (grüne Lampe, die Händlerin steht hinter dem Tresen) und **während einer Runde geschlossen** (rote Lampe, sie versteckt sich darunter). Die Pause ist unbegrenzt: Halte **F für 1,5 Sekunden**, wenn du für die nächste Runde bereit bist. Das gilt auch vor der ersten Runde. Loslassen bricht den Start ab; kurzes Drücken schaltet weiter die Taschenlampe.
 
 ### Die Karte in der Ecke
 
@@ -180,6 +191,7 @@ Wer weiter weg ist, als die Karte reicht, sitzt kleiner **am Rand** in seiner Ri
 |---|---|---|
 | **Mauler** (fünf Körper: Hazmat-Anzug, Frau, Zivilist, Söldner, Bauarbeiter mit Helm) | 1 | Standardgegner. Schlurft aus dem Nebel und rennt los, sobald er dich bemerkt oder getroffen wird; schlägt, tritt und stößt mit dem Kopf |
 | **Charger** | 1 | Fett und schnell. Schwillt in deiner Nähe an und platzt – Brocken, Blut an Boden, Wänden und Decke, Spritzer auf dem Bildschirm. Die Explosion reißt andere Infizierte mit |
+| **Platzer** | 2 | Der kleine Bruder des Chargers: schmal, etwas flinker und öfter da. Orange glühende Beulen verraten ihn. Seine Explosion reicht nur 2,7 m weit und tut deutlich weniger weh. Seit v1.00 kommen dafür weniger Charger |
 | **Ripper** | 3 | Mutierter Hund. Sprintet, **springt dich aus ein paar Metern an** und beißt sich fest. Wenig Leben, aber schnell |
 | **Leech** | 4 | Klein und sehr schnell. Springt dich an und klammert sich fest: Du verlierst Leben und kommst nur langsam voran. **E schnell drücken** schüttelt ihn ab; dein Team kann ihn auch herunterschießen |
 | **Striker** | 5 | Schlank und schnell. Verliert angeschossen eine explosive Wucherung und lässt beim Tod drei weitere fallen |
@@ -349,18 +361,36 @@ Befehle für beide Bots: **4** (oder **X**) = Position halten (an der Stelle, au
 
 Wer steht und nichts zu bekämpfen hat, **behält seine Blickrichtung** und dreht sich nicht mit dir mit. Willst du dir die Modelle in Ruhe ansehen: **4** oder **X** drücken – dann bleiben sie stehen, auch wenn du nah herangehst (bei „bei mir bleiben“ machen sie dir ab zwei Metern Platz).
 
-**Skins & Trupp** (Hauptmenü): Hier wählst du, wie du selbst aussiehst – so sieht dich dein Koop-Mitspieler, und so seilst du dich am Anfang ab – und welche zwei Bots mitkommen.
+**Begleiter:** Wer mitkommt, wählst du auf der Seite **SPIELEN** oder unter **CHARAKTERE** (ALS BEGLEITER MITNEHMEN). Viper und Scorpion sind von Anfang an dabei, Raven nach dem ersten gewonnenen Einsatz. Kaufen musst du einen Charakter nur, um ihn selbst zu spielen.
 
-| Aussehen | Freigeschaltet | Als Bot wählbar |
-|---|---|---|
-| Fireteam (das Spielermodell) | von Anfang an | nein |
-| Viper, Scorpion | von Anfang an | ja |
-| Raven (Honey Badger) | nach dem ersten gewonnenen Einsatz | ja |
-| C.R.U.-Rüstung | 40 C.R.U.-Soldaten ausgeschaltet | nein |
-| Breacher-Rüstung | 500 Gegner ausgeschaltet | nein |
-| **Phantom**, **Havoc**, **Ghost** | den jeweiligen Operator einmal in die Flucht geschlagen (zählt für beide Koop-Spieler) | nein |
+### Charaktere und Dienstmarken
 
-Was du selbst trägst, bleibt für die Bots wählbar: Du kannst als Viper spielen und trotzdem Viper im Trupp haben. Zum Ausprobieren lässt sich der Trupp auch beim Start festlegen: `SPIELEN.cmd` um ` -- --squad=raven,viper` ergänzen. Die Zähler stehen in der Laufbahn deines Profils (`user://nachtwache_profile.json`); automatische Testläufe schreiben dort nichts hinein.
+Seit v1.00 hat jeder Charakter feste Vorteile, eine **Fähigkeit** (Taste **Z** oder die hintere Daumentaste der Maus, zu ändern in `BINDINGS` in `scripts/game.gd`) und drei Ausbau-Linien mit je drei Stufen (100, 200, 350 Dienstmarken). Der runde Knopf unten links im Bild zeigt, ob die Fähigkeit bereit ist, läuft oder wieder lädt.
+
+| Charakter | Preis | Immer dabei | Fähigkeit |
+|---|---|---|---|
+| Fireteam | – | nichts | – |
+| Strandtyp | 200 | 20 % mehr Beute | Erfrischung: heilt 40 Leben |
+| Viper | 300 | 5 % schneller, lädt 10 % schneller, 8 % der Hiebe verfehlen | Adrenalin |
+| Scorpion | 300 | 20 s Gasschutz, Masken halten 50 % länger und wirken eine Stufe besser | Lähmwolke |
+| Rollkragen | 350 | 10 % Rabatt im Shop, 10 % mehr Dienstmarken | Nachlieferung |
+| Raven | 400 | Kopftreffer +8 %, 10 % mehr Beute | Falkenblick: Gegner durch Wände |
+| C.R.U.-Rüstung | 450 | 25 % weniger Schaden durch Kugeln, startet mit 25 Rüstung | Bollwerk |
+| Breacher-Rüstung | 500 | 25 % weniger Explosionsschaden, lädt 5 % schneller | Dauerfeuer |
+| Havoc | 600 | 50 % weniger Explosionsschaden, startet mit einer Granate | Druckwelle |
+| Phantom | 650 | wird seltener angegriffen, 3 % schneller | Tarnung: 8 s unsichtbar |
+| Ghost | 700 | sieht Kisten und Ausrüstung durch Wände, findet Datenkapseln | Scan |
+
+**Dienstmarken** gibt es für jeden Einsatz, auch für einen verlorenen: nach Runden (Farm) oder Etappen (Villa), Abschüssen, Aufträgen und Sieg, mal dem Faktor der Schwierigkeit (`pay_of` in `scripts/game.gd`). Wer einen Charakter oft spielt, bekommt mit ihm bis zu einigen Prozent mehr (`SERVICE` in `scripts/profile.gd`). Auf dem zweiten Reiter **AUSRÜSTUNG** gibt es dafür auch Ausrüstung für 3 Tage und Kisten. Alle Werte stehen in `scripts/kit.gd` (`WHO`, `ABILITIES`).
+
+### Fundsachen in der Runde
+
+- **Schutzwesten** füllen 35 Punkte Rüstung auf; ohne gekaufte Weste bis höchstens 50. Auf der Farm liegt jede zweite Runde eine, in der Villa sind sie verteilt, und 2 % der Gegner lassen eine fallen.
+- **Ausrüstung** ist selten: Laufstiefel, Griffhandschuhe, Tragegestell, Sprenghelm, Gasmaske, Medpack, Rucksack. Sie wirkt sofort und liegt danach 7 Tage im **SPIND**.
+- **Nachschubkisten** stehen für kurze Zeit irgendwo auf der Karte, piepen und leuchten orange, und tauchen später woanders wieder auf. Darin: Ausrüstung, Tokens, Rüstung mit Munition oder Dienstmarken.
+- **Datenkapseln** findet nur Ghost.
+
+Alles dazu steht in `scripts/gear_finds.gd`.
 
 ### Klassen
 
@@ -407,6 +437,8 @@ Deine Laufbahn ergibt **Erfahrung**: jeder Abschuss 1, jeder Spezial-Infizierte 
 Alle Zahlen stehen in `scripts/skills.gd` (`CLASSES`, `STAGE_LEVELS`, `WORTH`), die der Kisten in `scripts/weapon_finds.gd`, die der Ladung in `scripts/player.gd` (`SPECIAL_…`).
 
 ## Testraum
+
+**Neu in v1.00** (F1, Reiter DU): jeden Charakter ausprobieren, ohne ihn zu kaufen (die Fähigkeit ist sofort wieder bereit), jedes Gas vor dich stellen, die Gasmaske auf jede Stufe setzen und alle Fundsachen vor dich legen. Der **PLATZER** steht bei den Gegnern.
 
 Im Hauptmenü unter **TESTRAUM**: der Hof ohne Nacht. Keine Runde beginnt von selbst, das ganze Haus und das Labor stehen offen, es ist hell (kein Nebel, kein Regen, kein Gewitter) – und **nichts davon zählt**: keine Bestenliste, keine Erfahrung, keine Skins. Den Testraum gibt es nur allein, nicht im Koop.
 
@@ -526,6 +558,9 @@ Was am Mac anders ist:
 | `scripts/game.gd` | Runden (`ROUNDS`), Score, Shop, Käufe, Pause, Sieg und Niederlage, Team und Team-Befehle, Koop-Lobby |
 | `scripts/mission.gd` | Rundenarten (`WAVES`), C.R.U.-Trupp (`SQUAD_ORDER`) und Aufträge (`TASKS`): Planung der Nacht, Gegenstände in der Welt, Geräte, die laufen und ausfallen (`RUNNERS`), Belohnungen |
 | `scripts/gas_field.gd` | Gas, das kommt und geht: Gasbänke im Hof (`POCKET_ROUNDS`, `BANK_PATCHES`, `SPREAD_EVERY`), wie dicht und wie sichtbar der Dunst ist (`YARD_HAZE`, `YARD_GLOW` und der Nebel-Shader `HAZE_CODE`), Gasalarm im Erdgeschoss (`FLOOD_SECONDS`) |
+| `scripts/kit.gd` | Charaktere: Vorteile, Fähigkeiten, Ausbau (`WHO`, `ABILITIES`), Wirkung der Gase |
+| `scripts/gear_finds.gd` | Westen, Ausrüstung, Nachschubkisten und Datenkapseln in der Runde |
+| `scripts/character_menu.gd` | Die Seite CHARAKTERE mit dem Laden für Dienstmarken |
 | `scripts/story.gd` | Die Geschichte: welcher Schritt in welche Runde fällt, wann sich welcher Bereich öffnet (`AREA_ROUNDS`), Nadja, Helikopter, die Ankunft am Anfang |
 | `scripts/helicopter.gd` | Der Helikopter: Rotoren, Lichter, Seile, Motorgeräusch |
 | `scripts/radio.gd` | Alle Funksprüche (`LINES`) und Rufe (`BARKS`) auf Englisch, nach Stichwort und Sprecher |

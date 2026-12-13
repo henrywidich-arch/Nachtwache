@@ -10,8 +10,8 @@ extends AreaPuzzle
 const HIDE := Vector3(3.5, 4.2, 22.0)
 const STORE := Vector3(52.0, 4.2, 21.5)
 ## Seconds he needs at the store and at the keypad, and how near he has to be to them.
-const FETCH_SECONDS := 5.0
-const CODE_SECONDS := 7.0
+const FETCH_SECONDS := 3.5
+const CODE_SECONDS := 5.0
 const NEAR := 2.8
 const HEALTH := 260.0
 

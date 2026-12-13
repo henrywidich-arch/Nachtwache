@@ -1,0 +1,22 @@
+{
+  "bark": {
+    "reload": {"simon": ["Ich lade nach. Wirtschaftsingenieur-mäßig durchgerechnet: 30 Schuss sollten reichen.", "Warte, ich muss nachladen... Hoffentlich bleibt meine Anaconda dabei drin.", "Nachladen! Sonst wird's hier zu eng für meinen großen Freund.", "Moment, Magazin rein... Die Schlange will auch mal raus, aber nicht jetzt."]},
+    "round": {"simon": ["Links! Rechts! Die sind nicht mal geölt, die haben keine Chance.", "Achtung, Zombies! Die sehen aus, als würden sie scharf gewürzt sein... ich kann das nicht essen.", "Feuer frei! Die sind so scharf, ich würde sie nicht mal anfassen.", "Zombies kommen! Die wollen bestimmt an meine Anaconda.", "Zombies von vorne! Sollen die ruhig kommen, meine Schlange ist größer."]},
+    "round_viper": {"simon": ["Die kommen! Viper, pass auf, die wollen bestimmt deinen schwarzen Anzug anfassen."]},
+    "kill_head": {"simon": ["Kopfschuss! So macht man das im MMA... nur ohne Öl diesmal."]},
+    "kill": {"simon": ["Ich schieß sie alle tot! Danach will ich mit Noah feiern.", "Boom! Der hat's verdient. Meine Schlange bleibt im Käfig.", "Treffer! Der Zombie hat meine Anaconda gespürt."]},
+    "idle": {"simon": ["Ich bin Wirtschaftsingenieur. Ich hab ausgerechnet, wie viel Öl ich für den nächsten Fight brauche.", "MMA ist geil, aber nur wenn alle eingeölt sind. Zombies sind nicht eingeölt.", "Scharfe Sachen kann ich nicht essen. Deshalb ess ich nur... naja, egal.", "Noah, wo bist du? Die Zombies nerven.", "Ich will Sex mit Noah. Die Zombies können warten.", "Meine Anaconda ist so groß, die Zombies laufen schon weg.", "Wirtschaftsingenieur und MMA-Kämpfer. Ich optimiere Kämpfe und Anacondas.", "Hoffentlich kommt meine Schlange nicht raus, wenn ich mich bücke."]},
+    "hurt": {"simon": ["Ich blute... Aber meine Schlange bleibt stolz.", "Au! Die haben meine Anaconda fast getroffen!"]},
+    "down": {"simon": ["Medkit! Sonst wird's eng für meinen großen Freund.", "Hilfe! Ich will nicht sterben, bevor ich mit Noah..."]},
+    "clear": {"simon": ["Alle tot! Zeit für Öl und Noah.", "Gewonnen! Meine Anaconda hat wieder überlebt.", "Die Zombies sind weg. Jetzt kann ich über Wirtschaftsingenieurwesen und Sex mit Noah nachdenken."]},
+    "bt_raven_simon_01_1": {"simon": ["Raven, du und ich gegen die Zombies. Danach erzähl ich dir von Noah."]},
+    "bt_raven_simon_02_1": {"simon": ["Raven, blonde Haare... Noah hat bestimmt auch blonde. Oder? Egal."]},
+    "bt_raven_simon_03_1": {"simon": ["Raven, schieß nicht auf meine Schlange. Die will nur spielen."]},
+    "bt_scorpion_simon_01_1": {"simon": ["Scorpion, kämpfen wir geölt? Ich mag das mehr als die Zombies."]},
+    "bt_scorpion_simon_02_1": {"simon": ["Scorpion, du in dem schwarzen Anzug... Sieht gut aus. Noah würde es auch gefallen."]},
+    "bt_scorpion_simon_03_1": {"simon": ["Scorpion, pass auf meine Anaconda auf. Die ist gefährlicher als deine."]},
+    "bt_simon_viper_01_1": {"simon": ["Viper, du siehst aus wie eine Spezialagentin. Ich bin nur der geölte MMA-Typ."]},
+    "bt_simon_viper_02_1": {"simon": ["Viper, deine schwarzen Haare sind so scharf... Aber ich kann keine scharfen Sachen."]},
+    "bt_simon_viper_03_1": {"simon": ["Viper, willst du mit mir ölen? Nur kämpfen, versprochen. Oder doch nicht?"]}
+  }
+}

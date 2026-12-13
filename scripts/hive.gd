@@ -100,7 +100,7 @@ const PRESSURE := {
 ## packs, tougher kinds (ENDLESS_KINDS, one list more each step) and stronger infected
 ## (game.wave). Crates come at plateaus of the time survived (Rewards.ENDLESS_STEPS).
 const ENDLESS_RAMP := 120.0
-const ENDLESS_KINDS := [["charger", "leech"], ["healer", "ripper"], ["cru_assault", "charger"], ["cru_shotgunner", "leech", "ripper"], ["cru_elite", "charger"]]
+const ENDLESS_KINDS := [["charger", "burster", "leech"], ["healer", "ripper"], ["cru_assault", "burster"], ["cru_shotgunner", "leech", "ripper"], ["cru_elite", "charger"]]
 const ENDLESS_CREDITS := 1500
 ## (For the checks: the next night is the endless one whatever the profile says.)
 var endless_wanted := false
@@ -108,7 +108,13 @@ const LONE := 0.5
 ## How often a kind that the dice chose really comes; a Mauler comes in its place the
 ## other times. (The Striker stands in nearly every list above and left its growths
 ## everywhere; the Charger only a little too often.)
-const THIN := {"striker": 0.35, "charger": 0.88}
+## (v1.00, Henry: fewer of the big ones that burst, more of the small ones.) Where a Charger
+## was thinned out the small one comes in its place (INSTEAD), and now and then a plain one
+## of this mission is one as well (BURSTER_SHARE).
+## (The same day: fewer small ones and fewer Rippers again.)
+const THIN := {"striker": 0.35, "charger": 0.5, "burster": 0.65, "ripper": 0.65}
+const INSTEAD := {"charger": "burster"}
+const BURSTER_SHARE := 0.04
 ## How many may be alive at once in this mission whatever a stage and a level say (the
 ## squad's guns and the answer to camping come on top): what the frame rate was measured
 ## with.
@@ -145,15 +151,15 @@ const STAFF_PLACES := {
 ## shorter). It was 80 with nothing to do meanwhile, then 45, then 30; since v0.94 the story
 ## is told while it comes up (and the fuses' slowest pace is quicker), so it is 38.
 const HOLD_STATION := 38.0
-const HOLD_CAFE := 70.0
-const HOLD_HALL := 60.0
-const KEYPAD_SECONDS := 20.0
+const HOLD_CAFE := 48.0
+const HOLD_HALL := 42.0
+const KEYPAD_SECONDS := 13.0
 const RIDE_SECONDS := 15.0
 const NADJA_HEALTH := 260.0
 const INTRO_SECONDS := 6.5
 const START_ARMOUR := 50.0
 ## The ink of a speaker's words on the radio's panel (command's is the panel's own).
-const INK := {"nadja": Color("f2a9c4"), "phantom": Color("69c8ff"), "havoc": Color("69c8ff"), "ghost": Color("69c8ff"), "viper": Color("cfe6d2"), "scorpion": Color("cfe6d2"), "raven": Color("cfe6d2")}
+const INK := {"nadja": Color("f2a9c4"), "phantom": Color("69c8ff"), "havoc": Color("69c8ff"), "ghost": Color("69c8ff"), "viper": Color("cfe6d2"), "scorpion": Color("cfe6d2"), "raven": Color("cfe6d2"), "simon": Color("ffc9a0")}
 ## A word of the squad that has waited this long for its turn is about something long over.
 const STALE := 45.0
 ## From this far a line said in person is heard at its full level.
@@ -1750,7 +1756,7 @@ func _goer() -> String:
 	var wanted: String = game.profile.goer()
 	var first := ""
 	for mate: Teammate in game.team:
-		if mate == nadja or not mate.look in HiveVoice.SQUAD + ["dude_shorts", "dude_turtleneck"]:
+		if mate == nadja or not mate.look in HiveVoice.SQUAD + ["dude_shorts", "dude_turtleneck", "simon"]:
 			continue
 		if mate.look == wanted:
 			return wanted
@@ -2706,7 +2712,9 @@ func _spawn(kind: String, at: Vector3) -> Infected:
 	var look := look_for(kind)
 	# (Now and then a plain one is a Spiker, as on the farm: Game.horde_kind.)
 	if look == "":
-		kind = game.horde_kind(kind)
+		if kind == "mauler" and not game.check_mode and randf() < BURSTER_SHARE and order.find(stage) > order.find("villa"):
+			kind = "burster"
+		kind = game.counters.in_hive(game.horde_kind(kind))
 	var enemy: Infected = game.spawn_enemy(kind, look)
 	if not is_instance_valid(enemy):
 		return null
@@ -2841,7 +2849,12 @@ func _horde() -> float:
 ## One of `kinds` by the dice, thinned by THIN.
 static func pick(kinds: Array) -> String:
 	var kind := str(kinds[randi() % kinds.size()])
-	return "mauler" if THIN.has(kind) and randf() > float(THIN[kind]) else kind
+	for step in range(2):
+		# (What comes in a Charger's place is thinned as well.)
+		if not THIN.has(kind) or randf() <= float(THIN[kind]):
+			break
+		kind = str(INSTEAD.get(kind, "mauler"))
+	return kind
 
 ## How many may be alive at once in the stage that runs. (Whoever digs himself in gets a
 ## few more: see HiveEntries.)
@@ -3260,7 +3273,7 @@ func music_phase() -> String:
 		return "letzte_runde"
 	if game.alive_count >= 6:
 		return "harte_welle"
-	return "welle" if game.alive_count > 0 else "anfang"
+	return "hive_kampf" if game.alive_count > 0 else "hive_ruhe"
 
 # ---------------------------------------------------------------- every frame
 

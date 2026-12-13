@@ -243,7 +243,7 @@ static func kind_of(enemy: Infected) -> String:
 
 ## Whether an enemy counts as armoured for explosives: soldiers, and the bosses.
 static func armoured(enemy: Infected) -> bool:
-	return enemy.spec.get("human", false) or enemy.kind in ["crusher", "stalker", "prowler"]
+	return enemy.spec.get("human", false) or enemy.kind in ["crusher", "stalker", "prowler", "harvester"]
 
 ## Factor on what a survivor's hit does to an enemy. A guest of a co-op match works this
 ## out himself and reports the damage.

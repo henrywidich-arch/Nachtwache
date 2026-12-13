@@ -32,6 +32,19 @@ const FLOOD_CHANCE := 0.5
 ## How strong a cloud has to be before it does harm.
 const BITE := 0.55
 const TINT := Color(0.56, 0.68, 0.42)
+## (v1.00, Henry) The kinds of gas. The green one bites as ever; the others do something of
+## their own to whoever breathes them (SurvivorKit.breathe) - and a good mask turns each of
+## them into a gain. weight: how often a bank or a leak is of this kind.
+const KINDS := {
+	"toxic": {"label": "GIFTGAS", "tint": TINT, "weight": 40,
+		"note": "Giftgas im Bereich  ·  Gasmaske oder schnell durch", "breath": "GIFTGAS · Raus aus dem Gas!"},
+	"slow": {"label": "SEDATIVGAS", "tint": Color(0.4, 0.58, 0.86), "weight": 20,
+		"note": "Das blaue Gas macht deine Beine schwer. Eine Maske hält es ab – ab Stufe 3 macht es dich schneller.", "breath": "SEDATIVGAS · Deine Beine werden schwer"},
+	"blind": {"label": "NERVENGAS", "tint": Color(0.68, 0.44, 0.86), "weight": 20,
+		"note": "Das violette Gas stört Augen und Anzeige. Eine Maske hält es ab – ab Stufe 3 siehst du darin Feinde durch Wände.", "breath": "NERVENGAS · Deine Sicht verschwimmt"},
+	"scent": {"label": "LOCKSTOFF", "tint": Color(0.92, 0.5, 0.2), "weight": 20,
+		"note": "Wer das orange Gas zu lange atmet, den wittern alle. Eine Maske hält es ab – ab Stufe 3 macht es Infizierte zahm.", "breath": "LOCKSTOFF · Bleib nicht drin, sie wittern dich!"}
+}
 ## How thick the haze is where it is thickest: a bank in the yard, the cloud of a gas
 ## grenade (which is meant to be seen), and the flooded ground floor.
 const YARD_HAZE := 0.42
@@ -88,6 +101,28 @@ var flood_wait := -1.0
 var flood_strength := 0.0
 var flood_volume: FogVolume
 var hiss_left := 0.0
+## Kinds the players have been told about tonight.
+var told: Array = []
+
+## A kind by its weight. The first gas of a night on the farm is the plain one.
+func draw_kind() -> String:
+	if game.check_mode or (bank_count <= 1 and not _deep()):
+		return "toxic"
+	var total := 0
+	for kind: String in KINDS:
+		total += int(KINDS[kind].weight)
+	var roll := random.randi() % total
+	for kind: String in KINDS:
+		roll -= int(KINDS[kind].weight)
+		if roll < 0:
+			return kind
+	return "toxic"
+
+## The first gas of a kind in a night is explained (each machine for itself).
+func _explain(kind: String) -> void:
+	if kind == "toxic" or told.has(kind) or game.hud == null:
+		return
+	told.append(kind)
 
 func _ready() -> void:
 	random.randomize()
@@ -126,6 +161,8 @@ func clear() -> void:
 		_drop(pocket)
 	pockets.clear()
 	banks.clear()
+	told.clear()
+	bank_count = 0
 	wanted = 0
 	next_in = 0.0
 	flood_state = ""
@@ -174,17 +211,24 @@ func end_round() -> void:
 
 ## True where gas of this field would hurt somebody without a mask.
 func toxic_at(pos: Vector3) -> bool:
+	return kind_at(pos) == "toxic"
+
+## What gas of this field lies at a place ("" for none; where two meet, the plain one).
+func kind_at(pos: Vector3) -> String:
 	var cabin: CabinMap = game.cabin
 	if flood_strength > BITE and absf(pos.x) < CabinMap.HX and absf(pos.z) < CabinMap.HZ and pos.y > -0.6 and pos.y < 2.0:
-		return true
+		return "toxic"
 	# (Under the villa (mission 2) the floors lie deep: there only the height above a patch counts.)
 	if not _deep() and (pos.y < -0.6 or pos.y > 2.6):
-		return false
+		return ""
+	var found := ""
 	for pocket in pockets:
 		if float(pocket.strength) > BITE and Vector2(pos.x - pocket.pos.x, pos.z - pocket.pos.z).length() < float(pocket.radius) - 0.8 and pos.y - float(pocket.pos.y) > -0.6 and pos.y - float(pocket.pos.y) < 2.6:
 			if bool(pocket.indoors) or not cabin.is_indoors(pos):
-				return true
-	return false
+				found = str(pocket.kind)
+				if found == "toxic":
+					return found
+	return found
 
 ## Square metres of the yard that lie under gas right now, roughly (patches overlap).
 func covered() -> float:
@@ -237,12 +281,15 @@ func _run(delta: float) -> void:
 				_set_flood("", 0.0)
 
 ## A new bank: its first patch, and how far and which way it is going to spread.
-func _start_bank(at: Vector3) -> Dictionary:
+func _start_bank(at: Vector3, kind: String = "") -> Dictionary:
 	bank_count += 1
+	if kind == "":
+		kind = draw_kind()
 	var seconds := random.randf_range(POCKET_SECONDS.x, POCKET_SECONDS.y)
-	var bank := {"id": bank_count, "grow": random.randi_range(BANK_PATCHES.x, BANK_PATCHES.y) - 1, "next_in": random.randf_range(SPREAD_EVERY.x, SPREAD_EVERY.y) * 0.6, "heading": random.randf() * TAU, "left": seconds}
+	var bank := {"id": bank_count, "grow": random.randi_range(BANK_PATCHES.x, BANK_PATCHES.y) - 1, "next_in": random.randf_range(SPREAD_EVERY.x, SPREAD_EVERY.y) * 0.6, "heading": random.randf() * TAU, "left": seconds, "kind": kind}
 	banks.append(bank)
-	var patch := _add(at, seconds, 0.0, _patch_radius())
+	var patch := _add(at, seconds, 0.0, _patch_radius(), false, kind)
+	_explain(kind)
 	patch["bank"] = bank.id
 	if game.sounds != null:
 		game.sounds.play_at("hiss", at + Vector3(0, 1.0, 0), 2.0)
@@ -291,7 +338,7 @@ func _spread(bank: Dictionary) -> void:
 				crowded = true
 		if crowded:
 			continue
-		var patch := _add(pos, float(bank.left), 0.0, radius)
+		var patch := _add(pos, float(bank.left), 0.0, radius, false, str(bank.get("kind", "toxic")))
 		patch["bank"] = bank.id
 		bank.grow = int(bank.grow) - 1
 		if game.sounds != null:
@@ -333,20 +380,23 @@ func burst(at: Vector3) -> void:
 		game.squad_call("gas", at, 16.0)
 
 ## One patch of gas. `indoors`: the cloud of a grenade, which is not one of the yard's.
-func _add(at: Vector3, seconds: float, strength: float, radius: float = POCKET_RADIUS, indoors: bool = false) -> Dictionary:
+func _add(at: Vector3, seconds: float, strength: float, radius: float = POCKET_RADIUS, indoors: bool = false, kind: String = "toxic") -> Dictionary:
+	if not KINDS.has(kind):
+		kind = "toxic"
+	var tint: Color = KINDS[kind].tint
 	var volume := FogVolume.new()
 	volume.name = "GasPocket"
 	volume.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
 	var height := 3.0 if indoors else 3.4
 	volume.size = Vector3(radius * 2.0, height, radius * 2.0)
-	volume.material = haze(GRENADE_HAZE if indoors else YARD_HAZE, GRENADE_GLOW if indoors else YARD_GLOW, true)
+	volume.material = haze(GRENADE_HAZE if indoors else YARD_HAZE, (GRENADE_GLOW if indoors else YARD_GLOW) * (1.0 if kind == "toxic" else 1.35), true, tint)
 	add_child(volume)
 	# Its floor lies a little under the ground, where the haze is thickest.
 	volume.global_position = at + Vector3(0, height * 0.5 - 0.25, 0)
-	var smoke := smoke_wisps(radius)
+	var smoke := smoke_wisps(radius, tint)
 	volume.add_child(smoke)
 	smoke.position.y = -height * 0.5 + 0.7
-	var pocket := {"pos": at, "left": seconds, "strength": strength, "going": false, "volume": volume, "smoke": smoke, "radius": radius, "indoors": indoors, "thrown": indoors, "bank": 0}
+	var pocket := {"pos": at, "left": seconds, "strength": strength, "going": false, "volume": volume, "smoke": smoke, "radius": radius, "indoors": indoors, "thrown": indoors, "bank": 0, "kind": kind}
 	pockets.append(pocket)
 	return pocket
 
@@ -368,16 +418,11 @@ func _announce(state: String) -> void:
 	match state:
 		"warning":
 			if host:
-				game.notice("GASALARM IM HAUS", "Gas steigt aus dem Keller ins Erdgeschoss. Nach oben – oder Maske auf!", 7.0)
+				game.notice("GASALARM IM HAUS", "Nach oben – oder Maske auf!", 4.0)
 				game.radio("gas_house", 7.0)
 			game.sounds.play_sound("beep", -2.0)
 		"on":
-			if host:
-				game.notice("ERDGESCHOSS UNTER GAS", "Oben ist die Luft sauber. In %d Sekunden zieht es ab." % int(FLOOD_SECONDS), 5.0)
 			game.sounds.play_sound("hiss", -2.0)
-		"":
-			if host:
-				game.notice("GAS ABGEZOGEN", "Das Erdgeschoss ist wieder frei.", 3.5)
 
 ## Both machines: patches grow and thin out, and the house fills and empties.
 func _show(delta: float) -> void:
@@ -419,7 +464,7 @@ func _show(delta: float) -> void:
 		flood_volume.hide()
 		(flood_volume.get_child(0) as CPUParticles3D).emitting = false
 
-static func smoke_wisps(radius: float) -> CPUParticles3D:
+static func smoke_wisps(radius: float, tint: Color = TINT) -> CPUParticles3D:
 	if smoke_mesh == null:
 		var gradient := Gradient.new()
 		gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
@@ -435,7 +480,7 @@ static func smoke_wisps(radius: float) -> CPUParticles3D:
 		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		paint.vertex_color_use_as_albedo = true
-		paint.albedo_color = Color(TINT, 0.15)
+		paint.albedo_color = Color(1, 1, 1, 0.15)
 		paint.albedo_texture = texture
 		paint.no_depth_test = false
 		smoke_mesh = QuadMesh.new()
@@ -444,6 +489,7 @@ static func smoke_wisps(radius: float) -> CPUParticles3D:
 	var smoke := CPUParticles3D.new()
 	smoke.name = "GasWisps"
 	smoke.mesh = smoke_mesh
+	smoke.color = tint
 	smoke.amount = 12
 	smoke.lifetime = 3.4
 	smoke.emitting = false
@@ -468,7 +514,7 @@ static func smoke_wisps(radius: float) -> CPUParticles3D:
 func export_state() -> Array:
 	var places: Array = []
 	for pocket in pockets:
-		places.append([pocket.pos, pocket.going, pocket.radius, pocket.indoors])
+		places.append([pocket.pos, pocket.going, pocket.radius, pocket.indoors, pocket.kind])
 	return [flood_state, places]
 
 func adopt(state: Array) -> void:
@@ -477,36 +523,39 @@ func adopt(state: Array) -> void:
 	if str(state[0]) != flood_state:
 		flood_state = str(state[0])
 		_announce(flood_state)
-	var told: Array = state[1]
+	var known_there: Array = state[1]
 	# Patches the host no longer has go; new ones come.
 	for pocket in pockets:
 		var kept := false
-		for entry in told:
+		for entry in known_there:
 			if (entry[0] as Vector3).distance_to(pocket.pos) < 0.5:
 				kept = true
 				pocket.going = bool(entry[1])
 		if not kept:
 			pocket.going = true
-	for entry in told:
+	for entry in known_there:
 		var known := false
 		for pocket in pockets:
 			if (entry[0] as Vector3).distance_to(pocket.pos) < 0.5:
 				known = true
 		if not known and not bool(entry[1]):
+			var kind := str(entry[4]) if entry.size() > 4 else "toxic"
 			if entry.size() > 3:
-				_add(entry[0], 9999.0, 0.0, float(entry[2]), bool(entry[3]))
+				_add(entry[0], 9999.0, 0.0, float(entry[2]), bool(entry[3]), kind)
 			else:
 				_add(entry[0], 9999.0, 0.0)
 			game.sounds.play_at("hiss", (entry[0] as Vector3) + Vector3(0, 1.0, 0), -3.0)
 			if entry.size() > 2 and is_equal_approx(float(entry[2]), LEAK_RADIUS):
-				_tell_leak()
+				_tell_leak(kind)
+			else:
+				_explain(kind)
 
 # ---------------------------------------------------------------- leaks in mission 2
 
 ## (v0.79) Now and then gas leaks in an area of the second mission (HiveAreaRun.enter): one
 ## or two patches somewhere in it, for a while. Without a mask (or one from a crate,
 ## Rewards) the way leads round them - or quickly through.
-const LEAK_CHANCE := 0.4
+const LEAK_CHANCE := 0.55
 const LEAK_RADIUS := 5.5
 const LEAK_SECONDS := Vector2(70.0, 110.0)
 
@@ -514,16 +563,17 @@ func _deep() -> bool:
 	return game != null and "hive" in game and game.hive != null and game.hive.on
 
 ## The host lets gas leak at these places (on the floor). Returns how many patches came.
-func leak(places: Array) -> int:
+func leak(places: Array, kind: String = "toxic") -> int:
 	if game.net.joined or places.is_empty():
 		return 0
 	for at: Vector3 in places:
-		_add(at, random.randf_range(LEAK_SECONDS.x, LEAK_SECONDS.y), 0.0, LEAK_RADIUS, true)
+		_add(at, random.randf_range(LEAK_SECONDS.x, LEAK_SECONDS.y), 0.0, LEAK_RADIUS, true, kind)
 		if game.sounds != null:
 			game.sounds.play_at("hiss", at + Vector3(0, 1.0, 0), 2.0)
-	_tell_leak()
+	_tell_leak(kind)
 	return places.size()
 
-func _tell_leak() -> void:
-	if game.hud != null and game.hud.has_method("announce"):
-		game.hud.announce("GASLECK", "Giftgas im Bereich  ·  Gasmaske oder schnell durch", 3.5)
+func _tell_leak(kind: String = "toxic") -> void:
+	# (It hisses and can be seen; no banner.)
+	if not told.has(kind):
+		told.append(kind)

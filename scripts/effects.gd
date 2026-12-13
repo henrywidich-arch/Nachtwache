@@ -478,7 +478,7 @@ func vanish(center: Vector3) -> void:
 
 ## Shows one of every effect at `center`. Called once at start behind a black curtain.
 func warm_up(center: Vector3) -> void:
-	for style in ["growth", "charger", "boomer", "blast"]:
+	for style in ["growth", "charger", "burster", "boomer", "blast"]:
 		explosion(center, 2.0, style)
 	charger_burst(center)
 	boomer_burst(center)
@@ -871,11 +871,17 @@ func _chunk_landed(chunk: RigidBody3D, audible: bool) -> void:
 # ---------------------------------------------------------------- explosions
 
 func explosion(center: Vector3, radius: float, style: String) -> void:
+	if style == "wave":
+		_shock_ring(center, radius)
+		return
 	var tint := Color(1.0, 0.62, 0.25)
 	var smoke_tint := Color(0.2, 0.19, 0.18, 0.7)
 	if style == "growth":
 		tint = Color(1.0, 0.93, 0.55)
 		smoke_tint = Color(0.5, 0.52, 0.25, 0.55)
+	elif style == "burster":
+		tint = Color(1.0, 0.58, 0.16)
+		smoke_tint = Color(0.32, 0.17, 0.08, 0.6)
 	elif style == "charger":
 		tint = Color(1.0, 0.45, 0.2)
 		smoke_tint = Color(0.28, 0.1, 0.09, 0.7)
@@ -1316,6 +1322,41 @@ func ooze_puddle(point: Vector3, size: float = PUDDLE_SIZE) -> Decal:
 func _puddle_gone(pool: Decal) -> void:
 	puddles.erase(pool)
 	pool.queue_free()
+
+func _shock_ring(center: Vector3, radius: float) -> void:
+	# Havoc's shock wave (SurvivorKit): a pale ring that runs outwards along the ground, with a
+	# short flash and no smoke - it starts where the survivor stands and must not take his sight.
+	var ring := MeshInstance3D.new()
+	var shape := TorusMesh.new()
+	shape.inner_radius = 0.86
+	shape.outer_radius = 1.0
+	shape.rings = 48
+	shape.ring_segments = 8
+	ring.mesh = shape
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.albedo_color = Color(0.55, 0.85, 1.0, 0.75)
+	ring.material_override = glow
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	transient.add_child(ring)
+	ring.global_position = center
+	ring.scale = Vector3(0.6, 1.4, 0.6)
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(0.6, 0.85, 1.0)
+	flash.light_energy = 4.0
+	flash.omni_range = radius * 1.5
+	flash.light_volumetric_fog_energy = 0.2
+	transient.add_child(flash)
+	flash.global_position = center + Vector3(0, 0.6, 0)
+	var run := ring.create_tween()
+	run.set_parallel(true)
+	run.tween_property(ring, "scale", Vector3(radius, 1.0, radius), 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	run.tween_property(glow, "albedo_color:a", 0.0, 0.5)
+	run.tween_property(flash, "light_energy", 0.0, 0.4)
+	run.chain().tween_callback(ring.queue_free)
+	run.tween_callback(flash.queue_free)
 
 ## The second exploding infected does not go off like a shell: it bursts open low and
 ## wide. A dull flash the colour of blood orange, a sheet of drops thrown out flat over

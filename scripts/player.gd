@@ -123,7 +123,7 @@ const SPECIAL_BOSS_KILL := 0.2
 const SPECIAL_BOSS_HARM := 0.8
 const SPECIAL_ECHO := 2.5
 const SPECIAL_START := 0.5
-const BOSSES := ["crusher", "prowler"]
+const BOSSES := ["crusher", "prowler", "harvester"]
 ## The fourth group, on key 4 (and on 3 for whoever carries no sidearm): what is thrown or
 ## laid, in the order the key steps through it. One of them is taken in hand and thrown
 ## (the mine: laid) with the trigger; each still has its own key as well (THROW_KEYS, B).
@@ -493,6 +493,8 @@ var syringe_wait := 0.0
 var syringe_left := 0.0
 ## One sling for this night unlocks the third primary slot.
 var extra_slots := 0
+## The best armour he has worn in this run: up to there a found vest mends it (GearFinds).
+var armor_top := 0.0
 ## (v0.79) The backpack from a crate (Rewards): one more place for every kind of weapon.
 var backpack := false
 ## (v0.79) What the crate's gas mask adds to the filter, as a share (Rewards.MASK_BONUS).
@@ -831,7 +833,7 @@ func reload_of(id: String, preview: String = "") -> float:
 
 ## Share of its time a reload of a weapon still takes.
 func _quicker(id: String, preview: String = "") -> float:
-	var factor := 1.0 - minf(0.6, (game.skills.value("kill_reload") if kill_left > 0.0 else 0.0) + float(UPGRADES.drill.step) * (upgrade(id, "drill") + int(preview == "drill")) + rare(id, "reload"))
+	var factor := 1.0 - minf(0.6, (game.skills.value("kill_reload") if kill_left > 0.0 else 0.0) + float(UPGRADES.drill.step) * (upgrade(id, "drill") + int(preview == "drill")) + rare(id, "reload") + (game.kit.value("reload") if game != null and "kit" in game else 0.0))
 	return factor * (1.25 if str((inventory.get(id, {}).get("fitted", {}) as Dictionary).get("style", "")) == "akimbo" else 1.0)
 
 ## Seconds one step of loading the drum takes (see DRUM).
@@ -839,7 +841,7 @@ func drum_time(step: String) -> float:
 	return float(DRUM[step][0]) * _quicker(current_weapon)
 
 func filter_capacity() -> float:
-	return MASK_SECONDS[mask_level] * (1.0 + mask_bonus)
+	return MASK_SECONDS[mask_level] * (1.0 + mask_bonus + game.kit.value("mask")) + game.kit.value("filter")
 
 ## How many of a thing from GOODS fit into the pockets.
 func pocket(id: String) -> int:
@@ -850,8 +852,10 @@ func take_item(id: String) -> void:
 	match id:
 		"vest":
 			armor = maxf(armor, 50.0)
+			armor_top = maxf(armor_top, 50.0)
 		"armor":
 			armor = 100.0
+			armor_top = 100.0
 		"plates":
 			plate_level = mini(PLATE_SHARES.size() - 1, plate_level + 1)
 		"mask":
@@ -1339,7 +1343,7 @@ func carried(kind: String) -> Array:
 	return ORDER.filter(func(id: String) -> bool: return inventory.has(id) and kind_of(id) == kind)
 
 func carry_limit(kind: String) -> int:
-	return (2 + clampi(extra_slots, 0, 1) if kind == "primary" else 1) + int(backpack)
+	return (2 + clampi(extra_slots, 0, 1) if kind == "primary" else 1) + int(backpack) + (int(game.kit.value("heavy")) if kind == "heavy" else 0)
 
 ## True if another weapon can be carried beside what is carried already.
 func room_for(id: String) -> bool:
@@ -1809,6 +1813,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		melee()
 	if event.is_action_pressed("syringe"):
 		inject()
+	if event.is_action_pressed("ability") and not event.is_echo():
+		game.kit.use_ability()
 	if event.is_action_pressed("crouch") and not event.is_echo():
 		crouch_from_input = not crouch_toggle
 		set_crouched(not crouched if crouch_toggle else true)
@@ -1969,7 +1975,7 @@ func _physics_process(delta: float) -> void:
 	if game.skills.has("guardian_speed") and _mate_down():
 		speed *= 1.0 + game.skills.value("guardian_speed")
 	# Deep water (HiveAreale.run_waters): every step a struggle as well.
-	speed *= wade
+	speed *= wade * game.kit.pace()
 	if clung_by != null:
 		# With a Leech hanging on, every step is a struggle (lost in v0.68's new movement).
 		speed *= 0.55
@@ -2127,28 +2133,36 @@ func _flame(data: Dictionary) -> void:
 	var ahead := -camera.global_basis.z
 	var space := get_world_3d().direct_space_state
 	var touched := false
+	var wasted := false
 	for node in get_tree().get_nodes_in_group("infected"):
 		var enemy := node as Infected
 		if enemy.dead:
 			continue
-		var chest := enemy.global_position + Vector3(0, float(enemy.spec.height) * 0.55, 0)
+		var chest := enemy.flame_point()
 		var to := chest - origin
 		var gap := to.length()
 		# Up close the stream is as wide as whoever stands in front of the nozzle.
-		if gap > FLAME_REACH or to.normalized().dot(ahead) < (FLAME_CONE if gap > 2.5 else 0.7):
+		if gap > FLAME_REACH or to.normalized().dot(ahead) < enemy.flame_cone(FLAME_CONE if gap > 2.5 else 0.7):
 			continue
 		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(origin, chest, 1)).is_empty():
 			continue
-		touched = true
+		# (On a fire soldier the mark says that it does next to nothing.)
+		if enemy.fire_share() < Infected.FIRE_PROOF:
+			wasted = true
+		else:
+			touched = true
 		var damage: float = damage_of(current_weapon) * _bonus(data, enemy, false)
 		if game.net.joined:
 			# The host works out what the fire does; a guest reports it a few times a second.
 			burn_report[enemy] = float(burn_report.get(enemy, 0.0)) + damage
 		else:
+			game.counters.burnt(damage)
 			game.scorch(enemy, damage, to.normalized(), null, 2.5, game.skills.value("fire_tame") > 0.0)
-	if touched and flame_mark <= 0.0:
+	if (touched or wasted) and flame_mark <= 0.0:
 		flame_mark = 0.3
-		game.hud.hit_marker(false)
+		game.hud.hit_marker(false, not touched, not touched)
+		if not touched:
+			game.sounds.confirm_dull()
 	if game.net.active:
 		game.net.send_shot(origin, origin + ahead * FLAME_REACH, str(data.sound))
 
@@ -2191,6 +2205,8 @@ func _show_flame(on: bool) -> void:
 ## take off a soldier's armour.
 func _bonus(data: Dictionary, enemy: Infected, headshot: bool) -> float:
 	var factor: float = game.skills.damage_factor(enemy)
+	if headshot:
+		factor *= 1.0 + game.kit.value("headshot")
 	if calm:
 		factor *= 1.0 + game.skills.value("calm_shot")
 	if buff_left > 0.0:
@@ -2257,7 +2273,7 @@ func _carry(data: Dictionary, direction: Vector3, first: Infected, struck: Dicti
 		var damage: float = (float(data.damage) + weapon_level * (10.0 / pellets)) * share * shot_force(origin.distance_to(stop))
 		if headshot:
 			damage *= maxf(1.0, float(data.head_multiplier) * float(enemy.spec.head_factor))
-		damage *= _bonus(data, enemy, headshot)
+		damage *= enemy.hide_share(stop) * _bonus(data, enemy, headshot)
 		var entry: Dictionary = struck.get(enemy, {"damage": 0.0, "headshot": false, "direction": direction, "through": false, "pellets": 0, "near": origin.distance_to(stop)})
 		entry.damage += damage
 		entry.pellets += share
@@ -2296,7 +2312,7 @@ func _pierce(data: Dictionary, passes: int, direction: Vector3, first: Infected,
 		var damage: float = float(data.damage) * force
 		if headshot:
 			damage *= maxf(1.0, float(data.head_multiplier) * float(enemy.spec.head_factor))
-		damage *= _bonus(data, enemy, headshot)
+		damage *= enemy.hide_share(stop) * _bonus(data, enemy, headshot)
 		var entry: Dictionary = struck.get(enemy, {"damage": 0.0, "headshot": false, "direction": direction})
 		entry.damage += damage
 		entry.headshot = entry.headshot or headshot
@@ -2348,7 +2364,7 @@ func _ricochet(data: Dictionary, hit: Dictionary, direction: Vector3, struck: Di
 			var damage: float = (float(data.damage) + weapon_level * 10.0) * force
 			if headshot:
 				damage *= maxf(1.0, float(data.head_multiplier) * float(enemy.spec.head_factor))
-			struck[enemy] = {"damage": damage * _bonus(data, enemy, headshot), "headshot": headshot, "direction": way, "through": false}
+			struck[enemy] = {"damage": damage * enemy.hide_share(stop) * _bonus(data, enemy, headshot), "headshot": headshot, "direction": way, "through": false}
 			game.fx.blood(stop, way, true)
 			return
 		if not target is CharacterBody3D:
@@ -2619,15 +2635,22 @@ void fragment() {
 
 func _update_mist(delta: float) -> void:
 	mist_damage_left = maxf(0, mist_damage_left - delta)
-	var breathing: bool = game.toxic_at(position)
+	var air: String = game.gas_kind_at(position)
+	var breathing := air != ""
 	if breathing and not in_gas and controlled and not game.sounds.hush:
 		# The gas is hard to see: the first breath of it is heard.
 		game.sounds.play_sound("hiss", -9.0, 1.25)
 	in_gas = breathing
+	# (What the other gases do, and what a good mask makes of them: SurvivorKit.)
+	var clean: bool = game.kit.breathe(air, delta)
+	if game.kit.dazzled > 0.0 and controlled and not menu_open:
+		# The nerve gas: the aim will not stay where it is put.
+		var sway := Time.get_ticks_msec() * 0.001
+		rotate_y(sin(sway * 1.7) * 0.0035 * game.kit.dazzled)
+		camera.rotation.x = clampf(camera.rotation.x + sin(sway * 2.3 + 1.0) * 0.0025 * game.kit.dazzled, -1.35, 1.35)
 	if breathing:
-		if filter_left > 0.0:
+		if clean or air != "toxic":
 			# A gas mask keeps the air clean for as long as its filter lasts.
-			filter_left = maxf(0.0, filter_left - delta)
 			mist_exposure = 0
 			return
 		mist_exposure += delta
@@ -2732,12 +2755,14 @@ func shoot(hand: int = 1) -> void:
 	var aiming := Input.is_action_pressed("aim") and not dual
 	if dual:
 		var hands := dual_rounds()
-		hands[hand] = int(hands[hand]) - 1
-		inventory[current_weapon].ammo = ammo - 1
+		if not game.kit.free_fire():
+			hands[hand] = int(hands[hand]) - 1
+			inventory[current_weapon].ammo = ammo - 1
 		dual_cooldowns[hand] = float(data.interval)
 		dual_triggers[hand] = true
 	else:
-		ammo -= 1
+		if not game.kit.free_fire() or kind_of(current_weapon) == "special":
+			ammo -= 1
 		trigger_held = true
 		shot_cooldown = float(data.interval)
 	# The first shot after a second of aiming is the calm one.
@@ -2865,7 +2890,7 @@ func shoot(hand: int = 1) -> void:
 					damage *= shot_force(origin.distance_to(endpoint))
 				if headshot:
 					damage *= maxf(1.0, float(data.head_multiplier) * float(enemy.spec.head_factor))
-				damage *= share * _bonus(data, enemy, headshot)
+				damage *= share * enemy.hide_share(hit.position) * _bonus(data, enemy, headshot)
 				var entry: Dictionary = struck.get(enemy, {"damage": 0.0, "headshot": false, "direction": direction, "through": false, "pellets": 0, "near": origin.distance_to(endpoint)})
 				entry.damage += damage
 				entry.pellets += 1
@@ -2886,7 +2911,7 @@ func shoot(hand: int = 1) -> void:
 						game.fx.dust(endpoint, hit.normal)
 						game.sounds.play_at("bolt", endpoint, -3.0, randf_range(0.7, 0.9))
 					else:
-						game.fx.blood(endpoint, direction, headshot or pellets > 1)
+						game.fx.blood(endpoint, direction, headshot or pellets > 1 or enemy is CruSoldier)
 			elif target is WeedVisions.Gnome:
 				# One of the gnomes of the Weed high, which only this machine sees.
 				var harm: float = float(data.damage) + weapon_level * (10.0 / pellets)
@@ -2933,9 +2958,6 @@ func shoot(hand: int = 1) -> void:
 		var entry: Dictionary = struck[enemy]
 		any_head = any_head or entry.headshot
 		all_dull = all_dull and (enemy as Infected).hardened()
-		# (What was hit is known on a guest's machine as well as on the host's: his copy of
-		# a soldier is a soldier too. Without this a guest never heard the answer for an
-		# infected.)
 		any_infected = any_infected or not enemy is CruSoldier
 		# A blast of shot from close by throws back whoever is still standing after it.
 		var push := 0.0
@@ -2944,7 +2966,7 @@ func shoot(hand: int = 1) -> void:
 		if data.has("blow") and not bool(entry.get("through", false)):
 			push = float(data.blow)
 		# A burning bullet sets alight before it strikes: whoever it kills falls in flames.
-		if data.has("burning"):
+		if data.has("burning") and float(entry.damage) > 0.0:
 			var tame: bool = game.skills.value("fire_tame") > 0.0
 			if game.net.joined:
 				game.net.report_burn(enemy, 0.0, tame, float(data.burning))
@@ -2987,6 +3009,7 @@ func shoot(hand: int = 1) -> void:
 		game.hud.hit_marker(any_head, true, false, blocked and not any_head)
 		# The shooter hears his hit: one answer for the whole shot, whatever it struck. (A
 		# guest of a co-op match learns of a kill from the host, see SurvivalHUD.kill_feed.)
+		# (v1.00, Henry: soldiers have sounds of their own, so that one hears whom one hits.)
 		game.sounds.confirm_hit(any_head, any_kill, any_infected)
 	# A suppressed shot gives nobody the direction it came from.
 	if not data.get("quiet", false):
@@ -3070,7 +3093,13 @@ func _regenerate(delta: float) -> void:
 func receive_damage(amount: float, from: Vector3 = Vector3.INF, kind: String = "", by: String = "") -> void:
 	if not controlled or health <= 0 or ward_left > 0.0:
 		return
-	amount *= game.skills.harm_factor(kind) * _class_ward()
+	if game.kit.dodges(kind, by):
+		# (Viper: the blow goes past her.)
+		game.hud.kill_feed("AUSGEWICHEN", 0, false)
+		game.hud.dodged()
+		game.sounds.play_sound("equip", -6.0, 1.7)
+		return
+	amount *= game.skills.harm_factor(kind) * _class_ward() * game.kit.harm_factor(kind, by)
 	if kind == "" and by != "":
 		_keep_off(from)
 	if buff_left > 0.0:
@@ -3161,7 +3190,6 @@ func go_down() -> void:
 ## Strengthened for `seconds` (a heal field has put him back on his feet).
 func strengthen(seconds: float) -> void:
 	buff_left = maxf(buff_left, seconds)
-	game.hud.announce("GESTÄRKT", "Für %d Sekunden steckst du mehr weg und triffst härter." % int(seconds), 2.5)
 
 ## `ward`: seconds in which nothing can hurt him (longer when a medic helped him up).
 func get_up(ward: float = REVIVE_WARD) -> void:
@@ -3169,7 +3197,6 @@ func get_up(ward: float = REVIVE_WARD) -> void:
 	health = 50.0
 	hurt_amount = 0.0
 	ward_left = maxf(REVIVE_WARD, ward)
-	game.hud.announce("WIEDER AUF DEN BEINEN", "%s Sekunden unverwundbar." % ("Drei" if ward_left < 4.0 else "Fünf"), 2.5)
 
 ## Camera shake that fades with distance from its source.
 func shake_from(source: Vector3, strength: float, reach: float) -> void:
@@ -3240,6 +3267,7 @@ func reset_survivor() -> void:
 	syringe_left = 0.0
 	extra_slots = 0
 	backpack = false
+	armor_top = 0.0
 	mask_bonus = 0.0
 	melee_cooldown = 0.0
 	melee_pose = 0.0

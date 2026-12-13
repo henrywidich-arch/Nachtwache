@@ -12,7 +12,7 @@ extends Node
 const PORT := 24565
 ## The version of the game. Two players can only play together with the same one: each
 ## says his on connecting (NetHello), and the lobby tells both when they differ.
-const VERSION := "0.98"
+const VERSION := "1.00"
 ## Seconds the other side has to say its version; one that stays silent is older than this
 ## greeting (v0.18 and before).
 const HELLO_WAIT := 3.0
@@ -370,7 +370,7 @@ func _physics_process(delta: float) -> void:
 			flags |= 32
 		# 64, 128: he is a medic who helps up faster, and protects whom he has raised.
 		flags |= (64 if game.skills.has("lift") else 0) | (128 if game.skills.has("raise_ward") else 0)
-		_state.rpc_id(partner, player.global_position, player.rotation.y, player.camera.rotation.x, player.velocity, flags, player.health, game.kills)
+		_state.rpc_id(partner, player.global_position, player.rotation.y, player.camera.rotation.x, player.velocity, flags, player.health, game.kills, game.kit.flags())
 	board_left -= delta
 	if board_left <= 0.0:
 		board_left = BOARD_INTERVAL
@@ -492,7 +492,7 @@ func _spawned(id: int, kind: String, look: String, at: Vector3, wave: int) -> vo
 	seen[id] = clock
 	if kind == "crusher":
 		game.boss = puppet
-		game.hud.announce("CRUSHER", "Schweres Ziel im Anmarsch. Halte Abstand – auch wenn er fällt.", 5)
+		game.hud.announce("CRUSHER", "", 3.0)
 		game.sounds.play_at("roar", at + Vector3.UP * 2, 2.0)
 
 func send_cue(enemy: Infected, action: String, args: Array) -> void:
@@ -590,8 +590,8 @@ func send_explosion(center: Vector3, radius: float, damage: float, style: String
 
 @rpc("authority", "call_remote", "reliable")
 func _boom(center: Vector3, radius: float, damage: float, style: String) -> void:
-	if style == "growth" or style == "charger":
-		game.fx.pop_growth_near(center, style == "charger")
+	if style in ["growth", "charger", "burster"]:
+		game.fx.pop_growth_near(center, style != "growth")
 	game.explode(center, radius, damage, 0.0, style)
 
 func send_hurt(amount: float, from: Vector3, kind: String, by: String = "") -> void:
@@ -637,6 +637,35 @@ func send_pickup_gone(id: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _pickup_gone(id: int) -> void:
 	game.remove_pickup(id)
+
+## The local player used his character's ability: the partner sees it, and the host works
+## out what it does to the infected.
+func send_ability(id: String, at: Vector3, power: float) -> void:
+	if partner != 0:
+		_ability.rpc_id(partner, id, at, power)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ability(id: String, at: Vector3, power: float) -> void:
+	if multiplayer.get_remote_sender_id() != partner or not is_instance_valid(remote) or not SurvivorKit.ABILITIES.has(id) or game.state != "playing":
+		return
+	remote.kit_spot = at
+	game.kit.show_ability(id, at, clampf(power, 1.0, 2.0))
+	if hosting:
+		game.kit.work(id, at, power, remote)
+
+## Either side: a piece of gear or a supply crate was found, and the partner gets the same.
+func send_find(what: String) -> void:
+	if partner != 0:
+		_find.rpc_id(partner, what)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _find(what: String) -> void:
+	if multiplayer.get_remote_sender_id() != partner or game.state != "playing":
+		return
+	if what in GearFinds.RICHES or Rewards.GEAR.has(GearFinds.gear_of(what)):
+		game.drops.receive(what)
+		if hosting:
+			game.drops.opened()
 
 func send_finish(victory: bool) -> void:
 	if hosting and partner != 0:
@@ -846,6 +875,7 @@ func _burn(id: int, damage: float, tame: bool = false, seconds: float = 2.5) -> 
 				# (Only set alight, by a burning bullet: its hit comes on its own.)
 				enemy.ignite(seconds, remote, tame)
 			else:
+				game.counters.burnt(clampf(damage, 0.0, 150.0))
 				game.scorch(enemy, clampf(damage, 0.0, 150.0), (enemy.global_position - remote.global_position).normalized(), remote, seconds, tame)
 			return
 
@@ -996,7 +1026,7 @@ func _hive_voice(said: Dictionary, at: Vector3) -> void:
 # ---------------------------------------------------------------- both ways
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _state(at: Vector3, yaw: float, pitch: float, velocity: Vector3, flags: int, health: float, kills: int = 0) -> void:
+func _state(at: Vector3, yaw: float, pitch: float, velocity: Vector3, flags: int, health: float, kills: int = 0, kit: int = 0) -> void:
 	if multiplayer.get_remote_sender_id() != partner:
 		return
 	if not is_instance_valid(remote):
@@ -1017,6 +1047,7 @@ func _state(at: Vector3, yaw: float, pitch: float, velocity: Vector3, flags: int
 	remote.set_crouched(flags & 8 != 0)
 	remote.health = health
 	remote.kills = maxi(remote.kills, kills)
+	remote.set_kit(kit)
 
 ## The scoreboard: the guest reports his own figures to the host, who knows everybody's and
 ## sends the whole table (his own row, the guest's, the squad's) back.

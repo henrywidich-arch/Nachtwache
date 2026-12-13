@@ -8,11 +8,11 @@ extends Node
 ## that asks whether there is a story or a last round answers as it does there.
 
 ## What can be put on the field, in the order of the menu: [kind, name on the button].
-const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["spiker", "STACHLER"], ["spiker2", "STACHLER 2"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"], ["monkey", "AFFE"], ["monkey_thrower", "BRÜLLAFFE"], ["ape", "SILBERRÜCKEN"]]
+const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["burster", "PLATZER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["spiker", "STACHLER"], ["spiker2", "STACHLER 2"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["harvester", "MÄHDRESCHER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"], ["monkey", "AFFE"], ["monkey_thrower", "BRÜLLAFFE"], ["ape", "SILBERRÜCKEN"]]
 ## The sharks, which only live in water: a click takes the survivor to the test pool
 ## (SharkPool) and puts them into it. [look, name on the button]
 const SHARKS := [["shark1", "HAI (VERSEUCHT)"], ["shark2", "HAI (BLAU)"]]
-const SOLDIERS := [["cru_assault", "ASSAULT"], ["cru_shotgunner", "BREACHER"], ["cru_heavy", "HEAVY"], ["cru_marksman", "MARKSMAN"], ["cru_medic", "MEDIC"], ["cru_commander", "COMMANDER"], ["cru_shield", "SHIELD"], ["cru_elite", "ELITE"]]
+const SOLDIERS := [["cru_assault", "ASSAULT"], ["cru_shotgunner", "BREACHER"], ["cru_heavy", "HEAVY"], ["cru_marksman", "MARKSMAN"], ["cru_medic", "MEDIC"], ["cru_commander", "COMMANDER"], ["cru_shield", "SHIELD"], ["cru_elite", "ELITE"], ["cru_fire", "FEUERSCHUTZ"], ["juggernaut", "JUGGERNAUT"]]
 const OPERATORS := [["phantom", "PHANTOM"], ["havoc", "HAVOC"], ["ghost", "GHOST"]]
 ## A whole C.R.U. squad as a late round sends it.
 const SQUAD := ["cru_commander", "cru_shield", "cru_assault", "cru_assault", "cru_shotgunner", "cru_heavy", "cru_marksman", "cru_medic", "cru_elite"]
@@ -24,7 +24,7 @@ const STRENGTHS := [1, 5, 10, 20, 30]
 const AMMO := {"off": "WIE IM EINSATZ", "reserve": "RESERVE ENDLOS", "magazine": "MAGAZIN ENDLOS"}
 const SLOW := [1.0, 0.5, 0.25]
 ## Whose lines can be played, in the order of the menu: [speaker, name on the button].
-const SPEAKERS := [["phantom", "PHANTOM"], ["havoc", "HAVOC"], ["ghost", "GHOST"], ["coleman", "COLEMAN"], ["nadja", "NADJA"], ["viper", "VIPER"], ["scorpion", "SCORPION"], ["raven", "RAVEN"], ["cru", "C.R.U. 1"], ["cru2", "C.R.U. 2"], ["cru3", "C.R.U. 3"], ["cru4", "C.R.U. 4"], ["shop", "HÄNDLERIN"]]
+const SPEAKERS := [["phantom", "PHANTOM"], ["havoc", "HAVOC"], ["ghost", "GHOST"], ["coleman", "COLEMAN"], ["nadja", "NADJA"], ["viper", "VIPER"], ["scorpion", "SCORPION"], ["raven", "RAVEN"], ["simon", "SIMON"], ["cru", "C.R.U. 1"], ["cru2", "C.R.U. 2"], ["cru3", "C.R.U. 3"], ["cru4", "C.R.U. 4"], ["shop", "HÄNDLERIN"]]
 ## Places to jump to: [name on the button, point of the map (CabinMap.points), a step
 ## aside so that nobody lands inside a table].
 const PLACES := [["HOF", "yard_south"], ["HALLE", "hall"], ["OBERGESCHOSS", "gallery"], ["LABOR", "lab"], ["LANDEPLATZ", "landing"], ["SCHEUNE", "barn"]]
@@ -105,6 +105,7 @@ func begin() -> void:
 
 ## Called when the test room is left: the night comes back as it was.
 func end() -> void:
+	game.kit.trial = ""
 	if not on:
 		return
 	on = false
@@ -288,6 +289,20 @@ func _one(kind: String, at: Vector3) -> Infected:
 		# Each button brings its own look of the Spiker.
 		enemy = game.spawn_enemy("spiker", kind)
 		enemy.position = at + Vector3(0, 0.08, 0)
+	elif kind == "harvester":
+		# Only one at a time, and with a run-up: some way off, where there is room for it.
+		for node in get_tree().get_nodes_in_group("infected"):
+			if node is Harvester and not (node as Harvester).dead:
+				return null
+		var land := FarmWreckage.of(game)
+		if land == null:
+			return null
+		enemy = game.spawn_enemy(kind)
+		var spot := land.open_near(player.global_position - player.global_basis.z * 24.0, 14)
+		if spot != Vector3.INF and spot.distance_to(player.global_position) > 12.0:
+			enemy.position = spot
+		at = enemy.position
+		(enemy as Harvester).yaw = atan2(at.x - player.global_position.x, at.z - player.global_position.z)
 	elif kind == "prowler_elite":
 		# The Prowler as it looks once it has fed (HiveProwler.ELITE_FROM).
 		enemy = game.spawn_enemy("prowler", "prowler_elite")
@@ -411,6 +426,32 @@ func arsenal() -> void:
 		player.inventory[id] = player.new_record(id)
 	game.hud.loadout()
 
+## (v1.00) Somebody else's kit, to be tried without buying him.
+func try_who(id: String) -> void:
+	var worn: Array = game.kit.gear.duplicate()
+	game.kit.trial = id
+	game.kit.begin(worn)
+
+## A cloud of one of the gases where he looks.
+func puff(kind: String) -> void:
+	var at: Vector3 = spots(1)[0]
+	if game.hive.on or game.cabin != game.farm:
+		game.gas.leak([at], kind)
+		return
+	var patch: Dictionary = game.gas._add(at, 60.0, 0.6, 5.0, true, kind)
+	patch["thrown"] = false
+	game.gas._explain(kind)
+
+func try_mask(level: int) -> void:
+	var player: Survivor = game.player
+	player.mask_level = clampi(level, 0, 4)
+	player.filter_left = player.filter_capacity()
+	game.kit.gain = ""
+	game.kit.gain_left = 0.0
+
+func lay(kind: String) -> void:
+	game.drop_pickup(spots(1)[0], kind)
+
 func heal() -> void:
 	game.player.health = 100.0
 
@@ -425,6 +466,15 @@ func set_squad(with: bool) -> void:
 			game.survivors.erase(mate)
 			mate.queue_free()
 		game.team.clear()
+
+## (v1.00) One companion is fetched to the survivor's side, with the first of the chosen
+## squad beside him. The choice of the menu stays as it is.
+func fetch(look: String) -> void:
+	var chosen: Array = game.profile.squad.duplicate()
+	set_squad(false)
+	game.profile.squad = [look, str(chosen[0]) if str(chosen[0]) != look else str(chosen[1])]
+	set_squad(true)
+	game.profile.squad = chosen
 
 # ---------------------------------------------------------------- the world
 
@@ -1023,9 +1073,10 @@ func say(who: String, cue: String, index: int, queued: bool = false) -> void:
 	var shown := "%s:  %s" % [Radio.NAMES[who], Radio.garbled(text) if fake else text]
 	voice_left = (length if length > 0.0 else 1.6) + 0.45
 	now_playing = shown if sound != "" else shown + "   (keine Aufnahme)"
-	# What comes over the radio shows where the radio shows; a call is only heard.
-	if radio_line or intruder:
-		game.hud.radio(shown, voice_left + 0.4, Operator.TINT if intruder else Color(0, 0, 0, 0))
+	# What comes over the radio shows where the radio shows; a call is only heard (but for
+	# those whose calls are read in the game too).
+	if radio_line or intruder or who in game.CAPTIONED:
+		game.hud.radio(shown, voice_left + 0.4, Operator.TINT if intruder else HiveDirector.INK.get(who, Color(0, 0, 0, 0)) if who in game.CAPTIONED else Color(0, 0, 0, 0))
 	game.hud.test_line()
 
 ## Plays everything a speaker has, one line after the other.

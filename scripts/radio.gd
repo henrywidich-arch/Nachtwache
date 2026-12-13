@@ -8,7 +8,7 @@ extends RefCounted
 
 const VOICE_FOLDER := "res://assets/voice/"
 ## How a speaker is named in the subtitle.
-const NAMES := {"coleman": "COLEMAN", "nadja": "NADJA", "viper": "VIPER", "scorpion": "SCORPION", "raven": "RAVEN", "cru": "C.R.U.", "cru2": "C.R.U.", "cru3": "C.R.U.", "cru4": "C.R.U.", "shop": "HÄNDLERIN", "phantom": "PHANTOM", "havoc": "HAVOC", "ghost": "GHOST"}
+const NAMES := {"coleman": "COLEMAN", "nadja": "NADJA", "viper": "VIPER", "scorpion": "SCORPION", "raven": "RAVEN", "cru": "C.R.U.", "cru2": "C.R.U.", "cru3": "C.R.U.", "cru4": "C.R.U.", "shop": "HÄNDLERIN", "phantom": "PHANTOM", "havoc": "HAVOC", "ghost": "GHOST", "simon": "SIMON"}
 ## cue -> [speaker, [variants]]
 const BASE_LINES := {
 	"intro_drop": ["coleman", ["Fireteam, you are over the drop point. Ropes out. Good hunting."]],

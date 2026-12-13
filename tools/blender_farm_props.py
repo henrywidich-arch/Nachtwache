@@ -55,12 +55,17 @@ SPEC = {
     "wizard": ((None, 0.36, None), 0),
     "purple": ((None, 0.32, None), 0),
     "doll": ((None, 0.46, None), 0),
+    # The weapon stall in the hall, after his picture "Befestigte Barrikade".
+    "shopbar": ((3.3, 1.0, 0.66), 0),
+    "sandbags": ((1.0, 0.72, 0.62), 0),
+    "worklight": ((None, 1.85, None), 0),
+    "ammochests": ((0.72, None, None), 0),
 }
 # Small things carry their texture at 1k.
-SMALL = ("jars", "boxes", "stool", "ammobox", "milkcan", "pumpkin", "gardentools", "stump", "barrel", "bobblehead", "wizard", "purple", "doll")
+SMALL = ("jars", "boxes", "stool", "ammobox", "milkcan", "pumpkin", "gardentools", "stump", "barrel", "bobblehead", "wizard", "purple", "doll", "ammochests")
 # Taken down to the tones of the farm at night; white enamel and china glare otherwise.
 TONE = {"china": 0.6, "cooker": 0.72, "fridge": 0.72, "outhouse": 0.55, "cart": 0.6, "roundbale": 0.5, "milkcan": 0.55, "sacks": 0.6,
-    "pickup": 0.75, "scarecrow": 0.75, "well": 0.7, "trough": 0.7, "trailer": 0.75, "doghouse": 0.75, "woodpile": 0.7, "stump": 0.7, "pumpkin": 0.7, "crate": 0.8}
+    "pickup": 0.75, "scarecrow": 0.75, "well": 0.7, "trough": 0.7, "trailer": 0.75, "doghouse": 0.75, "woodpile": 0.7, "stump": 0.7, "pumpkin": 0.7, "crate": 0.8, "sandbags": 0.75, "ammochests": 0.8}
 wanted = args[2:] or [n for n in SPEC if os.path.exists(os.path.join(src, n + ".glb"))]
 
 def bounds(o):

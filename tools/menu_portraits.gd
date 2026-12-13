@@ -2,7 +2,8 @@ extends SceneTree
 ## Head-and-shoulder pictures of every look for the menu (companion tiles on SPIELEN, the
 ## player card on the login page): the real SoldierVisual, lit like the skins preview, on a
 ## transparent ground. Writes assets/menu/portraits/<look>.png. Needs graphics:
-##   tools\godot_bg.ps1 -Render -GodotArgs "-s res://tools/menu_portraits.gd"
+##   tools\godot_bg.ps1 -Render -GodotArgs "-s res://tools/menu_portraits.gd -- --look=simon"
+## (without --look: all of them)
 
 const SIZE := 256
 
@@ -20,7 +21,13 @@ func _run() -> void:
 	show.size = Vector2(SIZE, SIZE)
 	root.add_child(show)
 	await _frames(4)
+	var only := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--look="):
+			only = arg.trim_prefix("--look=")
 	for look: String in Profile.SKINS:
+		if only != "" and look != only:
+			continue
 		if not SoldierVisual.LOOKS.has(look):
 			print("PORTRAIT_SKIP ", look)
 			continue

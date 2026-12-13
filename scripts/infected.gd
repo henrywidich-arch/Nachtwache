@@ -23,6 +23,15 @@ extends CharacterBody3D
 ## voice: growl when hunting. idle: sound while it has not noticed anyone. strike: sound
 ## of an attack. stagger: how it reacts to concentrated fire.
 const TYPES := {
+	# [harvester 2026-12-13] The combine harvester and its driver (Harvester, HarvesterVisual).
+	"harvester": {
+		"label": "MÄHDRESCHER", "visuals": ["harvester"], "harvester": true,
+		"voice": "", "idle": "", "strike": "", "pain": "", "death": "",
+		"health": 1200.0, "health_per_round": 90.0, "speed": 5.2, "speed_per_round": 0.0,
+		"damage": 0.0, "reach": 2.0, "attack_time": 1.0, "attack_gap": 1.0, "strike_at": 0.5,
+		"radius": 0.5, "height": 3.0, "head": 2.9, "head_size": 0.2, "head_factor": 1.0, "reward": 450, "score": 2200,
+		"stagger": ""
+	},
 	"mauler": {
 		"label": "MAULER", "visuals": ["mauler_hazmat", "mauler_female", "normalzombie", "normalzombie2", "zombiehelm"],
 		"voice": "growl", "idle": "moan", "strike": "attack", "pain": "pain", "death": "death",
@@ -38,9 +47,19 @@ const TYPES := {
 		# Two bodies, one enemy: the second ("boomer2") bursts wet and wide, see bursts_wet.
 		"label": "CHARGER", "visuals": ["charger", "boomer2"],
 		"voice": "charger_roar", "idle": "gurgle", "strike": "", "pain": "", "death": "",
-		"health": 85.0, "health_per_round": 4.0, "speed": 3.6, "speed_per_round": 0.05,
+		"health": 85.0, "health_per_round": 4.0, "speed": 3.1, "speed_per_round": 0.03,
 		"damage": 50.0, "reach": 2.3, "attack_time": 0.55, "attack_gap": 9.0, "strike_at": 9.0,
 		"radius": 0.42, "height": 1.8, "head": 1.5, "head_size": 0.2, "head_factor": 1.0, "reward": 35, "score": 150,
+		"stagger": "stumble"
+	},
+	# (v1.00, Henry) The small one that bursts ("Platzer", his Meshy figure with glowing growths): like the
+	# Charger, but lighter and a little quicker, with a smaller blast that hurts less (BURSTER_BLAST) - and it comes more often.
+	"burster": {
+		"label": "PLATZER", "visuals": ["burster"],
+		"voice": "growl", "idle": "gurgle", "strike": "", "pain": "", "death": "",
+		"health": 42.0, "health_per_round": 2.5, "speed": 3.4, "speed_per_round": 0.03,
+		"damage": 26.0, "reach": 1.7, "attack_time": 0.42, "attack_gap": 9.0, "strike_at": 9.0,
+		"radius": 0.3, "height": 1.65, "head": 1.36, "head_size": 0.17, "head_factor": 1.0, "reward": 20, "score": 110,
 		"stagger": "stumble"
 	},
 	"striker": {
@@ -207,7 +226,7 @@ const TYPES := {
 	"phantom": {
 		"label": "PHANTOM", "visuals": ["phantom"], "human": true, "role": "phantom", "operator": true,
 		"voice": "", "idle": "", "strike": "", "pain": "bot_hurt_male", "death": "bot_hurt_male",
-		"health": 1500.0, "health_per_round": 40.0, "speed": 4.0, "speed_per_round": 0.02,
+		"health": 1250.0, "health_per_round": 34.0, "speed": 4.0, "speed_per_round": 0.02,
 		"damage": 0.0, "reach": 1.2, "attack_time": 0.5, "attack_gap": 1.0, "strike_at": 0.2,
 		"radius": 0.32, "height": 1.9, "head": 1.62, "head_size": 0.16, "head_factor": 0.6, "reward": 350, "score": 1500,
 		"stagger": ""
@@ -215,7 +234,7 @@ const TYPES := {
 	"havoc": {
 		"label": "HAVOC", "visuals": ["havoc"], "human": true, "role": "havoc", "operator": true,
 		"voice": "", "idle": "", "strike": "", "pain": "bot_hurt_male", "death": "bot_hurt_male",
-		"health": 2100.0, "health_per_round": 55.0, "speed": 3.6, "speed_per_round": 0.02,
+		"health": 1750.0, "health_per_round": 46.0, "speed": 3.6, "speed_per_round": 0.02,
 		"damage": 0.0, "reach": 1.2, "attack_time": 0.5, "attack_gap": 1.0, "strike_at": 0.2,
 		"radius": 0.34, "height": 1.95, "head": 1.66, "head_size": 0.17, "head_factor": 0.6, "reward": 400, "score": 1700,
 		"stagger": ""
@@ -223,7 +242,7 @@ const TYPES := {
 	"ghost": {
 		"label": "GHOST", "visuals": ["ghost"], "human": true, "role": "ghost", "operator": true,
 		"voice": "", "idle": "", "strike": "", "pain": "bot_hurt_male", "death": "bot_hurt_male",
-		"health": 1250.0, "health_per_round": 35.0, "speed": 3.9, "speed_per_round": 0.02,
+		"health": 1050.0, "health_per_round": 30.0, "speed": 3.9, "speed_per_round": 0.02,
 		"damage": 0.0, "reach": 1.2, "attack_time": 0.5, "attack_gap": 1.0, "strike_at": 0.2,
 		"radius": 0.31, "height": 1.88, "head": 1.6, "head_size": 0.16, "head_factor": 0.6, "reward": 350, "score": 1500,
 		"stagger": ""
@@ -234,6 +253,26 @@ const TYPES := {
 		"health": 190.0, "health_per_round": 5.0, "speed": 1.9, "speed_per_round": 0.02,
 		"damage": 0.0, "reach": 1.2, "attack_time": 0.5, "attack_gap": 1.0, "strike_at": 0.2,
 		"radius": 0.32, "height": 1.8, "head": 1.52, "head_size": 0.16, "head_factor": 1.0, "reward": 70, "score": 320,
+		"stagger": ""
+	},
+	# (v1.00, Henry) Helix's fire brigade: fire hardly touches him (`fire`: the share of it that
+	# does) and he never burns. More of them come the more the survivors burn (Counters).
+	"cru_fire": {
+		"label": "C.R.U. FEUERSCHUTZ", "visuals": ["feuerschutz"], "human": true, "role": "fire", "fire": 0.06,
+		"voice": "", "idle": "", "strike": "", "pain": "bot_hurt_male", "death": "bot_hurt_male",
+		"health": 230.0, "health_per_round": 6.0, "speed": 3.3, "speed_per_round": 0.03,
+		"damage": 0.0, "reach": 1.2, "attack_time": 0.5, "attack_gap": 1.0, "strike_at": 0.2,
+		"radius": 0.32, "height": 1.84, "head": 1.55, "head_size": 0.17, "head_factor": 1.0, "reward": 90, "score": 400,
+		"stagger": "flinch"
+	},
+	# The Juggernaut: plates from head to foot and a shotgun. He walks straight up to whoever
+	# hides (Counters sends him into the cellar). The head is where he can be hurt.
+	"juggernaut": {
+		"label": "JUGGERNAUT", "visuals": ["juggernaut"], "human": true, "role": "juggernaut", "fire": 0.5, "tread": 1.05,
+		"voice": "", "idle": "", "strike": "", "pain": "bot_hurt_male", "death": "bot_hurt_male",
+		"health": 1100.0, "health_per_round": 55.0, "speed": 2.0, "speed_per_round": 0.0,
+		"damage": 0.0, "reach": 1.2, "attack_time": 0.5, "attack_gap": 1.0, "strike_at": 0.2,
+		"radius": 0.42, "height": 2.1, "head": 1.84, "head_size": 0.2, "head_factor": 0.9, "reward": 400, "score": 1800,
 		"stagger": ""
 	},
 	"healer": {
@@ -254,9 +293,14 @@ const TYPES := {
 	}
 }
 const CHARGER_BLAST := 4.3
+## The small one's blast: how far it reaches, and what it does to the infected around it.
+const BURSTER_BLAST := 2.7
+const BURSTER_HARM := 70.0
+## Infected that carry a blast in them and set it off at their prey.
+const BOMBS := ["charger", "burster"]
 ## Infected that are fights of their own: what a difficulty does to the health of the horde
 ## (the rule "brood", see Profile) leaves them as they are.
-const BROOD_APART := ["crusher", "stalker", "prowler", "shark", "boss"]
+const BROOD_APART := ["crusher", "juggernaut", "stalker", "prowler", "shark", "boss", "harvester"]
 ## Looks of the plain infected that are women: they get the female voices.
 const FEMALE_LOOKS := ["mauler_female", "hive_lab", "hive_office", "striker2"]
 ## How much tougher the heavier Striker (striker2) is than the plain one.
@@ -581,6 +625,8 @@ static func pick_look(type: Dictionary) -> String:
 static func visual_for(look: String, human: bool = false) -> InfectedVisual:
 	if look == "boss":
 		return BossVisual.new()
+	if look == "harvester":
+		return HarvesterVisual.new()
 	if look == "ripper":
 		return RipperVisual.new()
 	if look.begins_with("prowler"):
@@ -716,11 +762,6 @@ func _build_cloud() -> void:
 	cloud_lamp.position = Vector3(0, 1.5, -0.5)
 	add_child(cloud_lamp)
 	_drift(0.0)
-	if game.hud != null and game.is_playing() and game.medic_round != wave:
-		game.medic_round = wave
-		game.hud.announce("MEDIC", "Sein Gas stärkt jeden Infizierten, den es berührt: grüne Augen, grüner Schein. Schalte ihn zuerst aus.", 4.5)
-		if not puppet:
-			game.tell_once("medic", "medic_seen")
 
 ## Where wisp `index` of this Medic's gas lies right now.
 func wisp_position(index: int) -> Vector3:
@@ -793,6 +834,35 @@ func is_headshot(point: Vector3) -> bool:
 ## body at `point`, high enough - and the Crusher does not hold its forearm before its face.
 func head_struck(zone: bool, point: Vector3) -> bool:
 	return (zone or is_headshot(point)) and not guarding()
+
+## What of a bullet's harm gets through where it struck (asked after head_struck): all of it,
+## but for the metal of the harvester.
+## How far a blast is from what it can harm (INF: it does not reach it).
+func blast_gap(center: Vector3) -> float:
+	return (global_position + Vector3(0, 0.9, 0)).distance_to(center)
+
+## What a flamethrower has to be held at, and how well (the cosine of the angle).
+func flame_point() -> Vector3:
+	return global_position + Vector3(0, float(spec.height) * 0.55, 0)
+
+func flame_cone(wide: float) -> float:
+	return wide
+
+func in_ground_fire() -> bool:
+	return true
+
+func hide_share(_point: Vector3) -> float:
+	return 1.0
+
+## What of fire gets through to it; below FIRE_PROOF it does not catch fire at all.
+const FIRE_PROOF := 0.3
+
+func fire_share() -> float:
+	return float(spec.get("fire", 1.0))
+
+## Where a companion aims who does not aim at the head.
+func chest() -> Vector3:
+	return global_position + Vector3(0, float(spec.height) * 0.6, 0)
 
 ## True while the Crusher's forearm really is before its face (not on its way up, and not
 ## while it has taken it down to strike).
@@ -1011,7 +1081,6 @@ func show_cue(action: String, args: Array) -> void:
 			model.scream("roar")
 			game.sounds.play_at("roar", mouth(), 4.0, 0.85)
 			game.player.shake_from(global_position, 0.8, 22.0)
-			game.hud.announce("DER CRUSHER RAST", "Er ist schneller geworden – bleib in Bewegung!", 3.5)
 		"pounce":
 			model.pounce()
 			game.sounds.play_at("dog_bark", mouth())
@@ -1125,11 +1194,13 @@ func _physics_process(delta: float) -> void:
 		prey = quarry
 	elif repath_left <= 0 or not is_instance_valid(prey) or not prey.is_targetable():
 		prey = game.nearest_survivor(global_position, prey)
-	var target: Vector3 = prey.global_position
+	# (Somebody who cannot be seen is looked for where he vanished, and not struck: SurvivorKit.)
+	var lost: bool = game.kit.veiled(prey)
+	var target: Vector3 = game.kit.where(prey) if lost else prey.global_position
 	var offset := Vector2(target.x - global_position.x, target.z - global_position.z)
 	var distance := offset.length()
 	# A survivor on the storey above or below is out of reach however close it looks.
-	var same_floor := absf(target.y - global_position.y) < 1.4
+	var same_floor := absf(target.y - global_position.y) < 1.4 and not lost
 	if not alert:
 		lurk_left -= delta
 		if lurk_left <= 0.0 or (distance < NOTICE_RANGE and same_floor):
@@ -1168,6 +1239,9 @@ func _physics_process(delta: float) -> void:
 		pace *= ENRAGE_PACE
 	if shell == "on":
 		pace *= SHELL_PACE_ENRAGED if enraged else SHELL_PACE
+	pace *= game.kit.drag(self)
+	if lost:
+		pace *= 0.5 if distance > 1.2 else 0.0
 	var reach: float = spec.reach
 	# The Medic leaves the fighting to the others: with its prey in sight it stops a good
 	# way off and lets its cloud work.
@@ -1179,7 +1253,7 @@ func _physics_process(delta: float) -> void:
 		# Stunned or screaming: no steering.
 		held_left -= delta
 		pace = 0.0
-	elif kind == "charger":
+	elif kind in BOMBS:
 		if fuse_left < 0.0 and distance < reach and same_floor and _clear_line(target):
 			fuse_left = spec.attack_time
 			cue("fuse")
@@ -1505,7 +1579,7 @@ func _ambient(delta: float, look: Vector3, turn: bool) -> void:
 		growl_left = randf_range(3.5, 9.0)
 		if kind == "crusher":
 			game.sounds.play_at("roar", mouth(), -5.0)
-		elif kind == "charger" and (not alert or randf() < 0.5):
+		elif kind in BOMBS and (not alert or randf() < 0.5):
 			game.sounds.play_at("gurgle", mouth())
 		else:
 			game.sounds.play_at(str(voices.voice if alert else voices.idle), mouth(), 0.0 if alert else -3.0)
@@ -1911,7 +1985,7 @@ func shove(direction: Vector3, speed: float, seconds: float, damage: float, sour
 ## Set alight: it burns for `seconds`, which hurts it every half second; whoever lit it
 ## gets the credit (`source`: a teammate or the co-op partner, empty for the player).
 func ignite(seconds: float, source: Node = null, tame: bool = false) -> void:
-	if dead:
+	if dead or fire_share() < FIRE_PROOF:
 		return
 	if burn_left <= 0.0:
 		burn_tick = BURN_TICK
@@ -1929,7 +2003,7 @@ func _burn(delta: float) -> void:
 		burn_tick += BURN_TICK
 		# Fire goes round a shield.
 		game.blasting = true
-		receive_hit(BURN_DPS * BURN_TICK, Vector3(0, 0.2, 0) - facing(), false, burn_source if is_instance_valid(burn_source) else null)
+		receive_hit(BURN_DPS * BURN_TICK * fire_share(), Vector3(0, 0.2, 0) - facing(), false, burn_source if is_instance_valid(burn_source) else null)
 		game.blasting = false
 	if burn_left <= 0.0 and not dead:
 		cue("burn", [false])
@@ -1993,7 +2067,7 @@ func _die(direction: Vector3, headshot: bool, source: Node = null, overkill: boo
 	_retire()
 	game.enemy_defeated(self, not uncredited, headshot, source)
 	match kind:
-		"charger":
+		"charger", "burster":
 			# Shooting a Charger sets it off; the short delay lets chain reactions ripple.
 			cue("swell")
 			create_tween().tween_callback(_explode).set_delay(0.12)
@@ -2018,7 +2092,8 @@ func _explode() -> void:
 	cue("burst")
 	# One that burnt out (the sweeper's ability) still tears the infected around it apart,
 	# but does the survivors nothing.
-	game.explode(centre, CHARGER_BLAST, 0.0 if burn_tame else float(spec.damage), 110.0, "boomer" if bursts_wet() else "charger", self)
+	var small := kind == "burster"
+	game.explode(centre, BURSTER_BLAST if small else CHARGER_BLAST, 0.0 if burn_tame else float(spec.damage), BURSTER_HARM if small else 110.0, "burster" if small else ("boomer" if bursts_wet() else "charger"), self)
 	queue_free()
 
 ## True for the heavier Striker in the gas mask: more growths, and each bursts much harder.

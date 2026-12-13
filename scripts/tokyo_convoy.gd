@@ -457,7 +457,7 @@ func _aim(delta: float) -> void:
 
 ## A pack of them: ahead on the road (`s`), or round the firing place (s < 0).
 func _ambush(s: float, count: int) -> void:
-	var kinds := ["mauler", "mauler", "striker", "mauler", "charger", "ripper", "mauler", "striker"]
+	var kinds := ["mauler", "mauler", "striker", "burster", "charger", "ripper", "mauler", "striker"]
 	var places: Array = []
 	if s >= 0.0:
 		var pose := _pose(minf(s, length))

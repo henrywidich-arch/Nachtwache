@@ -142,7 +142,7 @@ static func _swatch(id: String, size: Vector2) -> Control:
 		picture.texture = (load(path) as Texture2D) if ResourceLoader.exists(path) else WeaponSkins.texture(Rewards.skin_of(id))
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	else:
-		picture.texture = SYMBOLS.icon({"gasmaske": "mask", "medpack": "medpack", "rucksack": "backpack"}.get(id, "use"))
+		picture.texture = SYMBOLS.icon({"gasmaske": "mask", "medpack": "medpack", "rucksack": "backpack"}.get(id, str((Rewards.GEAR.get(id, {}) as Dictionary).get("icon", "use"))))
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.modulate = WeaponSkins.RARITIES.gear.color
 	return picture
@@ -404,7 +404,7 @@ static func _kinds(rewards: Rewards) -> String:
 ## What the crates can give: every skin with its picture, rarity, weapon, boost and the
 ## levels whose crates have it, how often each comes, and the gear.
 static func pool(hud: SurvivalHUD, column: VBoxContainer) -> Control:
-	UI.header(hud, column, "WAS DRIN SEIN KANN", "SCHWER UND ALBTRAUM: ALLES, FÜR 1, 3 ODER 7 TAGE  ·  SKINS GANZ SELTEN DAUERHAFT (SCHWER 1 %, ALBTRAUM 3 %)  ·  LEICHT UND NORMAL: KEINE LEGENDÄREN SKINS, NUR 1 TAG, NIE DAUERHAFT", "crates")
+	UI.header(hud, column, "WAS DRIN SEIN KANN", "SCHWER UND ALBTRAUM: ALLES, FÜR 1, 3 ODER 7 TAGE  ·  LEICHT UND NORMAL: KEINE LEGENDÄREN SKINS, 1 TAG  ·  SKINS MANCHMAL DAUERHAFT (LEICHT UND NORMAL 6 %, SCHWER 10 %, ALBTRAUM 15 %)", "crates")
 	var total := 0.0
 	for entry: Array in Rewards.pool("hard"):
 		total += float(entry[1])

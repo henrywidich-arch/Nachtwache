@@ -163,10 +163,100 @@ func _bead(at: Vector3, radius: float, color: Color) -> MeshInstance3D:
 	beacons.append(bead)
 	return bead
 
+# ---------------------------------------------------------------- Ghost's suit
+
+## What lies behind him, bent by his shape: hard to make out, but never quite gone.
+const CLOAK_CODE := """shader_type spatial;
+render_mode unshaded, shadows_disabled;
+uniform sampler2D screen : hint_screen_texture, filter_linear;
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	float rim = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 2.2);
+	vec2 ripple = vec2(sin(UV.y * 90.0 + TIME * 5.0), cos(UV.x * 80.0 - TIME * 4.0)) * 0.0025;
+	vec3 behind = textureLod(screen, SCREEN_UV + n.xy * 0.028 + ripple, 0.0).rgb;
+	ALBEDO = behind * (0.68 - rim * 0.25) + vec3(0.1, 0.15, 0.19) * rim * 0.45 + vec3(0.006, 0.009, 0.012);
+}
+"""
+static var cloak_skin: ShaderMaterial
+var cloaked := false
+var cloak_shown := false
+## Seconds in which the suit fails for a moment: a hit, a shot, switching on and off.
+var glitch := 0.0
+
+func set_cloak(on: bool) -> void:
+	cloaked = on
+	glitch = 0.45
+
+func _show_cloak(delta: float) -> void:
+	glitch = maxf(0.0, glitch - delta)
+	if firing and cloaked:
+		glitch = maxf(glitch, 0.12)
+	var wanted := cloaked and not dying
+	if glitch > 0.0 and (cloaked or cloak_shown):
+		wanted = fmod(Time.get_ticks_msec() * 0.001, 0.11) < 0.05
+		if not cloaked and glitch < 0.05:
+			wanted = false
+	if wanted == cloak_shown:
+		return
+	cloak_shown = wanted
+	if cloak_skin == null:
+		cloak_skin = ShaderMaterial.new()
+		cloak_skin.shader = Shader.new()
+		cloak_skin.shader.code = CLOAK_CODE
+	var meshes: Array = [mesh_instance]
+	if soldier.gun != null:
+		meshes.append_array(soldier.gun.find_children("*", "MeshInstance3D", true, false).filter(func(node: Node) -> bool: return not soldier.flash.is_ancestor_of(node)))
+	for node: MeshInstance3D in meshes:
+		if wanted:
+			node.set_meta("bare", node.material_override)
+			node.material_override = cloak_skin
+		elif node.has_meta("bare"):
+			node.material_override = node.get_meta("bare")
+			node.remove_meta("bare")
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if wanted else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if lamp != null:
+		lamp.visible = not cloaked and not dying
+
+# ---------------------------------------------------------------- Phantom's rush
+
+## While he rushes he leaves pictures of himself behind that fade.
+const RUSH_EVERY := 0.14
+const RUSH_FADE := 0.55
+static var rush_skin: StandardMaterial3D
+var rush_left := 0.0
+var rush_next := 0.0
+
+func _show_rush(delta: float) -> void:
+	if rush_left <= 0.0:
+		return
+	rush_left -= delta
+	rush_next -= delta
+	if rush_next > 0.0 or mesh_instance == null or DisplayServer.get_name() == "headless":
+		return
+	rush_next = RUSH_EVERY
+	if rush_skin == null:
+		rush_skin = StandardMaterial3D.new()
+		rush_skin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rush_skin.albedo_color = Color(0.05, 0.13, 0.18)
+		rush_skin.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		rush_skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var still := MeshInstance3D.new()
+	still.mesh = mesh_instance.bake_mesh_from_current_skeleton_pose()
+	still.material_override = rush_skin
+	still.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	still.top_level = true
+	get_parent().get_parent().add_child(still)
+	still.global_transform = mesh_instance.global_transform
+	var fade := still.create_tween()
+	fade.tween_property(still, "transparency", 1.0, RUSH_FADE)
+	fade.tween_callback(still.queue_free)
+
 ## The real movement of the body picks the clip: standing, walking, running, backing off.
 func animate(delta: float, _speed: float) -> void:
 	busy_left = maxf(0.0, busy_left - delta)
 	travel = 0.0
+	_show_cloak(delta)
+	_show_rush(delta)
 	var here := global_position
 	var velocity := Vector3.ZERO
 	if last_position != Vector3.INF and delta > 0.0:
@@ -189,15 +279,18 @@ func attack(_duration: float, _strike_at: float = 0.36, _clip_name: String = "")
 func pounce() -> void:
 	pass
 
-func hit(from_side: float, _strength: float = 1.0) -> void:
-	soldier.hit(from_side)
+## Every hit shows: it jerks him round and back, the harder the more of him it took (and he
+## bleeds, see Survivor._fire). Who is very heavy hardly moves (LOOKS, "sway").
+func hit(from_side: float, strength: float = 1.0) -> void:
+	soldier.hit(from_side, clampf(1.15 + strength, 1.15, 1.9))
+	glitch = maxf(glitch, 0.3)
 
 func pick_flinch() -> String:
 	return "flinch"
 
 func stagger(_heavy: bool, _clip_name: String = "") -> float:
-	soldier.hit(1.0 if randf() < 0.5 else -1.0)
-	busy_left = 0.3
+	soldier.hit(1.0 if randf() < 0.5 else -1.0, 2.4)
+	busy_left = 0.42
 	return busy_left
 
 func scream(_clip_name: String = "scream") -> float:
@@ -209,6 +302,9 @@ func pick_death(forward: bool, headshot: bool = false, side: float = 0.0, hard: 
 	return str((InfectedVisual.DEATHS[InfectedVisual.death_pool(forward, headshot, side, hard)] as Array).pick_random())
 
 func die(clip_name: String) -> void:
+	cloaked = false
+	rush_left = 0.0
+	_show_cloak(1.0)
 	dying = true
 	state = "dead"
 	soldier.fall(clip_name == "forward", clip_name)

@@ -39,28 +39,29 @@ const TASKS := {
 	"rescue": {"title": "Nadjas Tür hacken", "reward": 400, "score": 2500, "limit": 0.0, "story": true},
 	"evac": {"title": "Nadja ausfliegen", "reward": 0, "score": 3000, "limit": 0.0, "story": true}
 }
+## (v1.00, Henry) Everything that is held or waited for takes about a third less than it did.
 ## need: seconds [E] has to be held (0: it is not used by hand). verb: what the prompt
 ## says. mark: label of the marker.
 const ITEMS := {
 	"corpse": {"need": 1.4, "verb": "Zugangscode bergen", "mark": "CODE"},
-	"generator": {"need": 1.8, "verb": "Generator starten", "mark": "GENERATOR"},
-	"breaker": {"need": 1.0, "verb": "Sicherung einschalten", "mark": "SICHERUNG"},
-	"crate": {"need": 2.0, "verb": "Kiste öffnen", "mark": "KISTE"},
-	"antenna": {"need": 2.5, "verb": "Funkmast einschalten", "mark": "FUNKMAST"},
+	"generator": {"need": 1.2, "verb": "Generator starten", "mark": "GENERATOR"},
+	"breaker": {"need": 0.7, "verb": "Sicherung einschalten", "mark": "SICHERUNG"},
+	"crate": {"need": 1.3, "verb": "Kiste öffnen", "mark": "KISTE"},
+	"antenna": {"need": 1.5, "verb": "Funkmast einschalten", "mark": "FUNKMAST"},
 	"zone": {"need": 0.0, "verb": "", "mark": "POSITION"},
 	"case": {"need": 1.4, "verb": "Probenkoffer bergen", "mark": "PROBE"},
 	"drive": {"need": 1.6, "verb": "Festplatte ziehen", "mark": "DATEN"},
 	"module": {"need": 1.5, "verb": "Hack-Modul aufnehmen", "mark": "MODUL"},
-	"hack": {"need": 1.6, "verb": "Hack-Modul anbringen", "mark": "HACK"},
+	"hack": {"need": 1.0, "verb": "Hack-Modul anbringen", "mark": "HACK"},
 	"lz": {"need": 0.0, "verb": "", "mark": "LANDEPLATZ"}
 }
 ## Tasks whose device has to run for a while. It stalls when it has been beaten up, and
 ## the hack module also jams by itself. seconds: running time. health: what it takes.
 ## jams: how often it stops of its own accord. running/down: radio cues. again: prompt.
 const RUNNERS := {
-	"generator": {"seconds": 80.0, "health": 260.0, "jams": 0, "running": "generator_running", "down": "generator_down", "again": "Generator neu starten", "lost": "GENERATOR AUSGEFALLEN"},
-	"hack": {"seconds": 75.0, "health": 320.0, "jams": 1, "running": "hack_installed", "down": "hack_jam", "again": "Hack neu starten", "lost": "HACK UNTERBROCHEN"},
-	"rescue": {"seconds": 95.0, "health": 360.0, "jams": 2, "running": "hack2_installed", "down": "hack_jam", "again": "Hack neu starten", "lost": "HACK UNTERBROCHEN"}
+	"generator": {"seconds": 55.0, "health": 260.0, "jams": 0, "running": "generator_running", "down": "generator_down", "again": "Generator neu starten", "lost": "GENERATOR AUSGEFALLEN"},
+	"hack": {"seconds": 52.0, "health": 320.0, "jams": 1, "running": "hack_installed", "down": "hack_jam", "again": "Hack neu starten", "lost": "HACK UNTERBROCHEN"},
+	"rescue": {"seconds": 65.0, "health": 360.0, "jams": 2, "running": "hack2_installed", "down": "hack_jam", "again": "Hack neu starten", "lost": "HACK UNTERBROCHEN"}
 }
 ## Radio cues that differ from "<kind>_start" and "<kind>_done" ("" = the story speaks).
 const START_CUES := {"module": "", "hack": "", "rescue": "", "evac": "evac_start"}
@@ -71,15 +72,15 @@ const USE_RANGE := 2.4
 const ANTENNA_TAG := Vector3(0.843, 1.36, 0.08)
 const PICKUPS := ["corpse", "case", "drive", "module"]
 ## Seconds the generator has to run (kept for the tests; see RUNNERS).
-const GENERATOR_SECONDS := 80.0
+const GENERATOR_SECONDS := 55.0
 const GENERATOR_HEALTH := 260.0
 ## A generator nobody has started after this many seconds is given up.
 const START_SECONDS := 110.0
 ## Holding a position: its radius and the seconds somebody has to stand in it.
 const ZONE_RADIUS := 4.5
-const ZONE_SECONDS := 45.0
+const ZONE_SECONDS := 30.0
 ## Seconds until the helicopter is down once the evacuation has begun.
-const EVAC_SECONDS := 80.0
+const EVAC_SECONDS := 60.0
 ## Seconds a dropped crate hangs on its parachute.
 const DROP_SECONDS := 7.0
 ## Seconds between two appearances of the Stalker.
@@ -338,7 +339,6 @@ func begin_round(number: int) -> void:
 	var zone := "" if claim.solo else str(entry.get("gas", ""))
 	game.cabin.set_gas(zone)
 	if zone != "":
-		game.notice("GIFTNEBEL  ·  %s" % CabinMap.GAS_ZONES[zone].label, "Gas zieht über den Hof. In den Gebäuden bist du sicher.", 5.0)
 		gas_brief = 12.0
 	trickle_left = 6.0
 	report_left = 0.0
@@ -1432,6 +1432,10 @@ func _aim_bounds(prop: Node3D, item: Dictionary) -> void:
 						box = prop.global_transform.affine_inverse() * seen
 					break
 			prop.set_meta("interaction_bounds", box)
+		"antenna":
+			# (v1.00) The whole control box, not only its lamp: that is a "Tag", which counts for
+			# nothing here, so one had to aim at the bare ground in front of the box.
+			prop.set_meta("interaction_bounds", AABB(Vector3(0.8, 0.05, -0.45), Vector3(0.6, 1.55, 0.9)))
 		"drive":
 			var bay := Vector3(0, 1.2, -0.7)
 			if int(prop.get_meta("server", -1)) >= 0:

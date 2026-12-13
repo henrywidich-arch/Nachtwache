@@ -21,7 +21,7 @@ const START_FUEL := 20
 const CAN_FUEL := 70
 const FUEL := 160
 ## Seconds the gate's power takes to come up once it is switched on.
-const POWER_SECONDS := 25.0
+const POWER_SECONDS := 17.0
 ## Seconds of flame a growth takes to burn away.
 const GROWTH_HP := {"box": 1.6, "gate": 3.2, "station": 1.2}
 const GREEN := Color("3d6b22")
