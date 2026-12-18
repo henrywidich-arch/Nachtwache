@@ -53,7 +53,7 @@ func export_friends() -> Array:
 	var bodies: Array = []
 	for node in game.mates.get_children():
 		if node is Teammate and not node.is_queued_for_deletion():
-			bodies.append([str(node.get_instance_id()), node.look, node.global_position, node.rotation.y, node.velocity, node.down, node.lifted, node.health, node.max_health, game.team.has(node), node.visual.weapon_id if node.visual != null else ""])
+			bodies.append([str(node.get_instance_id()), node.look, node.global_position, node.rotation.y, node.velocity, node.down, node.lifted, node.health, node.max_health, game.team.has(node), node.visual.weapon_id if node.visual != null else "", game.squad_order])
 	for entry: Dictionary in director.puppets:
 		if is_instance_valid(entry.node) and not entry.node.is_queued_for_deletion():
 			bodies.append([str(entry.node.get_instance_id()), str(entry.look), entry.node.global_position, entry.node.rotation.y, Vector3.ZERO, false, 0.0])
@@ -164,6 +164,8 @@ func _adopt_friends(bodies: Array) -> void:
 		entry.health = float(data[7]) if data.size() > 7 else 100.0
 		entry.maximum = float(data[8]) if data.size() > 8 else 100.0
 		entry.in_team = bool(data[9]) if data.size() > 9 else false
+		if entry.in_team and data.size() > 11 and str(data[11]) in game.ORDERS:
+			game.squad_order = str(data[11])
 		# (A companion that took up another weapon at a counter carries it here too.)
 		if data.size() > 10 and str(data[10]) != "" and str(data[10]) != (entry.body as SoldierVisual).weapon_id:
 			(entry.body as SoldierVisual).swap_weapon(str(data[10]))

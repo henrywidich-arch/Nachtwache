@@ -9,6 +9,13 @@ const FOLDER := "res://assets/sounds/"
 ## Mix per sound: [level in dB, random pitch spread, priority]. A higher priority keeps
 ## its voice when rapid fire uses up the pool.
 const MIX := {
+	# (2026-12-13) The player's own blow, and the events of the farm (FarmEvents).
+	"push_swing": [-4.0, 0.06, 1], "push_hit": [0.0, 0.08, 1], "push_male": [-5.0, 0.05, 1], "push_female": [-5.0, 0.05, 1],
+	"fire_zombie": [-4.0, 0.08, 0], "bear_roar": [3.0, 0.05, 2], "bear_growl": [-3.0, 0.08, 1], "bear_attack": [0.0, 0.06, 1], "bear_death": [1.0, 0.04, 2],
+	"bio_screech": [2.0, 0.06, 2], "bio_growl": [-3.0, 0.08, 1], "bio_death": [0.0, 0.05, 2],
+	"heli_fail": [4.0, 0.0, 2], "heli_crash": [5.0, 0.02, 2], "lightning_strike": [5.0, 0.03, 2], "lamp_break": [0.0, 0.06, 1],
+	# (v1.01) Boards that are prised off, nailed on, beaten against and broken (FarmBoards).
+	"board_creak": [-2.0, 0.08, 1], "board_pop": [-1.0, 0.07, 1], "board_nail": [-1.0, 0.05, 1], "board_bang": [0.0, 0.08, 1], "board_break": [1.0, 0.08, 1],
 	"shot": [-3.0, 0.045, 0], "p90": [-5.0, 0.05, 0], "badger": [-3.0, 0.04, 0],
 	"click": [-8.0, 0.03, 0], "mag_out": [-8.0, 0.04, 1], "mag_in": [-7.0, 0.04, 1], "bolt": [-7.0, 0.04, 1], "equip": [-6.0, 0.06, 1],
 	"hurt": [-5.0, 0.08, 1], "step_wood": [-15.0, 0.1, 0], "step_grass": [-13.0, 0.1, 0],
@@ -20,7 +27,7 @@ const MIX := {
 	"growl": [-6.0, 0.1, 0], "growl_female": [-7.0, 0.08, 0], "pain": [-6.0, 0.1, 0], "death": [-3.0, 0.1, 1],
 	"gurgle": [-5.0, 0.1, 0], "screech": [-8.0, 0.08, 0], "roar": [2.0, 0.05, 2],
 	"thunder": [-5.0, 0.08, 2], "wind": [-10.0, 0.0, 2], "rain": [-2.0, 0.0, 2],
-	"shotgun": [2.0, 0.04, 1], "autoshotgun": [0.0, 0.04, 1], "shotgun_pump": [-4.5, 0.04, 1], "shell_in": [-7.0, 0.06, 1],
+	"shotgun": [2.0, 0.04, 1], "autoshotgun": [1.5, 0.03, 1], "shotgun_pump": [-4.5, 0.04, 1], "shell_in": [-7.0, 0.06, 1],
 	"pistol": [-4.0, 0.05, 0], "revolver": [0.0, 0.04, 1], "sniper": [3.0, 0.03, 1], "launcher": [0.0, 0.05, 1], "minigun": [-6.0, 0.06, 0], "minigun_spin": [-10.0, 0.0, 1],
 	"heli": [0.0, 0.0, 2], "beep": [-8.0, 0.0, 1], "ump": [-3.0, 0.04, 0], "ump_sil": [-4.0, 0.04, 0], "ak": [-1.0, 0.04, 0], "ak_sil": [-4.0, 0.04, 0], "mg": [-1.0, 0.05, 0],
 	"mg2": [-1.0, 0.05, 0],
@@ -101,6 +108,9 @@ const SPECS := {
 	"ring": [3.4, 22050], "glitch": [0.34, 22050]
 }
 const STAND_INS := {
+	"push_swing": "swipe", "push_hit": "thud", "push_male": "hurt", "push_female": "hurt", "fire_zombie": "growl",
+	"bear_roar": "roar", "bear_growl": "growl", "bear_attack": "roar", "bear_death": "roar", "bio_screech": "screech", "bio_growl": "growl", "bio_death": "roar",
+	"heli_fail": "wind", "heli_crash": "explosion", "lightning_strike": "explosion", "lamp_break": "hit",
 	"badger": "p90", "mag_out": "click", "mag_in": "click", "bolt": "click", "equip": "click",
 	"step_grass": "step_wood", "headshot": "hit", "clear": "buy", "shutter_open": "thud", "shutter_close": "thud",
 	"growl_female": "growl", "pain": "growl", "death": "growl",
@@ -117,6 +127,7 @@ const STAND_INS := {
 	"g36_mag_out": "click", "g36_mag_in": "click", "g36_bolt": "click",
 	"mp7": "p90", "mp7_sil": "p90", "hornet": "p90", "hornet_sil": "p90", "brass": "click",
 	"wirbel": "shot", "wirbel_sil": "p90", "falke": "shot", "falke_sil": "p90",
+	"board_creak": "thud", "board_pop": "thud", "board_nail": "thud", "board_bang": "thud", "board_break": "thud",
 	"harvester_reel": "wind", "harvester_crash": "thud", "harvester_clang": "thud", "harvester_mow": "hit", "truck_horn": "click", "truck_hydraulic": "wind",
 	"m32_open": "click", "m32_shell": "click", "m32_close": "click", "m32_turn": "click", "shell_flight": "wind",
 	"soldat_body": "hit", "soldat_head": "hit", "soldat_kill": "squish",
@@ -175,6 +186,8 @@ var voices: Array[AudioStreamPlayer] = []
 var spatial: Array[AudioStreamPlayer3D] = []
 var menu_voice: AudioStreamPlayer
 var ambience: AudioStreamPlayer
+var rain_db := 0.0
+var wind_db := 0.0
 var rain: AudioStreamPlayer
 ## No rain is heard (the test room by daylight).
 var dry := false
@@ -494,7 +507,13 @@ func _start(voice: Node, kind: String, volume: float, pitch: float) -> void:
 	voice.play()
 
 ## `volume` is an offset in dB on top of the sound's level in the mix.
+func _inside_simulation() -> bool:
+	var owner_game := get_parent()
+	return owner_game != null and "music" in owner_game and owner_game.music is MusicDirector and owner_game.music.in_tokyo()
+
 func play_sound(kind: String, volume: float = 0.0, pitch: float = 1.0) -> void:
+	if kind in ["glitch", "beep", "radio"] and _inside_simulation():
+		return
 	if hush:
 		return
 	var voice := _claim(voices, int(MIX[kind][2]))
@@ -762,7 +781,7 @@ func play_voice(path: String, fake: bool = false) -> float:
 	radio_voice.play()
 	var length := radio_voice.stream.get_length() / radio_voice.pitch_scale
 	breaks.clear()
-	if fake:
+	if fake and not _inside_simulation():
 		# Where the line breaks up: the first one early, so that nobody can miss it.
 		var at := randf_range(0.5, 1.1)
 		while at < length - 0.4:
@@ -819,8 +838,16 @@ func speak_at(path: String, where: Vector3, volume: float = 0.0) -> float:
 func play_menu(kind: String, volume: float = 0.0) -> void:
 	_start(menu_voice, kind, volume, 1.0)
 
-func set_shelter(indoors: bool) -> void:
+# Room size, damping and wet mix. The running effect blends across thresholds.
+const SPACES := {
+	"barn": Vector3(0.61,0.54,0.14), "cellar": Vector3(0.34,0.39,0.17),
+	"tunnel": Vector3(0.87,0.31,0.21), "labs": Vector3(0.53,0.36,0.15)
+}
+var acoustics := Vector3(0.8,0.35,0.07)
+
+func set_shelter(indoors: bool, space: String = "") -> void:
 	sheltered = indoors
+	acoustics = SPACES.get(space,Vector3(0.3,0.65,0.11) if indoors else Vector3(0.8,0.35,0.07))
 
 func _process(delta: float) -> void:
 	_break_up(delta)
@@ -830,12 +857,12 @@ func _process(delta: float) -> void:
 		return
 	var blend := minf(1.0, delta * 3.0)
 	weather_filter.cutoff_hz = lerpf(weather_filter.cutoff_hz, 1300.0 if sheltered else 9500.0, blend)
-	rain.volume_db = lerpf(rain.volume_db, -80.0 if dry else float(MIX.rain[0]) + (-7.0 if sheltered else 0.0), blend)
-	ambience.volume_db = lerpf(ambience.volume_db, float(MIX.wind[0]) + (-6.0 if sheltered else 0.0), blend)
+	rain.volume_db = lerpf(rain.volume_db, -80.0 if dry else float(MIX.rain[0]) + rain_db + (-7.0 if sheltered else 0.0), blend)
+	ambience.volume_db = lerpf(ambience.volume_db, float(MIX.wind[0]) + wind_db + (-6.0 if sheltered else 0.0), blend)
 	# A small boxy room inside, a wide open echo in the yard.
-	room.room_size = lerpf(room.room_size, 0.3 if sheltered else 0.8, blend)
-	room.damping = lerpf(room.damping, 0.65 if sheltered else 0.35, blend)
-	room.wet = lerpf(room.wet, 0.11 if sheltered else 0.07, blend)
+	room.room_size = lerpf(room.room_size, acoustics.x, blend)
+	room.damping = lerpf(room.damping, acoustics.y, blend)
+	room.wet = lerpf(room.wet, acoustics.z, blend)
 
 func stop_all() -> void:
 	for voice in voices:

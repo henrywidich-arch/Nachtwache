@@ -254,6 +254,8 @@ static func face(look: String) -> Texture2D:
 
 ## The side picture of a firearm (tools/menu_weapon_thumbs.gd), or null.
 static func weapon_picture(id: String) -> Texture2D:
+	if id == "mp7":
+		return load("res://assets/menu/items/mp7.res") as Texture2D
 	var path := "res://assets/menu/weapons/%s.png" % id
 	if ResourceLoader.exists(path):
 		return load(path) as Texture2D

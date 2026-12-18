@@ -273,6 +273,9 @@ static func deal(seed_value: int, places: Array) -> Dictionary:
 		if pick != "":
 			taken[pick] = true
 			out[index] = pick
+	var prize := armoury_site(seed_value,places,out)
+	if prize >= 0:
+		out[prize] = "adler"
 	return out
 
 # ---------------------------------------------------------------- rare weapons
@@ -317,7 +320,7 @@ static func deal_rare(seed_value: int, places: Array, dealt: Dictionary) -> Dict
 	order.sort()
 	var out: Dictionary = {}
 	for index: int in order:
-		if rng.randf() < (RARE_SEALED if bool(places[index].sealed) else RARE_PLAIN):
+		if dealt[index] != "adler" and rng.randf() < (RARE_SEALED if bool(places[index].sealed) else RARE_PLAIN):
 			out[index] = rare_of(rng, str(dealt[index]))
 	return out
 
@@ -372,6 +375,17 @@ func _rare_in(site: Dictionary) -> Dictionary:
 
 ## A night begins at a checkpoint (the director says so). At "landing" it is a new night;
 ## anywhere else it is the night that was lost, taken up again.
+static func armoury_site(seed_value: int, places: Array, dealt: Dictionary) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value,"adler"])
+	if rng.randf() >= 0.25:
+		return -1
+	var candidates: Array[int] = []
+	for index in range(places.size()):
+		if dealt.has(index) and bool(places[index].sealed):
+			candidates.append(index)
+	return -1 if candidates.is_empty() else candidates[rng.randi_range(0,candidates.size()-1)]
+
 func begin(from: String) -> void:
 	on = true
 	map = director.map
@@ -436,7 +450,9 @@ func keep(id: String) -> void:
 		states[str(site.id)] = {"state": site.state, "holds": site.holds, "record": (site.record as Dictionary).duplicate(true), "offers": (site.offers as Array).duplicate(), "left": site.left, "known": site.known}
 	var found: Array[String] = []
 	var rares: Dictionary = {}
-	for weapon in WeaponFinds.found_only():
+	var recoverable := WeaponFinds.found_only()
+	recoverable.append("adler")
+	for weapon in recoverable:
 		if game.player.inventory.has(weapon):
 			found.append(weapon)
 			# (A rare one stays rare, with the parts it came with.)

@@ -1,7 +1,7 @@
 class_name WeaponFinds
 extends Node
-## Who gets which weapon. On the farm the shop sells them all (Henry, 2026-12-12) and there
-## are no crates. On every other map:
+## Who gets which weapon. On the farm the shop sells the regular weapons. A drilled case
+## may offer the Adler. On every other map:
 ##   - STANDARD: sold in the shop, always.
 ##   - everything else but the special weapons: FOUND. A find is always a choice of one out
 ##     of three (deal_three), and one of the three suits the class in force (FITS).
@@ -45,8 +45,10 @@ static func sells(id: String) -> bool:
 	return STANDARD.has(id)
 
 ## Whether the shop of the map that is played sells it: on the farm and in the test room
-## everything but the special weapons, elsewhere the standard ones.
+## regular weapons, elsewhere the standard ones. The Adler is for sealed finds only.
 func stocks(id: String) -> bool:
+	if id == "adler":
+		return game.sandbox.on
 	return sells(id) or (full_shop() and Survivor.kind_of(id) != "special")
 
 func full_shop() -> bool:
@@ -56,7 +58,7 @@ func full_shop() -> bool:
 static func found_only() -> Array[String]:
 	var out: Array[String] = []
 	for id: String in Survivor.ORDER:
-		if not STANDARD.has(id) and Survivor.kind_of(id) != "special":
+		if id != "adler" and not STANDARD.has(id) and Survivor.kind_of(id) != "special":
 			out.append(id)
 	return out
 
@@ -96,11 +98,42 @@ static func deal_three(rng: RandomNumberGenerator, class_id: String, owned: Arra
 
 ## A night begins.
 func clear() -> void:
+	police_at = Vector3.INF
+	armoury_at = Vector3.INF
 	pending.clear()
 	sent = 0
 	_remove()
 
 ## Whether there are crates where this night is played.
+var armoury_at := Vector3.INF
+
+# A personal rooftop choice after decoding the patrol radio. A sealed armoury
+# has priority and can be collected independently, even if discovered later.
+var police_at := Vector3.INF
+
+func patrol(at: Vector3, night_seed: int) -> void:
+	if police_at != Vector3.INF:
+		return
+	police_at = at
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("police-%d" % night_seed)
+	pending.insert(0 if armoury_at == Vector3.INF else 1, deal_three(rng, game.skills.chosen, game.player.inventory.keys(), 620))
+	_place()
+
+# Personal choice after the squad breaks the seal. Leave normal crate rolls alone.
+func armoury(at: Vector3) -> void:
+	if armoury_at != Vector3.INF or game.player.inventory.has("adler"):
+		return
+	armoury_at = at
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var options := deal_three(rng, game.skills.chosen, game.player.inventory.keys(), 950, "adler")
+	options.erase("adler")
+	options.push_front("adler")
+	pending.push_front(options)
+	_remove()
+	_place()
+
 func _here() -> bool:
 	return not game.sandbox.on and (game.hive.endless if game.hive.on else (on_farm or not full_shop()))
 
@@ -133,7 +166,7 @@ func _place() -> void:
 	if is_instance_valid(crate):
 		return
 	crate = null
-	var at := _spot()
+	var at := armoury_at if armoury_at != Vector3.INF else (police_at if police_at != Vector3.INF else _spot())
 	if at == Vector3.INF:
 		# (No free ground by the shop: nobody goes without his choice.)
 		at = game.player.global_position
@@ -143,7 +176,7 @@ func _place() -> void:
 	game.cabin.add_child(crate)
 	crate.global_position = at
 	var shop := _shop()
-	crate.rotation.y = atan2(shop.x - at.x, shop.z - at.z) + PI / 2
+	crate.rotation.y = 0.0 if armoury_at != Vector3.INF or police_at != Vector3.INF else atan2(shop.x - at.x, shop.z - at.z) + PI / 2
 
 ## The weapon shop; in the simulation hall the locker that is nearest.
 func _shop() -> Vector3:
@@ -183,7 +216,7 @@ func _spot() -> Vector3:
 	return Vector3.INF
 
 func _at_hand() -> bool:
-	if not is_instance_valid(crate) or pending.is_empty() or not _here():
+	if not is_instance_valid(crate) or pending.is_empty() or (armoury_at == Vector3.INF and police_at == Vector3.INF and not _here()):
 		return false
 	var off: Vector3 = crate.global_position - game.player.global_position
 	if absf(off.y) > 1.5 or Vector2(off.x, off.z).length() > REACH:
@@ -199,7 +232,7 @@ func focused_object() -> Node3D:
 
 func markers() -> Array:
 	# (Close by its own sign says it.)
-	if not is_instance_valid(crate) or pending.is_empty() or (game.phase != "preparing" and not game.hive.on) or crate.global_position.distance_to(game.player.global_position) < 4.0:
+	if not is_instance_valid(crate) or pending.is_empty() or (armoury_at == Vector3.INF and game.phase != "preparing" and not game.hive.on) or crate.global_position.distance_to(game.player.global_position) < 4.0:
 		return []
 	return [{"pos": crate.global_position + Vector3(0, 1.0, 0), "text": "WAFFENKISTE", "side": true}]
 
@@ -213,6 +246,10 @@ func use() -> bool:
 func _take(id: String) -> void:
 	if pending.is_empty() or not (pending[0] as Array).has(id):
 		return
+	if armoury_at != Vector3.INF:
+		armoury_at = Vector3.INF
+	else:
+		police_at = Vector3.INF
 	pending.pop_front()
 	var player: Survivor = game.player
 	var old := player.to_replace(id)

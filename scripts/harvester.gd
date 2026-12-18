@@ -16,6 +16,9 @@ extends Infected
 ## that; what it does is the host's to decide (cues).
 
 const METAL_SHARE := 0.0
+## How near to the middle of a headlight a bullet has to land, or a blast has to go off.
+const LAMP_NEAR := 0.3
+const LAMP_BLAST := 2.6
 ## How near to the driver a blast has to go off to harm him.
 const BLAST_NEAR := 2.4
 ## A flamethrower has to be held at him: the cosine of how far off it may point.
@@ -68,6 +71,8 @@ const WRECK_TIME := 40.0
 var farm: FarmWreckage
 var hull: AnimatableBody3D
 var chest_box: StaticBody3D
+## The headlights as targets of their own (see _struck_lamp).
+var lamp_boxes: Array[StaticBody3D] = []
 var yaw := 0.0
 var pace := 0.0
 var turning := 0.0
@@ -214,6 +219,18 @@ func _build_hull() -> void:
 	chest_shape.position.y = -0.12
 	chest_box.add_child(chest_shape)
 	add_child(chest_box)
+	for i in range(2):
+		var lamp_box := StaticBody3D.new()
+		lamp_box.collision_layer = 8
+		lamp_box.collision_mask = 0
+		lamp_box.set_meta("infected", self)
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.36, 0.24, 0.16)
+		var shape := CollisionShape3D.new()
+		shape.shape = box
+		lamp_box.add_child(shape)
+		add_child(lamp_box)
+		lamp_boxes.append(lamp_box)
 
 # ---------------------------------------------------------------- being shot at
 
@@ -228,7 +245,21 @@ func head_struck(_zone: bool, point: Vector3) -> bool:
 		flesh_frame = Engine.get_physics_frames()
 	return point.distance_to(head) < 0.24
 
-func hide_share(_point: Vector3) -> float:
+## A bullet in one of the headlights puts it out. Whoever fired it sees that at once; the
+## host tells the other player.
+func _struck_lamp(point: Vector3, near: float = LAMP_NEAR) -> void:
+	var body := _body()
+	for i in range(2):
+		if not body.lamp_dead[i] and body.lamp_position(i).distance_to(point) < near:
+			if puppet:
+				show_cue("lamp", [i])
+				game.net.report_lamp(self, i)
+			else:
+				cue("lamp", [i])
+
+func hide_share(point: Vector3) -> float:
+	if metal and not dead:
+		_struck_lamp(point)
 	return METAL_SHARE if metal else 1.0
 
 ## (Asked right after a hit: whether that one rang off the metal.)
@@ -242,6 +273,8 @@ func receive_hit(amount: float, direction: Vector3, headshot: bool = false, sour
 		super.receive_hit(amount, direction, headshot, source)
 
 func blast_gap(center: Vector3) -> float:
+	if not puppet and not dead:
+		_struck_lamp(center, LAMP_BLAST)
 	var gap := chest().distance_to(center)
 	return gap if gap < BLAST_NEAR else INF
 
@@ -307,6 +340,14 @@ func _physics_process(delta: float) -> void:
 	stalled = maxf(0.0, stalled - delta)
 	prey = game.nearest_survivor(global_position, prey)
 	_watch_house(delta)
+	var tame := calm()
+	if tame and (mode in ["wind", "charge", "ram_wind", "ram"] or ram >= 0):
+		# It lets go of whatever it was at.
+		if mode != "drive":
+			cue("rev", [false])
+		mode = "drive"
+		ram = -1
+		goal_left = 0.0
 	if not announced:
 		announced = true
 		_speak("harvester_seen", "harvester", 1.0 if not game.told.has("harvester") else 0.4)
@@ -317,12 +358,14 @@ func _physics_process(delta: float) -> void:
 	match mode:
 		"drive":
 			# Ready to charge and nothing between: it turns its nose on him first.
-			bend = _bend_to(prey.global_position if ram < 0 and not _camping() and charge_rest <= 0.0 and _may_turn_on() else _along_route(delta))
+			bend = _bend_to(prey.global_position if not tame and ram < 0 and not _camping() and charge_rest <= 0.0 and _may_turn_on() else _along_route(delta))
 			# Slower where it has to turn hard, and where it gets tight.
 			want = CRUISE * clampf(1.15 - absf(bend) * 0.75, 0.42, 1.0)
 			if _room_ahead() < 3.0:
 				want = minf(want, 2.4)
-			if charge_rest <= 0.0 and stalled <= 0.0 and not _camping() and _may_charge():
+			if tame:
+				pass
+			elif charge_rest <= 0.0 and stalled <= 0.0 and not _camping() and _may_charge():
 				mode = "wind"
 				mode_left = CHARGE_WIND
 				cue("rev", [true])
@@ -373,7 +416,27 @@ func _physics_process(delta: float) -> void:
 		bend = 0.0
 	_drive(delta, want, bend, engine_pull)
 	_fight(delta)
-	_gunner(delta)
+	if tame:
+		aim_left = -1.0
+	else:
+		_gunner(delta)
+
+## (v1.02, Henry) Once the cellar has been opened in the story, or while every player is down
+## there, it only drives about the yard: no grenades, no charge, no walls. Who stands in its
+## way is run over all the same.
+func calm() -> bool:
+	if game.sandbox.on:
+		return false
+	if game.cellar_opened():
+		return true
+	var players := 0
+	for one in game.survivors:
+		if not is_instance_valid(one) or one is Teammate or not one.is_targetable():
+			continue
+		players += 1
+		if game.cabin.level_of(one.global_position) != 2:
+			return false
+	return players > 0
 
 ## Counts how long the players have been in the farmhouse.
 func _watch_house(delta: float) -> void:
@@ -528,9 +591,10 @@ func _next_goal() -> void:
 	goal_left = randf_range(8.0, 12.0)
 	route_at = 0
 	route = PackedVector3Array()
-	if charge_rest < 2.5 and is_instance_valid(prey):
+	var tame := calm()
+	if not tame and charge_rest < 2.5 and is_instance_valid(prey):
 		route = _run_up()
-	if route.is_empty() and randf() < 0.7 and is_instance_valid(prey):
+	if not tame and route.is_empty() and randf() < 0.7 and is_instance_valid(prey):
 		var to := prey.global_position - global_position
 		to.y = 0.0
 		var beyond := prey.global_position + to.normalized() * 9.0
@@ -646,6 +710,9 @@ func _show(delta: float, speed_now: float, pulled: float, turn: float, wheel: fl
 	body.ride(delta, speed_now, pulled, turn, wheel)
 	head_box.global_position = body.head_position()
 	chest_box.global_position = body.chest_position()
+	for i in range(lamp_boxes.size()):
+		lamp_boxes[i].global_position = body.lamp_position(i)
+		lamp_boxes[i].rotation.y = yaw
 	var effort := clampf(absf(speed_now) / CHARGE, 0.0, 1.0)
 	engine.pitch_scale = lerpf(engine.pitch_scale, 0.0001 + (0.72 + effort * 0.75 + clampf(pulled, 0.0, 4.0) * 0.07 + (0.35 if body.reel_want > 1.0 else 0.0)) * (0.55 if stalled > 0.0 else 1.0), minf(1.0, delta * 3.0))
 	rattle.pitch_scale = clampf(0.4 + body.reel_rate * 0.8, 0.3, 2.2)
@@ -795,6 +862,11 @@ func show_cue(action: String, args: Array) -> void:
 			again.tween_callback(func() -> void:
 				if not dead:
 					_body().reel_want = HarvesterVisual.REEL_WORK)
+		"lamp":
+			var spot := body.lamp_position(int(args[0]))
+			if body.break_lamp(int(args[0])):
+				game.sounds.play_at("lamp_break", spot, 0.0, randf_range(0.95, 1.1))
+				game.fx.lamp_burst(spot, facing())
 		"aim":
 			body.aim_at = args[0]
 		"fire":
@@ -828,6 +900,9 @@ func _retire() -> void:
 	super._retire()
 	if is_instance_valid(chest_box):
 		chest_box.collision_layer = 0
+	for lamp_box in lamp_boxes:
+		if is_instance_valid(lamp_box):
+			lamp_box.collision_layer = 0
 
 func _die(direction: Vector3, headshot: bool, source: Node = null, _overkill: bool = false) -> void:
 	_retire()

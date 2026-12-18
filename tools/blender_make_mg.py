@@ -17,6 +17,7 @@
 #   blender --background --factory-startup --python tools/blender_make_mg.py -- [--round 4] [--tex 2048]
 #           [--out assets/models/mg_built.glb] [--render <folder> --prefix mg_r1] [--only links] [--nobake] [--gpu]
 #
+# --adler: build the ADLER MG 125 variant into its separate adler.glb file.
 # --round: how far the detail goes (1 silhouette, 2 main parts and seams, 3 fine detail,
 #          4 the corrections after looking at round 3; the game uses the last).
 # --nobake: render the procedural materials straight away and write no GLB (quick reviews).
@@ -39,7 +40,9 @@ from blender_make_ak47 import (arg, box, cylinder, cone, lathe, prism, slab, lof
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROUND = kit.ROUND
-OUT = os.path.abspath(arg("--out", os.path.join(HERE, "..", "assets", "models", "mg_built.glb")))
+# Extended military support variant, sharing the animated feed and the hand sockets.
+ADLER = "--adler" in sys.argv
+OUT = os.path.abspath(arg("--out", os.path.join(HERE, "..", "assets", "models", "adler.glb" if ADLER else "mg_built.glb")))
 RENDER = arg("--render")
 PREFIX = arg("--prefix", "mg_r%d" % ROUND)
 NOBAKE = kit.NOBAKE
@@ -54,7 +57,7 @@ def make_materials():
     bright = material("bright", (0.30, 0.30, 0.30), 0.34, 1.0, wear=0.2 * wear, grime=0.6 if ROUND >= 2 else 0.0, worn=(0.55, 0.55, 0.55))
     dark = material("dark", (0.006, 0.006, 0.007), 0.85, 0.0)
     # Flat dark earth polymer: the handguard and the stock, finely stippled.
-    tan = material("tan", (0.30, 0.235, 0.15), 0.72, 0.0, wear=0.35 * wear, grime=0.6 if ROUND >= 2 else 0.0, bump=0.12 if ROUND >= 3 else 0.0, bump_scale=2600.0, stipple=True, worn=(0.42, 0.36, 0.26))
+    tan = material("tan", (0.075, 0.095, 0.061) if ADLER else (0.30, 0.235, 0.15), 0.72, 0.0, wear=0.35 * wear, grime=0.6 if ROUND >= 2 else 0.0, bump=0.12 if ROUND >= 3 else 0.0, bump_scale=2600.0, stipple=True, worn=(0.42, 0.36, 0.26))
     polymer = material("polymer", (0.022, 0.023, 0.025), 0.7, 0.0, wear=0.3 * wear, grime=0.6 if ROUND >= 2 else 0.0, worn=(0.10, 0.10, 0.105))
     grip = material("grip", (0.024, 0.025, 0.027), 0.82, 0.0, grime=0.7, bump=0.0 if ROUND < 3 else 0.8, bump_scale=2200.0, stipple=True) if ROUND >= 3 else polymer
     rubber = material("rubber", (0.018, 0.018, 0.02), 0.9, 0.0, grime=0.4 if ROUND >= 2 else 0.0)
@@ -71,7 +74,7 @@ def make_materials():
 
 # ------------------------------------------------------------------ the measures (those of the old model)
 BORE_Z = 0.1217
-MUZZLE_Y = 0.6683               # 89 cm over all
+MUZZLE_Y = 0.7583 if ADLER else 0.6683               # 89 cm over all
 BORE_R = 0.0028
 BARREL_R = 0.0112
 REC_Y = (-0.044, 0.262)         # the receiver
@@ -89,13 +92,13 @@ GUARD_Z = (0.066, 0.158)
 GAS_Z = 0.0935                  # the gas cylinder under the barrel
 GAS_Y = (0.448, 0.484)          # the gas block
 FRONT_Y = (0.538, 0.566)        # the front sight's base
-HIDER_Y = 0.600                 # the flash hider, from here to the muzzle
+HIDER_Y = 0.690 if ADLER else 0.600                 # the flash hider, from here to the muzzle
 STOCK_END = -0.2217
 FEED_Y = (0.150, 0.214)         # the feed opening on the left
 FEED_Z = (0.110, 0.140)
 BOX_X = (-0.0435, 0.0255)       # the box under the receiver on the left
 BOX_Y = (0.126, 0.226)
-BOX_Z = (-0.052, 0.034)
+BOX_Z = (-0.074 if ADLER else -0.052, 0.034)
 MAG_ORIGIN = Vector((-0.0035, 0.1737, 0.050))
 HANDLE = Vector((0.0377, 0.1011, 0.1327))
 SUPPORT = Vector((0.0, 0.3539, 0.0907))
@@ -241,7 +244,7 @@ def build(m):
     base = box("SightBase", (-0.0118, REAR_Y - 0.010, z1 - 0.002), (0.0118, REAR_Y + 0.012, 0.1515), m["steel"], bevel=0.0015)
     sights.append(base)
     plate = slab("SightPlate", fillet([(REAR_Y - 0.0024, 0.150, 0.0), (REAR_Y - 0.0024, SIGHT_Z + 0.0085, 0.0035), (REAR_Y + 0.0024, SIGHT_Z + 0.0085, 0.0035), (REAR_Y + 0.0024, 0.150, 0.0)], 4), -0.0078, 0.0078, m["steel"])
-    cut(plate, cylinder("aperture", (0, REAR_Y - 0.01, SIGHT_Z), (0, REAR_Y + 0.01, SIGHT_Z), 0.0048, m["steel"], 28))
+    cut(plate, cylinder("aperture", (0, REAR_Y - 0.01, SIGHT_Z), (0, REAR_Y + 0.01, SIGHT_Z), 0.00565 if ADLER else 0.0048, m["steel"], 32 if ADLER else 28))
     if ROUND >= 2:
         # The plate is thinner above the base, its two guard ears beside the aperture.
         for side in (-1.0, 1.0):
@@ -443,7 +446,7 @@ def build(m):
                 bevel_object(r, 0.0005, 2, 35.0)
                 body.append(smooth(r, 50))
     if ROUND >= 3:
-        body.append(engrave_left("NW-249 · 5,56 MM", Vector((-W - 0.0003, 0.128, 0.0745)), 0.0050, m["marking"]))
+        body.append(engrave_left("ADLER  ·  MG 125" if ADLER else "NW-249 · 5,56 MM", Vector((-W - 0.0003, 0.128, 0.0745)), 0.0050, m["marking"]))
         body.append(engrave_left("№ 7716", Vector((-W - 0.0003, 0.030, 0.0905)), 0.0042, m["marking"]))
         body.append(engrave_right("S", Vector((0.0174, 0.1150, 0.0490)), 0.0040, m["white"]))
         body.append(engrave_right("F", Vector((0.0174, 0.0985, 0.0490)), 0.0040, m["red"]))
@@ -482,7 +485,7 @@ def build(m):
             mag.append(box("StrapLoop", (-0.020, y - 0.0018, BOX_Z[0] + 0.010), (0.002, y + 0.0018, BOX_Z[0] + 0.022), m["box"], bevel=0.0008))
         if ROUND >= 3:
             # (Between the ribs: its count, a hundred rounds.)
-            mag.append(engrave_left("100", Vector((BOX_X[0] - 0.0004, BOX_Y[1] - 0.0265, -0.008)), 0.0105, m["marking"]))
+            mag.append(engrave_left("125" if ADLER else "100", Vector((BOX_X[0] - 0.0004, BOX_Y[1] - 0.0265, -0.008)), 0.0105, m["marking"]))
     # The belt (v0.90): no longer part of the box. One round with its link ("BeltRound") and
     # one tracer ("BeltTracer"), each lying on the axis x = z = 0 with the belt running up
     # (+z) there; the game lays copies of them along belt_slots() and moves them one place
@@ -492,6 +495,51 @@ def build(m):
     if ROUND >= 2:
         plain.extend(belt_link(m, 0.0, 0.0, Vector((0.0, 1.0))))
         tracer.extend(belt_link(m, 0.0, 0.0, Vector((0.0, 1.0))))
+    if ADLER:
+        # Pale witness marks kept below the sight line for the unlit bunker.
+        for side in (-1, 1):
+            x = side*0.0098
+            sights.append(box("AimMark",(x-0.0007,REAR_Y-0.00425,SIGHT_Z-0.0012),
+                              (x+0.0007,REAR_Y-0.0039,SIGHT_Z+0.0012),m["white"],bevel=0.00012))
+        body.append(box("PostPaint",(-0.00078,POST_Y-0.00143,SIGHT_Z-0.0036),
+                        (0.00078,POST_Y-0.0010,SIGHT_Z-0.0003),m["white"],bevel=0.00014))
+        # Matching guard spine, short optics bridge, fastener heads and cheek pad.
+        body.append(box("HeatShield",(-0.012,0.271,0.157),(0.012,0.434,0.161),m["steel"],bevel=0.0016))
+        for k in range(14):
+            y = 0.275+k*0.0113
+            body.append(box("Bridge",(-0.011,y,0.161),(0.011,y+0.006,0.166),m["steel"],bevel=0.001))
+        for side in (-1,1):
+            for y in (0.279,0.433):
+                body.append(cylinder("Torx",(side*0.028,y,0.091),(side*0.031,y,0.091),0.004,m["steel"],12,bevel=0.0005))
+            for y in (-0.164,-0.085):
+                body.append(cylinder("PadPin",(side*0.021,y,0.129),(side*0.023,y,0.129),0.004,m["steel"],12,bevel=0.0005))
+        body.append(box("Pad",(-0.021,-0.181,0.137),(0.021,-0.071,0.151),m["rubber"],bevel=0.005))
+        for y in (0.289,0.374):
+            body.append(cylinder("HandleBand",(0.049,y,0.171),(0.049,y+0.008,0.171),0.0123,m["tan"],20,bevel=0.0008))
+        mag.append(engrave_left("C.R.U.  07",Vector((-0.04392,0.199,-0.053)),0.006,m["white"]))
+        # Long finned barrel jacket and a shrouded brake collar.
+        for k in range(13):
+            y = 0.576 + k * 0.0076
+            body.append(cylinder("Fin", (0,y,BORE_Z),(0,y+0.0038,BORE_Z),0.0156,m["barrel"],24,bevel=0.0007))
+        body.append(cylinder("Collar",(0,0.677,BORE_Z),(0,0.698,BORE_Z),0.016,m["steel"],12,bevel=0.001))
+        # Folded carry strap with a ribbed polymer sleeve on the right, clear of the iron sights.
+        for y in (0.268,0.404):
+            body.append(cylinder("Pivot",(0.018,y,0.139),(0.039,y,0.139),0.008,m["steel"],18,bevel=0.001))
+            body.append(cylinder("Strut",(0.035,y,0.139),(0.049,y,0.171),0.005,m["steel"],14,bevel=0.0007))
+        body.append(cylinder("Carry",(0.049,0.262,0.171),(0.049,0.41,0.171),0.006,m["steel"],16,bevel=0.001))
+        body.append(cylinder("Sleeve",(0.049,0.28,0.171),(0.049,0.392,0.171),0.011,m["rubber"],20,bevel=0.002))
+        for k in range(10):
+            y = 0.286 + k * 0.0105
+            body.append(cylinder("GripRing",(0.049,y,0.171),(0.049,y+0.005,0.171),0.012,m["grip"],16,bevel=0.001))
+        # Reinforced cheek riser and a pair of steel bands on the deeper belt box.
+        body.append(box("Riser",(-0.022,-0.185,0.114),(0.022,-0.066,0.147),m["tan"],bevel=0.008,segments=4))
+        for y in (0.134,0.216):
+            mag.append(box("Band",(-0.046,y,-0.073),(0.028,y+0.006,0.024),m["steel"],bevel=0.002))
+        for side in (-1,1):
+            x = side*0.030
+            for k in range(6):
+                y = 0.298 + k*0.022
+                body.append(box("GuardRib",(x-0.002,y,0.077),(x+0.002,y+0.009,0.111),m["rubber"],bevel=0.0016))
     return body, feed, mag, sights, plain, tracer
 
 
@@ -545,8 +593,8 @@ def main():
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.smart_project(angle_limit=math.radians(60.0), island_margin=0.002, scale_to_bounds=False)
         bpy.ops.object.mode_set(mode="OBJECT")
-        images = bake(list(parts), "mg")
-        final = final_material(images, "mg")
+        images = bake(list(parts), "adler" if ADLER else "mg")
+        final = final_material(images, "adler" if ADLER else "mg")
         for o in parts:
             o.data.materials.clear()
             o.data.materials.append(final)

@@ -74,6 +74,8 @@ func _run() -> void:
 	var hand := gun.get_node_or_null("Support") as Node3D
 	var low: Vector3 = view.get("reload_low", Vector3(0.025, -0.12, 0.03))
 	var turn: Vector3 = view.get("reload_turn", Vector3(0.55, 0.25, -0.6))
+	if id in Survivor.RIFLES or id in ["ump", "mg", "mg2", "adler"]:
+		low += Vector3(-0.012, 0.025, -0.055)
 	var k := 0
 	for done: float in moments:
 		k += 1
@@ -84,12 +86,13 @@ func _run() -> void:
 		if clip != null:
 			clip.position = step.magazine
 		if hand != null:
-			hand.position = step.hand
+			WeaponView.pose_support(hand, step)
+		WeaponView.pose_belt(gun, 100, 1.0, done, 1.0 / 20.0)
 		await _save(folder.path_join(prefix + "nachladen_%d.png" % k))
 	quit()
 
 func _save(path: String) -> void:
-	for i in range(20):
+	for i in range(3 if "--fast" in OS.get_cmdline_user_args() else 20):
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(path)

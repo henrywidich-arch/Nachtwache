@@ -40,6 +40,11 @@ const ROLES := {
 ## he turns no faster than this (radians a second).
 const SHIELD_ARC := 1.15
 const SHIELD_TURN := 0.95
+const BASTION_TURN := 1.25
+const VISOR_HITS := 5
+const VISOR_CENTER := Vector3(0,1.525,-0.021)
+const VISOR_HALF := Vector2(0.345,0.107)
+var visor_marks := PackedVector2Array()
 ## Seconds a target has to be in sight before the first shot, on normal difficulty.
 const REACTION := 0.9
 ## Up to this share of their reach bullets do their whole harm; at its end FAR_HARM of it.
@@ -125,7 +130,9 @@ func _ready() -> void:
 	super._ready()
 	role = ROLES[str(spec.role)]
 	body = model as CruVisual
-	if role.get("shield", false) and not puppet and game.is_playing():
+	if kind == Counters.BASTION:
+		add_to_group("bastion_visors")
+	if kind != Counters.BASTION and role.get("shield", false) and not puppet and game.is_playing():
 		game.tell_once("shield", "shield_seen")
 	if str(spec.role) == "elite" and not puppet:
 		game.tell_once("elite", "elite_seen")
@@ -161,6 +168,23 @@ func _sight(target: Vector3) -> bool:
 
 func show_cue(action: String, args: Array) -> void:
 	match action:
+		"visor":
+			if kind != Counters.BASTION or dead or args[0].size() <= visor_marks.size():
+				return
+			visor_marks = args[0]
+			body.call("show_visor",visor_marks)
+			if bool(args[1]):
+				var p := visor_marks[visor_marks.size()-1]
+				var spot := body.shield.to_global(VISOR_CENTER+Vector3(p.x,p.y,0))
+				if visor_marks.size() >= VISOR_HITS:
+					game.sounds.play_at("lamp_break",spot,0.0,0.84)
+					game.fx.lamp_burst(spot,facing())
+				else:
+					game.sounds.play_at("lamp_break",spot,-10.0,1.55)
+					game.fx.dust(spot,facing())
+		"brace", "bash":
+			body.call("shield_motion", action)
+			game.sounds.play_at("bolt", global_position + Vector3.UP, 2.0, 0.65)
 		"volley":
 			volley = int(args[0])
 			volley_gap = float(args[1])
@@ -231,12 +255,43 @@ func _room_to_roll(way: Vector3) -> bool:
 
 # ---------------------------------------------------------------- damage
 
-## True if a bullet flying along `direction` strikes the shield instead of the man. A
-## blast goes round it.
+## Glass coordinates, clipped to the first solid hit and the moving frame.
+func visor_intersection(origin: Vector3, direction: Vector3, limit: float) -> Vector2:
+	if dead or not blocks(direction):
+		return Vector2.INF
+	var local := body.shield.to_local(origin) - VISOR_CENTER
+	var ray := body.shield.global_basis.inverse() * direction
+	if ray.z < 0.1 or local.z >= 0.0:
+		return Vector2.INF
+	var distance := -local.z / ray.z
+	if distance > limit:
+		return Vector2.INF
+	var p := Vector2(local.x,local.y) + Vector2(ray.x,ray.y)*distance
+	# Both the recessed glass and the lip of the frame must be in the line of sight.
+	var edge := p - Vector2(ray.x,ray.y)*(0.059/ray.z)
+	if not inside_visor(p) or not inside_visor(edge):
+		return Vector2.INF
+	return p
+
+static func inside_visor(p: Vector2) -> bool:
+	return p.is_finite() and absf(p.x) < VISOR_HALF.x and absf(p.y) < VISOR_HALF.y
+
+func chip_visor(point: Vector2) -> void:
+	if dead or kind != Counters.BASTION or visor_marks.size() >= VISOR_HITS or not inside_visor(point):
+		return
+	if puppet:
+		game.net.report_visor(self,point)
+	else:
+		var marks := visor_marks.duplicate()
+		marks.append(point)
+		cue("visor",[marks,true])
+
 func blocks(direction: Vector3) -> bool:
 	if dead or not role.get("shield", false) or game.blasting:
 		return false
 	var flat := Vector3(direction.x, 0, direction.z)
+	if kind == Counters.BASTION:
+		return direction.normalized().y < -0.65 or (flat.length() > 0.01 and facing().angle_to(-flat) < SHIELD_ARC + 0.17)
 	return flat.length() > 0.01 and facing().angle_to(-flat) < SHIELD_ARC
 
 func hide_share(point: Vector3) -> float:
@@ -406,7 +461,8 @@ func _physics_process(delta: float) -> void:
 				cue("heal")
 	else:
 		var gap := Vector2(post.x - global_position.x, post.z - global_position.z).length()
-		if gap > 0.7 or absf(post.y - global_position.y) > 1.2:
+		var stop_gap := 1.23 if kind == Counters.BASTION and sees else 0.7
+		if gap > stop_gap or absf(post.y - global_position.y) > 1.2:
 			direction = _steer(post, delta)
 			# In sight of the target it advances at a walk, weapon up.
 			pace = speed if gap > 5.0 or not sees else speed * 0.55
@@ -417,7 +473,8 @@ func _physics_process(delta: float) -> void:
 	# Getting nowhere: somewhere else will do.
 	if pace > 0.5 and get_real_velocity().length() < pace * 0.2:
 		stuck_for += delta
-		if stuck_for > 0.8:
+		# (At boards he is busy kicking them in: FarmBoards.shove.)
+		if stuck_for > 0.8 and game.boards.barring(global_position, path, path_index) < 0:
 			stuck_for = 0.0
 			post_left = 0.0
 	else:
@@ -437,12 +494,19 @@ func _physics_process(delta: float) -> void:
 	if look.length() > 0.1:
 		if role.get("shield", false):
 			# Behind his shield he comes round slowly: whoever runs past him has his back.
-			model.rotation.y = rotate_toward(model.rotation.y, atan2(-look.x, -look.z), SHIELD_TURN * delta)
+			var turn_rate := BASTION_TURN if kind == Counters.BASTION else SHIELD_TURN
+			model.rotation.y = rotate_toward(model.rotation.y, atan2(-look.x, -look.z), turn_rate * delta)
 		else:
 			var turn := angle_difference(model.rotation.y, atan2(-look.x, -look.z)) * minf(1.0, delta * 9.0)
 			if roll_left <= 0.0 and not role.get("operator", false):
 				turn = clampf(turn, -RANK_TURN * delta, RANK_TURN * delta)
 			model.rotation.y += turn
+	if kind == Counters.BASTION:
+		if sees and distance < 1.65 and absf(to.y) < 2.1 and shot_wait <= 0.0 and held_left <= 0.0 and facing().dot(Vector3(to.x,0,to.z).normalized()) > 0.65:
+			shot_wait = 1.8
+			cue("bash")
+			prey.receive_damage(float(spec.damage) * float(game.rules.harm), global_position)
+		return
 	body.soldier.pitch = lerpf(body.soldier.pitch, clampf(atan2(to.y, maxf(distance, 0.5)), -0.7, 0.7) if sees else 0.0, minf(1.0, delta * 8.0))
 	# Down on one knee while the weapon is empty, while it hides, and to steady a long shot.
 	var kneels: bool = roll_left <= 0.0 and pace < 0.5 and (reload_left > 0.0 or retreating > 0.0 or (str(spec.role) == "marksman" and sees))
@@ -594,13 +658,14 @@ func _release(target: Vector3, distance: float) -> void:
 	bomb.game = game
 	bomb.kind = "gas" if role.get("gas", false) else "grenade"
 	bomb.hostile = true
+	bomb.havoc_frag = kind == "havoc"
 	game.ordnance.add_child(bomb)
 	var from := global_position + Vector3(0, 1.6, 0) + facing() * 0.4
 	bomb.global_position = from
 	# A lob that comes down on the target after `flight` seconds.
 	var flight := 1.0 + distance / 22.0
 	bomb.linear_velocity = Vector3((target.x - from.x) / flight, (target.y + 0.3 - from.y) / flight + 4.9 * flight, (target.z - from.z) / flight)
-	bomb.fuse = flight + 0.7
+	bomb.fuse = flight + (0.95 if bomb.havoc_frag else 0.7)
 
 func _near_commander() -> bool:
 	for ally in _squad():
@@ -629,6 +694,10 @@ func _reach() -> Vector2:
 ## to something solid if possible, away from the rest of the squad. Flankers work their
 ## way round; the wounded look for a place the target cannot see.
 func _choose_post(target: Vector3) -> void:
+	if kind == Counters.BASTION:
+		post = target
+		post_left = 0.28
+		return
 	post_left = randf_range(4.0, 8.0) / _tactics()
 	var cabin: CabinMap = game.cabin
 	var away := global_position - target

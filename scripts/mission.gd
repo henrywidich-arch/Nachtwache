@@ -26,6 +26,18 @@ const REINFORCEMENTS := ["cru_assault", "cru_assault", "cru_marksman", "cru_shot
 ## limit: seconds until the task is lost (0 = it runs until it is done). story: started
 ## by the story, never drawn at random.
 const TASKS := {
+	"coldchain": {"title": "Serum gekühlt liefern", "reward": 220, "score": 750, "limit": 0.0, "story": true},
+	"archive": {"title": "Archiv übertragen", "reward": 230, "score": 800, "limit": 0.0, "story": true},
+	"sequence": {"title": "Pumpen synchronisieren", "reward": 210, "score": 700, "limit": 0.0, "story": true},
+	"witness": {"title": "Zivilisten retten", "reward": 240, "score": 900, "limit": 210.0, "story": true},
+	"trace": {"title": "Personal orten", "reward": 0, "score": 400, "limit": 0, "story": true},
+	"iris": {"title": "Iris des Offiziers scannen", "reward": 75, "score": 400, "limit": 0, "story": true},
+	"relay": {"title": "Ersatzterminal hacken", "reward": 75, "score": 400, "limit": 0, "story": true},
+	"purge": {"title": "Kühlkreislauf überbrücken", "reward": 200, "score": 400, "limit": 0, "story": true},
+	"leak": {"title": "Gaszufuhr draußen schließen", "reward": 200, "score": 400, "limit": 0, "story": true},
+	"breach": {"title": "Tunnel freisprengen", "reward": 200, "score": 400, "limit": 0, "story": true},
+	"jammer": {"title": "Störsender ausschalten", "reward": 75, "score": 400, "limit": 0, "story": true},
+	"flare": {"title": "Landefeuer sichern", "reward": 75, "score": 400, "limit": 0, "story": true},
 	"codes": {"title": "Zugangscodes bergen", "reward": 150, "score": 600, "limit": 170.0},
 	"generator": {"title": "Generator verteidigen", "reward": 200, "score": 800, "limit": 0.0},
 	"power": {"title": "Strom wiederherstellen", "reward": 150, "score": 600, "limit": 170.0},
@@ -43,6 +55,20 @@ const TASKS := {
 ## need: seconds [E] has to be held (0: it is not used by hand). verb: what the prompt
 ## says. mark: label of the marker.
 const ITEMS := {
+	"serum": {"need": 1.1, "verb": "Serum entnehmen", "mark": "KRYO"},
+	"analyzer": {"need": 1.3, "verb": "Serum analysieren", "mark": "ANALYSE"},
+	"recorder": {"need": 1.5, "verb": "Rekorder ausbauen", "mark": "ARCHIV"},
+	"uplink": {"need": 1.0, "verb": "Rekorder anschließen", "mark": "SENDER"},
+	"pump": {"need": 0.8, "verb": "Pumpe aktivieren", "mark": "PUMPE"},
+	"witness": {"need": 1.0, "verb": "Zivilisten mitnehmen", "mark": "ZIVILIST"},
+	"trace": {"need": 2.2, "verb": "Ortung aufschalten", "mark": "ORTUNG"},
+	"iris": {"need": 2.8, "verb": "Iris scannen", "mark": "IRIS"},
+	"relay": {"need": 1.5, "verb": "Terminal verbinden", "mark": "TERMINAL"},
+	"purge": {"need": 1.8, "verb": "Konsole überbrücken", "mark": "KÜHLUNG"},
+	"leak": {"need": 2.4, "verb": "Gasventil schließen", "mark": "VENTIL"},
+	"breach": {"need": 2.2, "verb": "Ladung anbringen", "mark": "SPRENGUNG"},
+	"jammer": {"need": 2, "verb": "Akku abklemmen", "mark": "STÖRSENDER"},
+	"flare": {"need": 1.3, "verb": "Landefeuer zünden", "mark": "LEUCHTFEUER"},
 	"corpse": {"need": 1.4, "verb": "Zugangscode bergen", "mark": "CODE"},
 	"generator": {"need": 1.2, "verb": "Generator starten", "mark": "GENERATOR"},
 	"breaker": {"need": 0.7, "verb": "Sicherung einschalten", "mark": "SICHERUNG"},
@@ -51,6 +77,10 @@ const ITEMS := {
 	"zone": {"need": 0.0, "verb": "", "mark": "POSITION"},
 	"case": {"need": 1.4, "verb": "Probenkoffer bergen", "mark": "PROBE"},
 	"drive": {"need": 1.6, "verb": "Festplatte ziehen", "mark": "DATEN"},
+	"drill": {"need": 1.0, "verb": "Akkubohrer mitnehmen", "mark": "BOHRER"},
+	"locker_key": {"need": 0.8, "verb": "Spindschlüssel mitnehmen", "mark": "SCHLÜSSEL"},
+	"safe": {"need": 2.4, "verb": "Spind aufschließen und Chip bergen", "mark": "SPIND"},
+	"sealed": {"need": 6.0, "verb": "Stahlkassette aufbohren", "mark": "KASSETTE"},
 	"module": {"need": 1.5, "verb": "Hack-Modul aufnehmen", "mark": "MODUL"},
 	"hack": {"need": 1.0, "verb": "Hack-Modul anbringen", "mark": "HACK"},
 	"lz": {"need": 0.0, "verb": "", "mark": "LANDEPLATZ"}
@@ -65,7 +95,7 @@ const RUNNERS := {
 }
 ## Radio cues that differ from "<kind>_start" and "<kind>_done" ("" = the story speaks).
 const START_CUES := {"module": "", "hack": "", "rescue": "", "evac": "evac_start"}
-const DONE_CUES := {"module": "hack_picked", "hack": "cellar_open", "rescue": "nadja_free", "evac": ""}
+const DONE_CUES := {"leak": "", "trace": "", "iris": "", "relay": "", "jammer": "", "flare": "", "breach": "", "module": "hack_picked", "hack": "", "rescue": "nadja_free", "evac": ""}
 const USE_RANGE := 2.4
 ## Where the lamp of the radio mast's task sits, from the place of the task (CabinMap's
 ## "antenna" point, in front of the mast's control box): on the face of that box.
@@ -280,6 +310,9 @@ func errands() -> Array:
 
 ## Makes every round a plain one without tasks (automatic checks, and for comparison).
 func plain() -> void:
+	game.story.access = ""
+	game.story.lab_job = "drives"
+	game.story.exit_job = ""
 	for entry in plan:
 		entry.wave = "classic"
 		entry.tasks = []
@@ -337,7 +370,7 @@ func begin_round(number: int) -> void:
 	for kind in claim.tasks:
 		_start_task(str(kind))
 	var zone := "" if claim.solo else str(entry.get("gas", ""))
-	game.cabin.set_gas(zone)
+	game.cabin.set_gas("lab" if "leak" in claim.tasks else zone)
 	if zone != "":
 		gas_brief = 12.0
 	trickle_left = 6.0
@@ -359,6 +392,79 @@ func _start_task(kind: String) -> Dictionary:
 	for body in bodies:
 		taken.append(body.pos)
 	match kind:
+		"coldchain", "archive":
+			var cold := kind == "coldchain"
+			var source := _item("serum" if cold else "recorder", Vector3(18.55, CabinMap.CELLAR, -23.8) if cold else Vector3(12.4, CabinMap.CELLAR, -24.35))
+			source.yaw = -PI / 2 if cold else 0.0
+			var target := _item("analyzer" if cold else "uplink", Vector3(-7.3, CabinMap.CELLAR, -20.5) if cold else Vector3(16.9, CabinMap.CELLAR, -9.35))
+			target.yaw = PI / 2 if cold else PI
+			target.state = "locked"
+			task.items = [source, target]
+		"sequence":
+			# The order in the existing task snapshot is also the code for both players.
+			var locations := [Vector3(9.3,CabinMap.CELLAR,-12.9), Vector3(19.2,CabinMap.CELLAR,-19.35), Vector3(9.3,CabinMap.CELLAR,-24.3)]
+			for i in 3:
+				var pump := _item("pump", locations[i])
+				pump.health = i
+				pump.yaw = -PI / 2 if i == 1 else PI / 2
+				task.items.insert(random.randi_range(0, i), pump)
+		"witness":
+			var room := _upper_spot(taken, game.boards.loose.has("upper"))
+			if room == Vector3.INF:
+				room = cabin.points.hall
+			var witness := _item(kind, room)
+			witness.yaw = 0.0
+			task.items.append(witness)
+		"trace":
+			var mast := _item(kind, cabin.points.antenna)
+			mast.yaw = 0.0
+			task.items.append(mast)
+		"iris":
+			# A fresh casualty near the treeline, beyond the usual search area.
+			var pos := _outer_spot(taken)
+			# Select the guard lying face-up by the same position hash as the guest.
+			for i in 36:
+				if corpse_at(pos) == 3 and pos.length() >= 26:
+					break
+				var candidate := _spot(taken, 7.0, 1)
+				if corpse_at(candidate) == 3 and (corpse_at(pos) != 3 or candidate.length() > pos.length()):
+					pos = candidate
+			var officer := _item(kind, pos)
+			bodies.append({"pos": pos, "yaw": officer.yaw, "codes": true, "case": true})
+			task.items.append(officer)
+		"relay":
+			var pos := _upper_spot(taken, game.boards.loose.has("upper"))
+			if pos == Vector3.INF:
+				pos = _spot(taken, 8.0, 1)
+			task.items.append(_item(kind, pos))
+		"leak", "jammer":
+			var equipment := _item(kind, _outer_spot(taken))
+			equipment.yaw = atan2(-equipment.pos.x, -equipment.pos.z)
+			task.items.append(equipment)
+		"purge":
+			for rack in _pick_servers(1):
+				var terminal := _item(kind, rack.pos)
+				terminal.yaw = rack.yaw
+				task.items.append(terminal)
+				taken.append(terminal.pos)
+			while task.items.size() < 2:
+				var pos := _lab_spot(taken)
+				if not task.items.is_empty():
+					var source: Vector3 = task.items[0].pos
+					for i in 8:
+						var candidate := _lab_spot(taken)
+						if candidate.distance_to(source) > pos.distance_to(source) and CabinMap.LAB.has_point(Vector2(candidate.x, candidate.z)):
+							pos = candidate
+				var console := _item(kind, pos)
+				console.yaw = atan2(-pos.x, cabin.points.lab.z - pos.z)
+				task.items.append(console)
+				taken.append(pos)
+			task.items[1].state = "locked"
+		"breach", "flare":
+			var pos: Vector3 = cabin.points.tunnel_door if kind == "breach" else cabin.points.landing + Vector3(3, 0, 0)
+			var device := _item(kind, pos)
+			device.yaw = 0
+			task.items.append(device)
 		"codes", "samples":
 			# The dead have been lying there all night; now something on them matters.
 			var loot := "codes" if kind == "codes" else "case"
@@ -410,6 +516,8 @@ func _start_task(kind: String) -> Dictionary:
 			crate.health = DROP_SECONDS + StoryDirector.PASS_SECONDS * 0.5
 			task.items.append(crate)
 			task.brief = 0.0
+			if game.story.enabled and cabin == game.farm and not game.check_mode and not game.sandbox.on:
+				_module_lock(task, taken, random.randf())
 		"hack", "rescue":
 			var place := "cellar_hack" if kind == "hack" else "nadja_hack"
 			var device := _item("hack", cabin.points[place])
@@ -423,8 +531,38 @@ func _start_task(kind: String) -> Dictionary:
 			task.items.append(pad)
 			task.left = EVAC_SECONDS
 			task.total = EVAC_SECONDS
+	if kind in ["archive", "coldchain", "sequence", "trace", "iris", "relay", "leak", "jammer", "purge", "breach", "flare"]:
+		task.brief = 0.0
+		game.radio(kind + "_start", 6.0)
 	tasks.append(task)
 	return task
+
+func _module_lock(task: Dictionary, taken: Array, roll: float) -> void:
+	if roll >= 0.56 or (game.cabin.is_locked("upper") and not game.boards.loose.has("upper")):
+		return
+	var room := _upper_spot(taken, true)
+	if room == Vector3.INF:
+		return
+	# Keep the normal helicopter delivery. Sometimes it includes the drill,
+	# sometimes the squad must find a separate kit or key out in the yard.
+	var needs_drill := roll < 0.38
+	if roll >= 0.18:
+		var tool := _item("drill" if needs_drill else "locker_key", _spot(taken + [task.items[0].pos,game.boards.tool_at],10.0,1))
+		tool.state = "locked"
+		task.items.append(tool)
+	var locker := _item("sealed" if needs_drill else "safe", room)
+	locker.yaw = 0.0
+	locker.state = "locked"
+	task.items.append(locker)
+	task["adler"] = needs_drill and random.randf() < 0.60
+
+func _outer_spot(taken: Array) -> Vector3:
+	var best := _spot(taken, 7.0, 1)
+	for i in 5:
+		var candidate := _spot(taken, 7.0, 1)
+		if candidate.length_squared() > best.length_squared():
+			best = candidate
+	return best
 
 ## A free place somewhere on the farm, away from the house and from `taken`. `room` is how
 ## many navigation cells around it have to be free.
@@ -701,6 +839,10 @@ func update(delta: float) -> void:
 		if RUNNERS.has(task.kind):
 			pressing = pressing or str(task.items[0].state) != ""
 			_run_device(task, delta)
+		elif task.kind == "witness":
+			_run_witness(task, delta)
+		elif task.kind in ["archive", "coldchain", "relay", "flare", "breach", "trace", "leak", "purge"]:
+			_run_sequence(task, delta)
 		elif task.kind == "zone":
 			_run_zone(task, delta)
 		elif task.kind == "evac":
@@ -735,7 +877,7 @@ func _reinforcement() -> String:
 	var roster: Dictionary = game.ROUNDS[clampi(game.wave - 1, 0, game.ROUNDS.size() - 1)]
 	var options: Array = []
 	for kind in roster:
-		if kind != "crusher" and kind != "mauler" and (kind != "ripper" or ResourceLoader.exists(RipperVisual.SCENE)):
+		if kind != "crusher" and kind != "mauler" and kind != "leech" and (kind != "ripper" or ResourceLoader.exists(RipperVisual.SCENE)):
 			options.append(kind)
 	return "mauler" if options.is_empty() or random.randf() < 0.65 else str(options[random.randi() % options.size()])
 
@@ -839,7 +981,7 @@ func nearest_item(aimed: bool = false) -> Array:
 			continue
 		for i in range(task.items.size()):
 			var item: Dictionary = task.items[i]
-			if item.done or str(item.state) in ["running", "falling"] or (float(ITEMS[item.kind].need) <= 0.0 and not str(item.kind) in PICKUPS):
+			if item.done or str(item.state) in ["running", "falling", "locked"] or (float(ITEMS[item.kind].need) <= 0.0 and not str(item.kind) in PICKUPS):
 				continue
 			var pos: Vector3 = item.pos
 			var gap := Vector2(pos.x - player.global_position.x, pos.z - player.global_position.z).length()
@@ -854,6 +996,9 @@ func nearest_item(aimed: bool = false) -> Array:
 
 func focused_object() -> Node3D:
 	var near := nearest_item(true)
+	# An unskinned outline would draw the civilian in his bind pose.
+	if not near.is_empty() and near[0].kind == "witness":
+		return null
 	return null if near.is_empty() else props.get("%d:%d" % [int(near[0].id), int(near[1])])
 
 func use_share() -> float:
@@ -880,6 +1025,8 @@ func prompt() -> String:
 	var task: Dictionary = near[0]
 	var item: Dictionary = task.items[near[1]]
 	var verb := str(ITEMS[item.kind].verb)
+	if item.kind == "pump":
+		verb = "Pumpe %s aktivieren" % _pump_letter(item)
 	if str(item.state) == "stalled":
 		verb = str(RUNNERS[task.kind].again)
 	if str(item.kind) in PICKUPS:
@@ -915,7 +1062,7 @@ func apply_use(task_id: int, index: int, seconds: float) -> void:
 		if int(task.id) != task_id or task.state != "active" or index < 0 or index >= task.items.size():
 			continue
 		var item: Dictionary = task.items[index]
-		if item.done or str(item.state) in ["running", "falling"]:
+		if item.done or str(item.state) in ["running", "falling", "locked"]:
 			return
 		if str(item.kind) in PICKUPS:
 			_used(task, item)
@@ -930,8 +1077,153 @@ func apply_use(task_id: int, index: int, seconds: float) -> void:
 			item.use = 0.0
 			_used(task, item)
 
+# A separate civilian, never part of the fighting squad or the final boarding check.
+# The same item carries his pose for guests. Only the host navigates.
+func _run_witness(task: Dictionary, delta: float) -> void:
+	var item: Dictionary = task.items[0]
+	task.left -= delta
+	if task.left <= 0.0:
+		_finish(task, false)
+		return
+	if item.state != "running":
+		return
+	var root: Node3D = props.get("%d:0" % int(task.id))
+	if not is_instance_valid(root):
+		return
+	var walker := root.get_node("Witness") as Teammate
+	var pad: Vector3 = game.cabin.points.landing
+	var escort: Node3D = null
+	var distance := INF
+	for player in [game.player, game.net.remote]:
+		if is_instance_valid(player) and player.is_targetable():
+			var gap := walker.global_position.distance_to(player.global_position)
+			if gap < distance:
+				distance = gap
+				escort = player
+	item.pos = walker.global_position
+	item.yaw = walker.rotation.y
+	if item.health > 0.0:
+		walker.hold_point = pad
+		item.health = maxf(0.0, item.health - delta)
+		if item.health <= 0.0:
+			item.done = true
+			_finish(task, true)
+		return
+	if escort == null:
+		walker.hold_point = walker.global_position
+		return
+	if distance > 12.0:
+		walker.hold_point = walker.global_position
+		return
+	walker.hold_point = escort.global_position if distance > 2.2 else walker.global_position
+	if walker.global_position.distance_to(pad) < 5.5 and escort.global_position.distance_to(pad) < 5.5:
+		item.health = StoryDirector.APPROACH_SECONDS + 2.0
+		task.left = maxf(task.left, item.health + 2.0)
+		game.notice("PILOT IM ANFLUG", "Sichert den Landeplatz für den Zivilisten.", 4.0)
+
+func _run_sequence(task: Dictionary, delta: float) -> void:
+	var first: Dictionary = task.items[1] if task.kind == "archive" else task.items[0]
+	if task.left <= 0.0:
+		return
+	var near := false
+	for body in [game.player, game.net.remote]:
+		if is_instance_valid(body) and body.is_targetable():
+			var offset: Vector3 = body.global_position - first.pos
+			if task.kind == "breach":
+				near = near or offset.length() < 6.0
+			else:
+				near = near or (absf(offset.y) < 1.6 and offset.length() <= 4.5)
+	if task.kind in ["archive", "relay", "flare"] and not near:
+		first.health = 0.0
+		return
+	first.health = 1.0
+	task.left = maxf(0.0, task.left - delta)
+	if task.left > 0.0:
+		return
+	if task.kind == "breach" and near:
+		task.left = 0.1
+		first.health = 0.0
+		return
+	if task.kind == "coldchain":
+		first.done = false
+		task.items[1].state = "locked"
+		task.items[1].use = 0.0
+		game.notice("SERUM ZU WARM", "Eine neue Ampulle liegt im Kryolabor.", 4.0)
+		if game.radio_busy <= 0.0 and game.radio_queue.is_empty():
+			game.radio("coldchain_retry", 4.0)
+		return
+	if task.kind == "purge":
+		first.done = false
+		task.items[1].state = "locked"
+		task.items[1].use = 0.0
+		game.notice("VERBINDUNG ABGEBROCHEN", "Überbrücke die erste Konsole erneut.", 3.0)
+		return
+	if task.kind == "leak":
+		game.cabin.set_gas("")
+	first.done = true
+	_finish(task, true)
+
 func _used(task: Dictionary, item: Dictionary) -> void:
 	match str(item.kind):
+		"pump":
+			var next: int = task.items.size() - _open_items(task)
+			if task.items[next] != item:
+				for unit in task.items:
+					unit.done = false
+					unit.use = 0.0
+				game.sounds.play_at("thud", item.pos)
+				game.notice("FALSCHE REIHENFOLGE", "Beginnt wieder bei Pumpe " + _pump_letter(task.items[0]), 3.0)
+				if game.radio_busy <= 0.0 and game.radio_queue.is_empty() and not task.has("warned"):
+					task.warned = true
+					game.radio("sequence_retry", 4.0)
+				return
+			item.done = true
+			game.sounds.play_at("bolt", item.pos)
+			if _open_items(task) == 0:
+				_finish(task, true)
+		"serum", "recorder":
+			item.done = true
+			task.items[1].state = ""
+			game.sounds.play_at("pickup", item.pos)
+			if item.kind == "serum":
+				task.left = 28.0
+				game.notice("KÜHLUNG LÄUFT", "Zum Analysegerät vor Nadjas Fenster!", 3.0)
+			else:
+				game.notice("REKORDER GEBORGEN", "Am Sender im Südteil von Sektor C anschließen.", 4.0)
+		"analyzer":
+			item.done = true
+			_finish(task, true)
+		"uplink":
+			item.state = "running"
+			task.total = 22.0
+			task.left = task.total
+			game.radio("archive_send", 4.0)
+			ambush(0.35, false)
+		"witness":
+			item.state = "running"
+			task.brief = 0.0
+			game.radio("witness_walk", 5.0)
+		"iris", "jammer":
+			item.done = true
+			game.sounds.play_at("bolt", item.pos)
+			_finish(task, true)
+		"purge":
+			item.done = true
+			game.sounds.play_at("bolt", item.pos)
+			if _open_items(task) == 0:
+				_finish(task, true)
+			else:
+				task.items[1].state = ""
+				task.left = 24.0
+		"relay", "trace", "flare", "leak", "breach":
+			item.state = "running"
+			task.total = {"relay": 18.0, "trace": 7.0, "flare": 20.0, "leak": 5.0, "breach": 9.0}[task.kind]
+			task.left = task.total
+			game.sounds.play_at("bolt", item.pos)
+			if task.kind == "breach":
+				game.radio("armed", 4.0)
+			elif task.kind in ["relay", "flare"]:
+				ambush(0.35, false)
 		"corpse", "case", "drive":
 			item.done = true
 			game.sounds.play_at("pickup", item.pos)
@@ -958,10 +1250,22 @@ func _used(task: Dictionary, item: Dictionary) -> void:
 			if game.cabin.has_method("set_beacon"):
 				game.cabin.set_beacon(true)
 			_finish(task, true)
-		"module":
+		"module", "drill", "locker_key", "sealed", "safe":
 			item.done = true
 			game.sounds.play_at("buy", item.pos)
-			_finish(task, true)
+			if _open_items(task) == 0:
+				if item.kind == "sealed" and task.get("adler",false):
+					game.boards._emit("adler",[item.pos])
+				_finish(task, true)
+				return
+			var next: Dictionary = task.items[task.items.size()-_open_items(task)]
+			next.state = ""
+			var hint: String = {"drill":"Sucht den Akkubohrer im Hof.", "locker_key":"Sucht den Spindschlüssel im Hof.", "sealed":"Bohrt die Stahlkassette oben auf.", "safe":"Öffnet den Spind oben mit dem Schlüssel."}[next.kind]
+			if next.kind == "sealed":
+				ambush(0.45,false)
+				if item.kind == "module":
+					hint = "Bohrer im Abwurf. " + hint
+			game.notice("FREIGABECHIP FEHLT",hint,5.5)
 		"generator", "hack":
 			var data: Dictionary = RUNNERS[task.kind]
 			var first: bool = str(item.state) == ""
@@ -1045,6 +1349,9 @@ static func _clock_text(seconds: float) -> String:
 	return "%d:%02d" % [whole / 60, whole % 60]
 
 ## One line per task of this round.
+static func _pump_letter(item: Dictionary) -> String:
+	return "ABC"[int(item.health)]
+
 func summary() -> Array[String]:
 	var lines: Array[String] = []
 	for task in tasks:
@@ -1056,14 +1363,49 @@ func summary() -> Array[String]:
 			lines.append("✗  " + text)
 			continue
 		var first: Dictionary = task.items[0]
-		if RUNNERS.has(task.kind):
+		if task.kind == "sequence":
+			var letters := PackedStringArray()
+			for pump in task.items:
+				if not pump.done:
+					letters.append(_pump_letter(pump))
+			text = "Pumpen  ·  " + " → ".join(letters)
+		elif task.kind == "archive" and first.done:
+			var sender: Dictionary = task.items[1]
+			text = "Rekorder zum Sender"
+			if sender.state == "running":
+				text = ("Übertragung" if sender.health > 0 else "Zum Sender (4,5 m)") + "  ·  " + _clock_text(task.left)
+		elif task.kind == "coldchain" and first.done:
+			text = "Serum zum Fenster  ·  " + _clock_text(task.left)
+		elif task.kind == "relay" and first.state == "" and game.cabin.level_of(first.pos) == 1:
+			text = "Terminal im Obergeschoss"
+		elif task.kind == "witness":
+			if first.health > 0.0:
+				text = "Abholung  ·  " + _clock_text(float(first.health))
+			else:
+				if first.state == "running":
+					text = "Zivilist zum Landeplatz"
+					if game.player.global_position.distance_to(first.pos) > 12.0:
+						text = "Zum Zivilisten zurückkehren"
+				elif game.cabin.level_of(first.pos) == 1:
+					text = "Zivilist im Obergeschoss"
+				text += "  ·  " + _clock_text(float(task.left))
+		elif first.state == "running" and task.kind in ["relay", "trace", "flare", "leak", "breach"]:
+			var hint: String = {"relay": "Verbindung", "trace": "Ortung", "flare": "Peilung", "leak": "Entlüftung", "breach": "6 m Abstand!"}[task.kind]
+			if task.kind in ["relay", "flare"] and first.health == 0.0:
+				hint = "Näher ran (4,5 m)"
+			text = hint + "  ·  " + _clock_text(float(task.left))
+		elif RUNNERS.has(task.kind):
 			var state := str(first.state)
 			var open := "starten" if task.kind == "generator" else "Modul anbringen"
 			text += "  ·  " + (open if state == "" else ("AUSGEFALLEN" if state == "stalled" else _clock_text(float(task.left))))
 		elif task.kind == "zone":
 			text += "  ·  %d %%" % int(float(first.use) * 100.0)
 		elif task.kind == "module":
-			text += "  ·  " + ("Abwurf läuft" if str(first.state) == "falling" else "Kiste im Hof")
+			if first.done and _open_items(task) > 0:
+				var active: Dictionary = task.items[task.items.size()-_open_items(task)]
+				text = {"drill":"Bohrer im Hof finden", "locker_key":"Spindschlüssel im Hof finden", "safe":"Chip aus Spind im OG holen", "sealed":"Kassette im OG aufbohren"}[active.kind]
+			else:
+				text += "  ·  " + ("Abwurf läuft" if str(first.state) == "falling" else "Kiste im Hof")
 		elif task.kind == "evac":
 			text += "  ·  " + ("EINSTEIGEN" if str(first.state) == "landed" else "Helikopter in " + _clock_text(float(task.left)))
 		else:
@@ -1081,8 +1423,14 @@ func markers() -> Array:
 		if task.state != "active":
 			continue
 		for item in task.items:
-			if not item.done:
-				out.append({"pos": (item.pos as Vector3) + Vector3(0, 1.3, 0), "text": str(ITEMS[item.kind].mark)})
+			if not item.done and item.state != "locked":
+				if item.kind == "witness" and item.state == "running":
+					# Point the route guide at the pad while he keeps up, back at him if lost.
+					if item.health > 0.0 or game.player.global_position.distance_to(item.pos) <= 12.0:
+						out.append({"pos": game.cabin.points.landing + Vector3.UP, "text": "ABHOLUNG", "quiet": true})
+						continue
+				var quiet: bool = game.cabin == game.farm and item.kind not in ["lz", "hack", "zone", "module", "breach"]
+				out.append({"pos": (item.pos as Vector3) + Vector3(0, 1.3, 0), "text": "PUMPE " + _pump_letter(item) if item.kind == "pump" else str(ITEMS[item.kind].mark), "quiet": quiet})
 	return out
 
 # ---------------------------------------------------------------- co-op
@@ -1294,10 +1642,97 @@ func _crate(prop: Node3D) -> void:
 	_lamp(prop, Vector3(0.75, 0.6, 0.6), Color("ff4a2e"), 2.6, 9.0)
 	_block(prop, Vector3(1.1, 0.7, 0.75), Vector3(0, 0.35, 0))
 
+func _field_kit(prop: Node3D, kind: String) -> void:
+	var steel := Color("39454a")
+	var rubber := Color("161f22")
+	var amber := Color("eca84a")
+	var light := Vector3(0, 1.15, 0.13)
+	match kind:
+		"serum", "recorder":
+			var cold := kind == "serum"
+			_box(prop,Vector3(0.62,0.98,0.5),Vector3(0,0.49,0),steel,0,0.65)
+			for i in 5:
+				_box(prop,Vector3(0.46,0.025,0.025),Vector3(0,0.16+0.07*i,0.25),rubber)
+			_box(prop,Vector3(0.65,0.06,0.54),Vector3(0,1.0,0),rubber)
+			if cold:
+				for i in 5:
+					var x := (i-2)*0.094
+					_box(prop,Vector3(0.05,0.19,0.05),Vector3(x,1.13,0),Color("54d6ee"),1.1)
+					_box(prop,Vector3(0.06,0.04,0.06),Vector3(x,1.24,0),rubber)
+			else:
+				_box(prop,Vector3(0.45,0.2,0.32),Vector3(0,1.13,0),amber)
+				for x in [-0.15,0.15]:
+					_box(prop,Vector3(0.04,0.22,0.34),Vector3(x,1.13,0),rubber)
+			light = Vector3(0,0.79,0.27)
+		"leak", "pump":
+			for side in [-1, 1]:
+				_box(prop, Vector3(0.17, 0.9, 0.17), Vector3(side * 0.39, 0.45, 0), steel, 0, 0.7)
+				_box(prop, Vector3(0.22, 0.06, 0.22), Vector3(side * 0.39, 0.57, 0), amber)
+			_box(prop, Vector3(0.95, 0.17, 0.17), Vector3(0, 0.9, 0), steel, 0, 0.7)
+			_box(prop, Vector3(0.22, 0.22, 0.34), Vector3(0, 0.9, 0.1), rubber)
+			var wheel := Node3D.new()
+			wheel.name = "Wheel"
+			prop.add_child(wheel)
+			wheel.position = Vector3(0, 0.9, 0.29)
+			for i in 12:
+				var a := i * TAU / 12
+				_box(wheel, Vector3(0.125, 0.035, 0.035), Vector3(-sin(a), cos(a), 0) * 0.22, Color("c33625")).rotation.z = a
+			for i in 3:
+				_box(wheel, Vector3(0.44, 0.024, 0.025), Vector3.ZERO, Color("c33625")).rotation.z = i * PI / 3
+			light = Vector3(0.39, 0.91, 0.095)
+		"relay", "purge", "analyzer", "uplink":
+			_box(prop, Vector3(0.48, 0.06, 0.35), Vector3(0, 0.03, 0), rubber)
+			_box(prop, Vector3(0.14, 1, 0.13), Vector3(0, 0.52, 0), steel, 0, 0.65)
+			_box(prop, Vector3(0.56, 0.36, 0.1), Vector3(0, 1.14, 0), rubber)
+			_box(prop, Vector3(0.49, 0.29, 0.012), Vector3(0, 1.14, 0.053), Color("09212b"))
+			for i in 6:
+				var w := 0.15 + 0.06 * (i % 4)
+				_box(prop, Vector3(w, 0.009, 0.006), Vector3(w/2-0.21, 1.23-i*0.034, 0.062), Color("71cdda"), 1.1)
+			_box(prop, Vector3(0.49, 0.035, 0.24), Vector3(0, 0.92, 0.12), steel).rotation.x = 0.24
+			light = Vector3(0.2, 1.04, 0.065)
+		"breach":
+			_box(prop, Vector3(0.42, 0.27, 0.12), Vector3(0, 1.18, -1.32), Color("737651"))
+			for side in [-1, 1]:
+				_box(prop, Vector3(0.04, 0.29, 0.14), Vector3(side*0.14, 1.18, -1.32), rubber)
+			light = Vector3(0, 1.18, -1.245)
+		"jammer", "flare":
+			_box(prop, Vector3(0.54, 0.34, 0.42), Vector3(0, 0.18, 0), steel, 0, 0.5)
+			for side in [-1, 1]:
+				_box(prop, Vector3(0.05, 0.37, 0.44), Vector3(side*0.2, 0.19, 0), rubber)
+			if kind == "jammer":
+				for i in 4:
+					var height := 0.72 + (i % 2) * 0.31
+					_box(prop, Vector3(0.022,height,0.022), Vector3(i*0.12-0.18,0.35+height/2,-0.1), rubber)
+				light = Vector3(0, 0.24, 0.215)
+			else:
+				_box(prop, Vector3(0.12, 0.48, 0.12), Vector3(0, 0.59, 0), amber)
+				light = Vector3(0, 0.9, 0)
+	_box(prop, Vector3.ONE * (0.16 if kind == "flare" else 0.045), light, amber, 1.0).name = "Tag"
+	_lamp(prop, light + Vector3.UP*0.17, amber, 0.6, 6.0)
+	_readout(prop, light + Vector3.UP*0.38)
+	(prop.get_node("Readout") as Label3D).no_depth_test = false
+
 func _build_prop(item: Dictionary) -> Node3D:
 	var prop := Node3D.new()
 	match str(item.kind):
-		"corpse":
+		"witness":
+			prop.set_meta("interaction_bounds", AABB(Vector3(-0.4,0,-0.4), Vector3(0.8,1.8,0.8)))
+			if game.net.joined:
+				var puppet := SoldierVisual.new()
+				puppet.look = "guest_turtleneck"
+				puppet.name = "Witness"
+				prop.add_child(puppet)
+			else:
+				var walker := Teammate.new()
+				walker.look = "guest_turtleneck"
+				walker.name = "Witness"
+				walker.game = game
+				walker.order = "hold"
+				walker.hold_point = item.pos
+				prop.add_child(walker)
+		"serum", "recorder", "analyzer", "uplink", "pump", "serum", "recorder", "analyzer", "uplink", "pump", "relay", "leak", "purge", "breach", "jammer", "flare":
+			_field_kit(prop, item.kind)
+		"corpse", "iris":
 			# The ID tag on the back of one of the dead is still blinking.
 			var back: Vector3 = _anchors(item.pos).back
 			_box(prop, Vector3(0.09, 0.02, 0.13), back, Color("58d8ff"), 3.0).name = "Tag"
@@ -1340,6 +1775,46 @@ func _build_prop(item: Dictionary) -> Node3D:
 		"crate":
 			_crate(prop)
 			_box(prop, Vector3(1.7, 0.02, 1.3), Vector3(0.9, 0.02, -0.8), Color("4a211c")).rotation.y = 0.5
+		"drill", "locker_key":
+			_box(prop,Vector3(0.54,0.22,0.32),Vector3(0,0.11,0),Color("343d38"))
+			_box(prop,Vector3(0.56,0.045,0.34),Vector3(0,0.225,0),Color("aa7234"))
+			if item.kind == "drill":
+				_box(prop,Vector3(0.085,0.18,0.07),Vector3(0.06,0.335,0),Color("25292a")).rotation.z = -0.15
+				_box(prop,Vector3(0.225,0.10,0.085),Vector3(0.04,0.435,0),Color("d8a041"))
+				_box(prop,Vector3(0.064,0.058,0.06),Vector3(-0.094,0.435,0),Color("1c2123"))
+				_box(prop,Vector3(0.12,0.014,0.014),Vector3(-0.18,0.435,0),Color("abaeb1"))
+			else:
+				_box(prop,Vector3(0.086,0.012,0.056),Vector3(0.064,0.255,0),Color("eac04e"))
+				_box(prop,Vector3(0.115,0.012,0.013),Vector3(-0.033,0.255,0),Color("d5d9d4"))
+				for x in [-0.08,-0.05]:
+					_box(prop,Vector3(0.014,0.012,0.028),Vector3(x,0.255,0.012),Color("d5d9d4"))
+		"safe", "sealed":
+			var height := 1.2 if item.kind == "safe" else 0.5
+			_box(prop,Vector3(1.19,height,0.48),Vector3(0,height/2.0,0),Color("323b38"))
+			for side in [-1,1]:
+				_box(prop,Vector3(0.56,height-0.045,0.04),Vector3(side*0.29,height/2.0,0.23),Color("536050"))
+				_box(prop,Vector3(0.048,height+0.01,0.51),Vector3(side*0.49,height/2.0,0),Color("262924"))
+				for i in 3:
+					_box(prop,Vector3(0.23,0.013,0.012),Vector3(side*0.28,height-0.08-i*0.032,0.251),Color("141918"))
+			_box(prop,Vector3(0.17,0.12,0.065),Vector3(0,height/2.0,0.265),Color("c68c3c"))
+			_box(prop,Vector3(0.052,0.04,0.018),Vector3(0,height/2.0,0.303),Color("201d18"))
+			if item.kind == "sealed":
+				var motor := AudioStreamPlayer3D.new()
+				motor.name = "Motor"
+				motor.stream = HiveCaches._grind()
+				motor.unit_size = 5.0
+				motor.max_distance = 36.0
+				motor.volume_db = -8.0
+				motor.bus = "Field" if AudioServer.get_bus_index("Field") >= 0 else "Master"
+				prop.add_child(motor)
+				var bit := Node3D.new()
+				bit.name = "Bit"
+				bit.position = Vector3(0,height/2.0,0.31)
+				prop.add_child(bit)
+				_box(bit,Vector3(0.019,0.019,0.105),Vector3(0,0,0.05),Color("b6beba"))
+				_box(bit,Vector3(0.096,0.1,0.21),Vector3(0,0,0.196),Color("d8a041"))
+				_box(bit,Vector3(0.067,0.143,0.083),Vector3(0,-0.102,0.24),Color("151e1c"))
+				_box(bit,Vector3(0.03,0.017,0.01),Vector3(0,0,0.304),Color("d8fa94"),1.7)
 		"module":
 			# The same kind of crate, under a parachute for as long as it falls.
 			_crate(prop)
@@ -1359,7 +1834,7 @@ func _build_prop(item: Dictionary) -> Node3D:
 			chute.material_override = cloth
 			chute.position = Vector3(0, 5.2, 0)
 			prop.add_child(chute)
-		"antenna":
+		"antenna", "trace":
 			# The mast stands in the yard; this is the lamp on its control box. (v0.86: on the
 			# face of the box, not a glowing cube in the air in front of it.)
 			_box(prop, Vector3(0.012, 0.07, 0.07), ANTENNA_TAG, Color("e2503c"), 3.0).name = "Tag"
@@ -1409,10 +1884,17 @@ func _build_prop(item: Dictionary) -> Node3D:
 			for corner in [Vector3(-5, 0, -5), Vector3(5, 0, -5), Vector3(-5, 0, 5), Vector3(5, 0, 5)]:
 				_box(prop, Vector3(0.07, 0.4, 0.07), corner + Vector3(0, 0.2, 0), Color("7dffb0"), 5.0)
 			_lamp(prop, Vector3(0, 1.2, 0), Color("7dffb0"), 2.2, 12.0)
+	if item.kind == "iris":
+		_box(prop, Vector3(0.46, 0.012, 0.014), Vector3(0, 0.4, 0), Color("65fff7"), 2.0).name = "Scan"
 	prop.position = item.pos
 	# The map gives the way the device looks; the model's screen is on its +Z side.
 	prop.rotation.y = float(item.yaw) + (PI if str(item.kind) == "hack" else 0.0)
 	add_child(prop)
+	if item.kind == "witness" and not game.net.joined:
+		var walker := prop.get_node("Witness") as Teammate
+		walker.name_tag.text = "ZIVILIST"
+		walker.collision_layer = 0
+		walker.collision_mask = 1
 	_aim_bounds(prop, item)
 	return prop
 
@@ -1423,7 +1905,7 @@ func _build_prop(item: Dictionary) -> Node3D:
 ## reaches out of it towards the player).
 func _aim_bounds(prop: Node3D, item: Dictionary) -> void:
 	match str(item.kind):
-		"corpse", "case":
+		"corpse", "case", "iris":
 			var box := AABB(Vector3(-0.6, 0.0, -0.9), Vector3(1.2, 0.5, 2.2))
 			for i in range(mini(bodies.size(), body_props.size())):
 				if (bodies[i].pos as Vector3).distance_to(item.pos) < 0.05 and is_instance_valid(body_props[i]):
@@ -1432,7 +1914,7 @@ func _aim_bounds(prop: Node3D, item: Dictionary) -> void:
 						box = prop.global_transform.affine_inverse() * seen
 					break
 			prop.set_meta("interaction_bounds", box)
-		"antenna":
+		"antenna", "trace":
 			# (v1.00) The whole control box, not only its lamp: that is a "Tag", which counts for
 			# nothing here, so one had to aim at the bare ground in front of the box.
 			prop.set_meta("interaction_bounds", AABB(Vector3(0.8, 0.05, -0.45), Vector3(0.6, 1.55, 0.9)))
@@ -1501,19 +1983,84 @@ func _show_state(prop: Node3D, task: Dictionary, item: Dictionary) -> void:
 	var energy := 1.0
 	var strength := 1.2
 	match str(item.kind):
-		"corpse", "drive":
+		"safe", "sealed", "drill", "locker_key":
+			prop.visible = not item.done and (item.state != "locked" or item.kind in ["safe","sealed"])
+			if item.kind == "sealed":
+				var motor := prop.get_node("Motor") as AudioStreamPlayer3D
+				var bit := prop.get_node("Bit") as Node3D
+				var drilling: bool = prop.visible and item.use > 0.0 and item.use >= float(prop.get_meta("last_use",0.0))
+				prop.set_meta("last_use",item.use)
+				bit.visible = drilling
+				if drilling:
+					bit.rotation.z = 0.023*sin(clock*71.0)
+					if not motor.playing:
+						motor.play()
+				elif motor.playing:
+					motor.stop()
+		"witness":
+			if not game.net.joined and task.state != "active":
+				prop.get_node("Witness").set_physics_process(false)
+			if game.net.joined:
+				var puppet := prop.get_node("Witness") as SoldierVisual
+				var dt := maxf(0.001, get_process_delta_time())
+				var before := prop.global_position
+				prop.global_position = before.lerp(item.pos, minf(dt * 12.0, 1.0))
+				prop.rotation.y = lerp_angle(prop.rotation.y, item.yaw, minf(dt * 10.0, 1.0))
+				puppet.animate(dt, (prop.global_position - before) / dt, false, false)
+			prop.visible = task.state == "active"
+			if item.health > 0.0 and not prop.has_meta("flight"):
+				game.story.evac_inbound(game.cabin.points.landing, game.facing_of("landing"), item.health)
+				prop.set_meta("flight", true)
+			elif task.state != "active" and prop.has_meta("flight") and game.story.heli_job == "evac":
+				game.story.heli_job = "leave"
+				game.story.heli_clock = 0.0
+		"relay", "leak", "purge", "breach", "jammer", "flare":
+			tint = Color("7dffb0") if item.done else Color("ffae43")
+			energy = 0.0 if item.state == "locked" else 0.32
+			var screen := prop.get_node("Readout") as Label3D
+			screen.text = ""
+			if item.kind == "pump":
+				screen.text = _pump_letter(item)
+				screen.modulate = tint
+			if item.kind in ["serum","recorder"] and item.done:
+				prop.visible = false
+			if item.kind in ["analyzer","uplink"] and item.state == "locked":
+				tint = Color("536068")
+			if item.kind in ["leak","pump"]:
+				prop.get_node("Wheel").rotation.z = TAU * float(item.use)
+			if item.kind == "purge":
+				tint = Color("78eef5") if not item.done else tint
+				screen.text = "" if item.done or item.state == "locked" else "LINK" if task.left <= 0.0 else _clock_text(task.left)
+			if item.state == "running" and not item.done:
+				screen.text = _clock_text(float(task.left))
+				if item.kind in ["uplink", "relay", "flare"] and item.health == 0.0:
+					screen.text = "PAUSE"
+				if item.kind == "flare":
+					energy = 3.0 + 0.9 * sin(clock * 10)
+				elif item.kind == "breach":
+					energy = 0.7 + 0.6 * sin(clock * 12)
+					tint = Color("ff4533")
+					if item.health == 0.0:
+						screen.text = "6 m!"
+			if item.kind == "breach" and item.done:
+				prop.visible = false
+		"corpse", "iris", "drive":
 			tint = Color("58d8ff")
-			energy = 0.0 if item.done else 0.6 + 0.4 * sin(clock * 5.0)
+			energy = 0.0 if item.done else (0.22 if game.cabin == game.farm else 0.6 + 0.4 * sin(clock * 5.0))
+			if item.kind == "iris":
+				var scan := prop.get_node("Scan") as Node3D
+				scan.visible = item.use > 0.0 and not item.done
+				scan.position.z = lerpf(-0.9, 0.5, float(item.use))
 			if str(item.kind) == "drive":
 				_seat_drive(prop, item)
 		"case":
 			tint = Color("7dffb0")
-			energy = 0.0 if item.done else 0.6 + 0.4 * sin(clock * 5.0)
+			energy = 0.0 if item.done else (0.22 if game.cabin == game.farm else 0.6 + 0.4 * sin(clock * 5.0))
 		"breaker":
 			tint = Color("5ee07a") if item.done else Color("e2503c")
 			energy = 0.8 if item.done else 0.5 + 0.5 * sin(clock * 6.0)
 			(prop.get_node("Lever") as Node3D).position.y = 1.42 if item.done else 1.3
-		"antenna":
+		"antenna", "trace":
 			tint = Color("5ee07a") if item.done else Color("e2503c")
 			energy = 0.8 if item.done else 0.5 + 0.5 * sin(clock * 6.0)
 		"crate", "module":
@@ -1560,6 +2107,9 @@ func _show_state(prop: Node3D, task: Dictionary, item: Dictionary) -> void:
 				tint = Color("5ee07a")
 				energy = 0.5
 				readout.text = "FERTIG" if device == null else "OFFEN"
+				if task.kind == "hack" and game.cabin.is_locked("cellar"):
+					readout.text = "GESPERRT"
+					tint = Color("ffae43")
 				readout.modulate = Color("a8e59a")
 			else:
 				tint = Color("ffb347") if device != null else tint

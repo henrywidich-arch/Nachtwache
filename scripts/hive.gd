@@ -112,7 +112,7 @@ const LONE := 0.5
 ## was thinned out the small one comes in its place (INSTEAD), and now and then a plain one
 ## of this mission is one as well (BURSTER_SHARE).
 ## (The same day: fewer small ones and fewer Rippers again.)
-const THIN := {"striker": 0.35, "charger": 0.5, "burster": 0.65, "ripper": 0.65}
+const THIN := {"striker": 0.35, "charger": 0.5, "burster": 0.65, "ripper": 0.65, "leech": 0.25}
 const INSTEAD := {"charger": "burster"}
 const BURSTER_SHARE := 0.04
 ## How many may be alive at once in this mission whatever a stage and a level say (the
@@ -262,6 +262,12 @@ const COOP_SCRIPT := preload("res://scripts/hive_coop.gd")
 var coop: RefCounted
 var on := false
 var map: HiveMap
+const Transit = preload("res://scripts/hive_transit.gd")
+const Echo = preload("res://scripts/night_echo.gd")
+var transit: Transit
+const Cleaners = preload("res://scripts/hive_cleaners.gd")
+var cleaners: Cleaners
+var echo: Echo
 var stage := ""
 var stage_time := 0.0
 var clock := 0.0
@@ -315,7 +321,7 @@ var puppets: Array = []
 ## How far an operator at the station shoots, and what one of his shots does (v0.86).
 const PUPPET_REACH := 32.0
 ## The goal of the terminal while the simulation hall still holds its gate (v0.86).
-const TOKYO_GOAL := "Erst die Tokio-Simulation stabilisieren  ·  der Leitstand ist bis dahin gesperrt"
+const TOKYO_GOAL := "Tokio  ·  Durch die Ostschleuse zur Simulation"
 const PUPPET_DAMAGE := 14.0
 ## Who goes on with the survivor from the station: "fireteam", or two of the three
 ## operators (Profile.COMPANIES; read from the profile when the night begins) - and the
@@ -437,7 +443,14 @@ func prepare_night() -> Dictionary:
 			night = HiveLayout.with_tokyo(night, true)
 			night["tokyo_job"] = TokyoTasks.CONVOY
 		elif "--tokyo-stabil" in OS.get_cmdline_user_args():
+			night = HiveLayout.with_tokyo(night, true)
 			night["tokyo_job"] = TokyoTasks.STABLE
+		else:
+			for job in TokyoTasks.Shift.CHAINS:
+				if "--tokyo-"+job in OS.get_cmdline_user_args():
+					night = HiveLayout.with_tokyo(night,true)
+					night["tokyo_job"]=job
+					break
 		# The secret jungle's portal (JungleLevel): --jungle surely, --no-jungle never; the
 		# checks leave it out unless asked, so that their nights stay as they were.
 		if "--jungle" in OS.get_cmdline_user_args() or jungle_wanted == 1:
@@ -491,8 +504,17 @@ func _seed_for_night() -> int:
 ## Called when a night starts on the map of the second mission.
 func begin() -> void:
 	on = true
+	mutant_left = MUTANT_FIRST
+	mutant_last = ""
 	HiveVoice.reset()
 	map = game.cabin as HiveMap
+	Transit.prepare()
+	echo = Echo.new()
+	map.add_child(echo)
+	if not endless:
+		cleaners = Cleaners.new()
+		map.add_child(cleaners)
+		cleaners.setup(game,map)
 	done.clear()
 	guards.clear()
 	doomed.clear()
@@ -628,6 +650,13 @@ func end() -> void:
 	if not on:
 		return
 	on = false
+	if is_instance_valid(cleaners):
+		cleaners.queue_free()
+		cleaners = null
+	_stop_transit()
+	if is_instance_valid(echo):
+		echo.queue_free()
+		echo = null
 	coop.clear()
 	prowl.end()
 	boss.end()
@@ -1346,7 +1375,7 @@ func use(who: Node3D = null, requested: String = "", at: Vector3 = Vector3.INF) 
 		return _switch_fuse(asked)
 	if requested in ["can", "tank"]:
 		return _use_fuel(who, requested)
-	if requested in ["tk_term", "tk_core", "tk_truck", "tk_fix"]:
+	if requested in ["tk_term", "tk_core", "tk_truck", "tk_fix", "tk_extra", "tk_road"]:
 		return tokyo_tasks != null and tokyo_tasks.use(who, requested, at)
 	if who == game.player and requested == "" and tokyo_tasks != null and (use_at == Vector3.INF or who.global_position.distance_to(use_at) >= 2.9):
 		var asked_tk := tokyo_tasks.near_use(who.global_position)
@@ -1934,6 +1963,32 @@ func _win() -> void:
 
 # ---------------------------------------------------------------- the train
 
+func _stop_transit() -> void:
+	if is_instance_valid(transit):
+		transit.finish()
+		transit = null
+
+func _atmosphere(delta: float) -> void:
+	var cam := game.get_viewport().get_camera_3d() as Camera3D
+	var blocked: bool = intro_left > 0.0 or line_left > 0.0 or (game.sounds.radio_voice != null and game.sounds.radio_voice.playing) or stage in ["board", "ride", "deal", "g_crash"] or map.alarm_on
+	echo.advance(game, cam, delta, 0, blocked)
+	if stage != "ride":
+		_stop_transit()
+		return
+	var centre: Vector3 = map.points.car_a
+	if map.riding:
+		centre = map.points.car_b
+		for entry: Dictionary in map.areal_rides.values():
+			if is_same(entry.lamps, map.ride_set):
+				centre = entry.car
+				break
+	if not is_instance_valid(transit):
+		transit = Transit.new()
+		map.add_child(transit)
+		transit.start(map,centre,bool(map.night.get("crash",false)),game.hud.display_options.lightning,game.sounds.hush)
+	transit.global_position = centre
+	transit.advance(stage_time,cam)
+
 func _start_ride() -> void:
 	coop.gather("car_a")
 	map.set_door("car_a", false)
@@ -1966,7 +2021,10 @@ func _run_ride(_delta: float) -> void:
 			map.ride_areal(run.crash_id(), true)
 		else:
 			map.ride(true)
-		game.hud.flash(Color.BLACK, 1.0)
+		# Move the local presentation with the car in the same frame.
+		if transit != null:
+			transit.global_position = car + shift
+			transit.advance(stage_time,game.get_viewport().get_camera_3d())
 	# Derailed: a blow, darkness, and the car stands in the tunnel.
 	if run.crashes() and stage_time > HiveAreaRun.CRASH_AT and done.has("ride_jump"):
 		map.ride_areal(run.crash_id(), false)
@@ -2618,6 +2676,7 @@ func _clear_enemies() -> void:
 	game.boss = null
 	loiterers.clear()
 	loiter_left = 8.0
+	mutant_left = maxf(mutant_left, 20.0)
 
 # ---------------------------------------------------------------- enemies
 
@@ -2696,6 +2755,66 @@ func _loiter_spot() -> Vector3:
 			return spot
 	return _hidden_spot(LOITER_AHEAD.x, LOITER_AHEAD.y)
 
+## (v1.02, Henry) The six mutants of the farm (Mutant) come down here too: one at a time from
+## where nobody looks, slowly more often the further the squad gets (MUTANT_EVERY: seconds
+## between two, at first and at the end), and on top of the crowd (see _crowd), so that no
+## fewer of the others come. The endless night climbs a step every MUTANT_RAMP seconds.
+const MUTANT_FIRST := 50.0
+const MUTANT_EVERY := Vector2(75.0, 28.0)
+const MUTANT_STEPS := Vector2i(2, 10)
+const MUTANT_RAMP := 75.0
+const MUTANT_NOT := ["landing", "villa", "nadja", "deal", "board", "ride", "exit"]
+var mutant_left := MUTANT_FIRST
+var mutant_last := ""
+
+## How far the night is, in rounds of the farm (Mutant.FROM and STANDING go by those).
+func mutant_step() -> int:
+	if stage == "endless":
+		return MUTANT_STEPS.x + int(stage_time / MUTANT_RAMP)
+	var share := float(maxi(0, order.find(stage))) / maxf(1.0, order.size() - 1)
+	return roundi(lerpf(MUTANT_STEPS.x, MUTANT_STEPS.y, share))
+
+func _mutants_standing() -> int:
+	var standing := 0
+	for node in get_tree().get_nodes_in_group("infected"):
+		if node is Mutant and not (node as Mutant).dead and (node as Mutant).game == game:
+			standing += 1
+	return standing
+
+func _run_mutants(delta: float) -> void:
+	if (game.check_mode and not game.brood_on) or intro_left > 0.0 or safe_now or stage in MUTANT_NOT or _plan_now().is_empty():
+		return
+	mutant_left -= delta
+	if mutant_left > 0.0:
+		return
+	var step := mutant_step()
+	mutant_left = 4.0
+	# (Who was left far behind, out of sight, is taken off and makes room.)
+	var here: Vector3 = game.player.global_position
+	for node in get_tree().get_nodes_in_group("infected"):
+		var left := node as Mutant
+		if left == null or left.dead or left.game != game or left.global_position.distance_to(here) < LOITER_FORGET or _sees(here + Vector3(0, 1.6, 0), left.global_position + Vector3(0, 1.3, 0)):
+			continue
+		if game.net.hosting and is_instance_valid(game.net.remote) and left.global_position.distance_to(game.net.remote.global_position) < LOITER_FORGET:
+			continue
+		left._retire()
+		left.queue_free()
+		game.alive_count = maxi(0, game.alive_count - 1)
+	if _mutants_standing() >= Mutant.standing_most(step):
+		return
+	var open: Array = Mutant.KINDS.filter(func(one: String) -> bool: return step >= int(Mutant.FROM[one]))
+	if open.size() > 1:
+		open.erase(mutant_last)
+	var at := _hidden_spot(14.0, 32.0)
+	if at == Vector3.INF:
+		return
+	var kind := str(open.pick_random())
+	if _spawn(kind, at) == null:
+		return
+	mutant_last = kind
+	var late := clampf(float(step - MUTANT_STEPS.x) / (MUTANT_STEPS.y - MUTANT_STEPS.x), 0.0, 1.0)
+	mutant_left = lerpf(MUTANT_EVERY.x, MUTANT_EVERY.y, late) * randf_range(0.8, 1.2) / (_horde() * (1.0 + 0.2 * game.extra_guns()))
+
 ## The look of an infected of the stage that runs: for a plain one, as often as STAFF
 ## says, one of the people who worked here; otherwise "" - one of the looks its kind has
 ## everywhere. The special kinds keep theirs.
@@ -2727,7 +2846,7 @@ func _spawn(kind: String, at: Vector3) -> Infected:
 ## they are the stage's guards: it is over when they have fallen.
 func _post(kinds: Array, places: Array, keep: bool) -> void:
 	for index in range(kinds.size()):
-		var enemy := _place(str(kinds[index]), places[index % places.size()])
+		var enemy := _place(fewer_leeches(str(kinds[index])), places[index % places.size()])
 		if keep and enemy != null:
 			guards.append(enemy)
 
@@ -2846,6 +2965,11 @@ func _park_spot() -> Vector3:
 func _horde() -> float:
 	return float(game.rules.get("horde", 1.0))
 
+## (v1.02, Henry: far fewer of the small ones that jump at you.) A Leech of a fixed list
+## stays one only as often as THIN says; else a plain infected stands there.
+static func fewer_leeches(kind: String) -> String:
+	return "mauler" if kind == "leech" and randf() > float(THIN.leech) else kind
+
 ## One of `kinds` by the dice, thinned by THIN.
 static func pick(kinds: Array) -> String:
 	var kind := str(kinds[randi() % kinds.size()])
@@ -2863,7 +2987,7 @@ func _crowd() -> int:
 	if plan.is_empty():
 		return 0
 	var in_hall := map.in_tokyo(game.player.global_position)
-	return mini(CROWD_LIMIT, roundi(int(plan[1]) * _horde())) + game.extra_guns() + entries.more() + run.more() + (tokyo_tasks.more() if tokyo_tasks != null else 0) + (TOKYO_MORE if in_hall else 0)
+	return mini(CROWD_LIMIT, roundi(int(plan[1]) * _horde())) + game.extra_guns() + _mutants_standing() + entries.more() + run.more() + (tokyo_tasks.more() if tokyo_tasks != null else 0) + (TOKYO_MORE if in_hall else 0)
 
 func _run_pressure(delta: float) -> void:
 	var plan := _plan_now()
@@ -3198,7 +3322,7 @@ func summary(mine: bool = true) -> Array[String]:
 		theirs.append("Du trägst einen Benzinkanister  ·  zum Tank am Zug")
 		return theirs
 	var out: Array[String] = []
-	if goal != "":
+	if goal != "" and not (stage=="terminal" and _tokyo_pending() and tokyo_tasks.heard()):
 		out.append("▸  " + goal)
 	if carrying:
 		out.append("Du trägst einen Benzinkanister  ·  zum Tank am Zug")
@@ -3293,12 +3417,15 @@ func _physics_process(delta: float) -> void:
 		for node in game.enemies.get_children():
 			actors.append((node as Node3D).global_position)
 		map.feel(actors)
+	if is_instance_valid(cleaners):
+		cleaners.tick(delta)
 
 func _process(delta: float) -> void:
 	if not on or not game.is_playing():
 		return
 	clock += delta
 	stage_time += delta
+	_atmosphere(delta)
 	if endless:
 		game.weapon_finds.endless(stage_time)
 	_run_heli(delta)
@@ -3322,9 +3449,12 @@ func _process(delta: float) -> void:
 		return
 	_watch_nadja(delta)
 	_update(delta)
+	if transit != null and stage != "ride":
+		_stop_transit()
 	HiveVoice.watch(self, delta)
 	_run_puppets(delta)
 	_run_leavers(delta)
 	_run_overrun()
 	_run_pressure(delta)
 	_run_loiterers(delta)
+	_run_mutants(delta)

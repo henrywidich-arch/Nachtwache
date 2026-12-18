@@ -11,7 +11,7 @@ extends Node3D
 
 ## Finished errands it takes until Nadja is found.
 const INTEL_NEEDED := 3
-## Parts of the house that open by themselves once this round is over.
+## Parts of the house whose boards can be prised off once this round is over (FarmBoards).
 const AREA_ROUNDS := {"wing": 1, "upper": 3}
 const AREA_NOTES := {"wing": "Weitere Räume im Erdgeschoss sind offen.", "upper": "Die Treppen sind frei: das Obergeschoss ist offen."}
 ## Nadja carries no weapon and cannot look after herself: she takes far more than the
@@ -32,6 +32,13 @@ const PASS_SECONDS := 12.0
 var game: Node3D
 ## False on maps without the lab, and in automatic checks that do not ask for the story.
 var enabled := false
+# The host draws once. Guests only need active tasks, doors and gas in snapshots.
+var access := ""
+const LAB_JOBS := ["drives", "leak", "purge", "breach", "coldchain", "archive", "sequence"]
+var lab_job := "drives"
+var exit_job := ""
+var reply := ""
+var reply_wait := 0.0
 ## "search", "module", "lab", "rescue", "escort", "evac", "done".
 var stage := "search"
 var intel := 0
@@ -93,6 +100,10 @@ func clear() -> void:
 	nadja_puppet = null
 	heli = null
 	heli_job = ""
+	access = ""
+	lab_job = "drives"
+	exit_job = ""
+	reply = ""
 	stage = "search"
 	intel = 0
 	contact = false
@@ -124,6 +135,7 @@ func begin() -> void:
 	if not enabled:
 		return
 	cabin.lock_all()
+	game.boards.take_over()
 	nadja_npc = NpcVisual.new()
 	nadja_npc.game = game
 	nadja_npc.look = "nadja"
@@ -136,6 +148,24 @@ func begin() -> void:
 ## Makes sure the early rounds carry an errand each: every finished one is a clue.
 func shape(plan: Array) -> void:
 	if not enabled or plan.size() < 4:
+		return
+	if game.cabin == game.farm:
+		var rng: RandomNumberGenerator = game.mission.random
+		access = ["", "relay", "trace"][rng.randi_range(0, 2)]
+		lab_job = LAB_JOBS[rng.randi_range(0, LAB_JOBS.size() - 1)]
+		exit_job = ["", "jammer", "flare"][rng.randi_range(0, 2)]
+		# Don't ask for a second trip to the same mast or repeat early errands.
+		var used := ["antenna"] if access == "trace" else []
+		for i in range(1, 4):
+			var options: Array = game.mission.errands()
+			for previous in used:
+				options.erase(previous)
+			var job := str(options[rng.randi_range(0, options.size() - 1)])
+			used.append(job)
+			plan[i].tasks = [job]
+		if rng.randf() < 0.45:
+			plan[3].tasks = ["witness"]
+			plan[3].gas = ""
 		return
 	if (plan[1].tasks as Array).is_empty():
 		plan[1].tasks = ["codes"]
@@ -165,28 +195,28 @@ func begin_round(number: int) -> Dictionary:
 		claim.wave = "mixed"
 		claim.tasks = ["rescue"]
 		claim.solo = true
-	elif stage == "lab" and not given.has("drives"):
-		given["drives"] = true
-		claim.tasks = ["drives"]
+	elif stage == "lab" and not given.has("lab_job"):
+		given["lab_job"] = true
+		claim.tasks = [lab_job]
+		claim.solo = true
 	elif stage == "escort":
 		# With Nadja out, the next round is the last: the way to the helicopter.
 		stage = "evac"
 		game.wave = game.ROUNDS.size()
 		claim.wave = "classic"
-		claim.tasks = ["evac"]
+		claim.tasks = ["evac" if exit_job == "" else exit_job]
 		claim.solo = true
 	return claim
 
-## A round is over: parts of the house open up.
+## A round is over: parts of the house can be opened up.
 func round_over(number: int) -> void:
 	if not enabled:
 		return
 	for area in AREA_ROUNDS:
 		if number >= int(AREA_ROUNDS[area]) and game.cabin.is_locked(area):
-			game.cabin.unlock(area)
-			game.radio("area_" + area, 6.0)
-			game.notice("BEREICH GEÖFFNET", str(AREA_NOTES[area]), 4.5)
-			game.sounds.play_sound("shutter_open", -4.0)
+			# (v1.01, Henry) The boards do not vanish any more: their nails come loose, and the
+			# survivors prise them off themselves. The part opens with that (FarmBoards).
+			game.boards.loosen(area)
 
 # ---------------------------------------------------------------- what the tasks report
 
@@ -198,8 +228,27 @@ func task_done(task: Dictionary, success: bool) -> void:
 			if success:
 				game.mission.queue_task("hack")
 				game.notice("HACK-MODUL GEBORGEN", "Bring es an der Kellertür im Haus an.", 5.0)
-		"hack":
+		"trace":
+			game.mission.queue_task("iris")
+		"jammer", "flare":
+			game.mission.queue_task("evac")
+		"breach":
+			_breach(true)
+			_exchange("farm_breach", "")
+		"leak":
+			_exchange("farm_leak", "farm_reply_leak")
+			if reply == "":
+				game.radio("leak_done", 4.0)
+		"hack", "relay", "iris":
+			if task.kind == "hack" and access != "":
+				game.mission.queue_task(access)
+				game.notice("ZWEITE SPERRE", "Biometrie am Funkmast orten." if access == "trace" else "Ersatzterminal finden und Verbindung halten.", 5.0)
+				return
+			if task.kind == "iris":
+				_exchange("farm_trace", "farm_reply")
 			game.cabin.unlock("cellar")
+			if reply == "":
+				game.radio("cellar_open", 6.0)
 			stage = "lab"
 			rescue_round = game.wave + 2
 			game.sounds.play_at("shutter_open", game.cabin.points.cellar_door, 4.0)
@@ -249,18 +298,19 @@ func on_progress(kind: String, before: float, share: float) -> void:
 		if before < float(step[0]) and share >= float(step[0]):
 			game.radio(str(step[1]), 9.0)
 			talk_left = 8.0
-	if before < 0.3 and share >= 0.3:
+	if before < 0.3 and share >= 0.3 and game.cabin.is_locked("tunnel"):
 		_breach()
 
 ## The C.R.U. blow the service tunnel open: a second way into the lab.
-func _breach() -> void:
+func _breach(planted: bool = false) -> void:
 	var cabin: CabinMap = game.cabin
 	cabin.unlock("tunnel")
 	var at: Vector3 = cabin.points.tunnel_in
 	game.fx.explosion(at + Vector3(0, 1.0, 0), 5.0, "blast")
 	game.sounds.play_at("explosion", at + Vector3(0, 1.0, 0), 4.0)
 	game.player.shake_from(at, 1.0, 45.0)
-	game.radio("tunnel_breach", 6.0)
+	if not planted:
+		game.radio("tunnel_breach", 6.0)
 	game.notice("TUNNEL GESPRENGT", "Die C.R.U. kommt durch den Versorgungstunnel ins Labor.", 5.0)
 	game.mission.ambush(0.8, false)
 
@@ -355,7 +405,21 @@ func _process(delta: float) -> void:
 		_run_intro(delta)
 
 ## Called by the mission director while a night is on.
+func _exchange(cue: String, answer: String) -> void:
+	if game.radio_busy > 0 or not game.radio_queue.is_empty() or randf() > 0.55:
+		return
+	var duration: float = game.banter.farm_comment(cue)
+	if duration > 0.0:
+		reply = answer
+		reply_wait = duration + 0.4
+
 func update(delta: float) -> void:
+	if reply != "":
+		reply_wait -= delta
+		if reply_wait <= 0.0:
+			if game.radio_busy <= 0 and game.radio_queue.is_empty():
+				game.radio(reply, 4.0)
+			reply = ""
 	if not enabled:
 		return
 	if is_instance_valid(nadja_npc):
@@ -418,7 +482,8 @@ func adopt(state: Array) -> void:
 	intel = int(state[2])
 	met = bool(state[5])
 	for area in state[3]:
-		if game.cabin.is_locked(str(area)):
+		# (What is boarded up opens with its boards: FarmBoards tells the guest.)
+		if game.cabin.is_locked(str(area)) and not AREA_ROUNDS.has(str(area)):
 			game.cabin.unlock(str(area))
 	var body: Array = state[4]
 	if body.is_empty():
@@ -598,14 +663,14 @@ func play_intro() -> void:
 	# Who comes down which rope, and when: [look, rope, start, speaker].
 	var squad: Array = []
 	for mate in game.team:
-		squad.append(mate.look)
+		squad.append(mate.visual.look)
 	# In a co-op match the partner comes down the other rope.
 	if game.net.active:
 		squad.append(game.net.partner_skin)
 	var order: Array = []
 	for i in range(squad.size()):
 		order.append([squad[i], i % 2, 7.0 + i * 0.5])
-	order.append([game.profile.skin if "skin" in game.profile else "main", squad.size() % 2, 9.4])
+	order.append([game.profile.outfit(game.profile.skin) if "skin" in game.profile else "main", squad.size() % 2, 9.4])
 	intro_cast.clear()
 	for entry in order:
 		var body := SoldierVisual.new()

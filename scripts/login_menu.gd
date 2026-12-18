@@ -70,7 +70,7 @@ static func build(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 	face_box.custom_minimum_size = Vector2(84, 84)
 	face_box.add_theme_stylebox_override("panel", UI.plate(true, 0.6, 0))
 	who.add_child(face_box)
-	var face := UI.face(profile.skin)
+	var face := UI.face(profile.outfit(profile.skin))
 	if face != null:
 		var picture := UI.icon_rect(face, 80)
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -235,7 +235,7 @@ static func _badge(hud: SurvivalHUD) -> void:
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
-	var face := UI.face(game.profile.skin)
+	var face := UI.face(game.profile.outfit(game.profile.skin))
 	if face != null:
 		var picture := UI.icon_rect(face, 52)
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

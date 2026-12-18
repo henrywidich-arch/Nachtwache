@@ -140,13 +140,13 @@ func _room() -> void:
 		game.drops.receive("gear:" + id)
 	expect(is_equal_approx(kit.pace(), 1.06) and is_equal_approx(player.reload_of("rifle"), plain * 0.9) and player.carry_limit("heavy") == heavy + 2 and player.mask_level == 2 and is_equal_approx(kit.harm_factor("burst", "special"), 0.75) and not game.rewards.has_item("helm"), "Boots, gloves, frame, helmet, mask and backpack do what they say at once, and the test room keeps none of it")
 	# --- things on the ground
-	game.sandbox.try_who("ghost")
+	game.sandbox.try_who("phantom")
 	var spots: Array = game.sandbox.spots(9)
 	var kinds := ["vest+", "gear+:stiefel", "gear+:handschuhe", "gear+:helm", "gear+:tragegurt", "gear+:gasmaske", "supply", "intel", "gear+:medpack"]
 	for i in range(mini(spots.size(), kinds.size())):
 		game.drop_pickup(spots[i], kinds[i])
 	await steps(10)
-	expect(kit.things().size() >= 8, "Ghost sees what lies about through walls (%d)" % kit.things().size())
+	expect(kit.things().size() >= 8, "Phantom sees what lies about through walls (%d)" % kit.things().size())
 	player.camera.rotation.x = -0.35
 	await snap("finds", 30)
 	var box: Node3D = game.drops.crate()
@@ -220,7 +220,7 @@ func _room() -> void:
 			thing.queue_free()
 		await steps(3)
 	# --- nobody strikes whom he cannot see
-	game.sandbox.try_who("phantom")
+	game.sandbox.try_who("ghost")
 	player.health = 100.0
 	var hunter: Infected = game.sandbox._one("mauler", player.global_position + Vector3(0, 0, 1.4))
 	kit.use_ability()
@@ -316,7 +316,7 @@ func _farm() -> void:
 			found[GearFinds.base_of(str(thing.get_meta("kind")))] = int(found.get(GearFinds.base_of(str(thing.get_meta("kind"))), 0)) + 1
 			thing.queue_free()
 		await process_frame
-	expect(int(found.get("vest", 0)) > 15 and int(found.get("gear", 0)) > 0 and int(found.get("gear", 0)) < int(found.get("vest", 0)) and not found.has("intel"), "Vests lie on the farm every other round, gear seldom, capsules only for Ghost %s" % str(found))
+	expect(int(found.get("vest", 0)) > 15 and int(found.get("gear", 0)) > 0 and int(found.get("gear", 0)) < int(found.get("vest", 0)) and not found.has("intel"), "Vests lie on the farm every other round, gear seldom, capsules only for Phantom %s" % str(found))
 	game.wave = 5
 	game.stats.kills = 100
 	var pay: Dictionary = game.pay_of(false)
@@ -332,12 +332,12 @@ func _farm() -> void:
 func _hive() -> void:
 	game.profile.mission = 2
 	game.profile.mode = "story"
-	game.profile.bought = ["ghost"]
-	game.profile.skin = "ghost"
+	game.profile.bought = ["phantom"]
+	game.profile.skin = "phantom"
 	game.start_run()
 	await steps(20)
 	var vests: Array = game.drops.hidden.filter(func(entry: Array) -> bool: return str(entry[1]) == "vest+")
-	expect(game.hive.on and vests.size() == 4 and game.drops.own_hidden.size() == 4, "Vests lie hidden in the facility, capsules for Ghost beside them (%d, %d)" % [vests.size(), game.drops.own_hidden.size()])
+	expect(game.hive.on and vests.size() == 4 and game.drops.own_hidden.size() == 4, "Vests lie hidden in the facility, capsules for Phantom beside them (%d, %d)" % [vests.size(), game.drops.own_hidden.size()])
 	var map: HiveMap = game.cabin
 	var walkable := true
 	for entry: Array in game.drops.hidden + game.drops.own_hidden:

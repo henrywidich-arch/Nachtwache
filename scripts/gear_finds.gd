@@ -7,6 +7,7 @@ extends Node
 ##   gear:<id>     a piece of gear (Rewards.GEAR): worn at once, and for 7 days in the locker
 ##   supply        a crate that stands somewhere for a while, beeps, and is gone again;
 ##                 opened with [E] (RICHES: what is in it)
+##   boards        loose boards, to nail doorways shut with (FarmBoards)
 ##   intel         a data capsule: only whoever plays Ghost has them, on his machine alone
 ## A "+" behind the kind ("vest+", "gear+:helm") means laid out, not dropped: it stays.
 
@@ -53,7 +54,7 @@ static func gear_of(kind: String) -> String:
 	return kind.get_slice(":", 1) if ":" in kind else ""
 
 static func mine(kind: String) -> bool:
-	return base_of(kind) in ["vest", "gear", "supply", "intel"]
+	return base_of(kind) in ["vest", "gear", "supply", "intel", "boards"]
 
 static func life_of(kind: String) -> float:
 	return INF if kind.get_slice(":", 0).ends_with("+") else float(LIFE.get(base_of(kind), INF))
@@ -66,12 +67,16 @@ static func word_of(kind: String) -> String:
 			return "NACHSCHUBKISTE"
 		"intel":
 			return "DATENKAPSEL"
+		"boards":
+			return "BRETTER"
 		"gear":
 			return str(Rewards.GEAR.get(gear_of(kind), {}).get("label", "AUSRÜSTUNG"))
 	return ""
 
 ## The thing as it lies there: its model, a little light in its colour, a soft ring on the ground.
 static func build(kind: String) -> Node3D:
+	if base_of(kind) == "boards":
+		return FarmBoards.pile()
 	var root := Node3D.new()
 	var base := base_of(kind)
 	var what := gear_of(kind) if base == "gear" else base
@@ -278,6 +283,8 @@ func take(thing: Node3D) -> bool:
 	var kind := str(thing.get_meta("kind"))
 	var player: Survivor = game.player
 	match base_of(kind):
+		"boards":
+			return game.boards.take_pile()
 		"vest":
 			if player.armor >= vest_top() - 0.5:
 				return false

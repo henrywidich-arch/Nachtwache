@@ -80,19 +80,19 @@ const CLASSES := {
 		"base": {"label": "SPRENGMEISTER", "note": "Eigene Explosionen schaden dir 70 % weniger, und du trägst zwei Splittergranaten mehr.", "gives": {"own_blast": 0.7, "grenade_room": 2.0}},
 		"stages": [
 			[
-				{"label": "GROSSE LADUNG", "note": "+25 % Radius für alle deine Explosionen.", "gives": {"blast_reach": 0.25}},
+				{"label": "GROSSE LADUNG", "note": "+15 % Radius für alle deine Explosionen.", "gives": {"blast_reach": 0.15}},
 				{"label": "HOHLLADUNG", "note": "+30 % Explosionsschaden gegen Gepanzerte und Bosse.", "gives": {"blast_armour": 0.3}}
 			],
 			[
-				{"label": "NACHSCHUB", "note": "Alle 15 Abschüsse bekommst du eine Splittergranate.", "gives": {"grenade_every": 15.0}},
+				{"label": "NACHSCHUB", "note": "Alle 20 Abschüsse bekommst du eine Splittergranate.", "gives": {"grenade_every": 20.0}},
 				{"label": "KLEBELADUNG", "note": "Deine Splittergranaten haften, wo sie auftreffen, auch an Gegnern.", "gives": {"sticky": 1.0}}
 			],
 			[
-				{"label": "DRUCKWELLE", "note": "Wer deine Explosion überlebt, ist 2 Sekunden benommen.", "gives": {"blast_daze": 2.0}},
+				{"label": "DRUCKWELLE", "note": "Wer deine Explosion überlebt, ist 1,2 Sekunden benommen.", "gives": {"blast_daze": 1.2}},
 				{"label": "PLATTENTRÄGER", "note": "Deine Rüstung hält 40 % länger.", "gives": {"armour_hold": 0.4}}
 			],
 			[
-				{"label": "GROSSE TROMMEL", "note": "Der M32 fasst neun statt sechs Granaten.", "gives": {"special_rounds": 0.5}},
+				{"label": "GROSSE TROMMEL", "note": "Der M32 fasst acht statt sechs Granaten.", "gives": {"special_rounds": 0.34}},
 				{"label": "BRANDSATZ", "note": "Granaten aus dem M32 hinterlassen Feuer. Dich und dein Team verbrennt es nicht.", "gives": {"special_fire": 1.0}}
 			]
 		]
@@ -239,11 +239,11 @@ func has(key: String) -> bool:
 static func kind_of(enemy: Infected) -> String:
 	if enemy.spec.get("human", false):
 		return "cru"
-	return "common" if enemy.kind == "mauler" else "special"
+	return "common" if enemy.kind in ["mauler", "shambler"] else "special"
 
 ## Whether an enemy counts as armoured for explosives: soldiers, and the bosses.
 static func armoured(enemy: Infected) -> bool:
-	return enemy.spec.get("human", false) or enemy.kind in ["crusher", "stalker", "prowler", "harvester"]
+	return enemy.spec.get("human", false) or enemy.kind in ["crusher", "stalker", "prowler", "harvester", "bear"]
 
 ## Factor on what a survivor's hit does to an enemy. A guest of a co-op match works this
 ## out himself and reports the damage.

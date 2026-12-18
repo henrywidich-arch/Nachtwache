@@ -51,6 +51,14 @@ const DEATHS := ["death_side", "death_side_left", "death_headshot", "death_from_
 const RISE_RATE := 2.3
 ## weapon: what is carried. grip-relative points of each weapon are listed in WEAPONS.
 const LOOKS := {
+	"viper_stealth": {
+		"label": "VIPER", "scene": preload("res://assets/models/viper_stealth.glb"), "textures": "res://assets/models/viper_stealth_",
+		"source_height": 1.7, "height": 1.7, "weapon": "badger", "shot": "badger", "voice": "bot_hurt_female"
+	},
+	"albert": {
+		"label": "ALBERT", "scene": preload("res://assets/models/albert.glb"), "textures": "res://assets/models/albert_",
+		"source_height": 1.9, "height": 1.9, "weapon": "rifle", "shot": "shot", "voice": "bot_hurt_male"
+	},
 	"viper": {
 		"label": "VIPER", "scene": preload("res://assets/models/mixamo/viper_rig.fbx"), "textures": "res://assets/models/viper_",
 		"source_height": 1.7, "height": 1.7, "weapon": "badger", "shot": "badger", "voice": "bot_hurt_female"
@@ -148,7 +156,8 @@ const LOOKS := {
 	# Nachtwache-Modelle/feuerschutz and /juggernaut).
 	"feuerschutz": {
 		"label": "FEUERSCHUTZ", "scene": preload("res://assets/models/feuerschutz.glb"), "textures": "res://assets/models/feuerschutz_",
-		"source_height": 1.86, "height": 1.88, "weapon": "rifle", "shot": "shot", "voice": "bot_hurt_male"
+		# (Henry: a red suit and a red weapon, so that one knows him at a glance.)
+		"source_height": 1.86, "height": 1.88, "weapon": "rifle", "shot": "shot", "voice": "bot_hurt_male", "gun_paint": Color(0.4, 0.02, 0.015)
 	},
 	"juggernaut": {
 		"label": "JUGGERNAUT", "scene": preload("res://assets/models/juggernaut.glb"), "textures": "res://assets/models/juggernaut_",
@@ -533,6 +542,8 @@ func _build_weapon() -> void:
 	gun.add_child(model)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if config.has("gun_paint"):
+		_paint_weapon(model, config.gun_paint)
 	if not WEAPONS.has(weapon_id) and not muzzles.has(weapon_id):
 		muzzles[weapon_id] = _find_muzzle(model, data.support)
 	flash = Node3D.new()
@@ -549,6 +560,25 @@ func _build_weapon() -> void:
 	flash.add_child(glow)
 	flash.hide()
 	gun.add_child(flash)
+
+static var gun_paints: Dictionary = {}
+
+## Lacquers the whole weapon in one colour (LOOKS, "gun_paint"); grips and handguard darker.
+func _paint_weapon(model: Node3D, color: Color) -> void:
+	if not gun_paints.has(color):
+		var pair: Array = []
+		for shade: float in [1.0, 0.55]:
+			var paint := StandardMaterial3D.new()
+			paint.albedo_color = Color(color.r * shade, color.g * shade, color.b * shade)
+			paint.metallic = 0.25
+			paint.roughness = 0.42
+			pair.append(paint)
+		gun_paints[color] = pair
+	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if node.mesh == null:
+			continue
+		for i in range(node.mesh.get_surface_count()):
+			node.set_surface_override_material(i, gun_paints[color][1 if node.get_active_material(i) == WeaponView.shared("polymer", true) else 0])
 
 ## The grip-relative points of a weapon: its own (WEAPONS), or for one of WeaponView.MODELS
 ## held at its pistol grip, where its support hand goes (the muzzle is found on the model).
@@ -671,7 +701,7 @@ func animate(delta: float, velocity: Vector3, aim: bool, shooting: bool) -> void
 	arms.advance(delta)
 	if config.has("lower"):
 		lowered = move_toward(lowered, 1.0 if arms.current_animation in ["aim", "fire"] else 0.0, delta * 6.0)
-		_lower_weapon(lowered)
+		_lower_weapon(smoothstep(0.0, 1.0, lowered))
 	_square_up(delta)
 	var bend := pitch + 0.25 * flinch
 	if absf(bend) > 0.01 or flinch > 0.01:
@@ -735,7 +765,7 @@ func _square_up(delta: float) -> void:
 		wanted = clampf(-atan2(barrel.x, barrel.z), -1.3, 1.3)
 	elif arms.current_animation in ["reload", "move/throw"]:
 		wanted = squared
-	squared = lerpf(squared, wanted, minf(1.0, delta * 12.0))
+	squared = lerpf(squared, wanted, 1.0 - exp(-delta * 13.0))
 	if absf(squared) < 0.01:
 		return
 	for bone in rig.spine:

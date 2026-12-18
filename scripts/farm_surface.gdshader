@@ -48,6 +48,8 @@ uniform float dry_b = 0.0;
 uniform float metres_b = 2.4;
 uniform float brightness_b = 1.0;
 uniform float weathered = 0.0;    // 1: in the open it gets wet
+uniform float rainfall = 1.0;
+uniform float scars = 0.0;
 uniform float wetness = 1.0;      // how wet the open is (the rain)
 uniform float wet_gloss = 0.85;   // how glossy the film of water makes it
 uniform float puddles = 0.0;      // up-facing ground gathers water
@@ -229,8 +231,15 @@ void fragment() {
 		base *= ao;
 	} else if (weathered > 0.0) {
 		float wet = wetness * weathered;
+		// Irregular worn boards, smoke marks and rain streaks on exposed walls.
+		if (side > 0.5 && scars > 0.0) {
+			float soot = smoothstep(0.62, 0.85, macro_side.g + 0.23 * macro_side.b);
+			float grain = smoothstep(0.62, 0.83, macro_side.r + 0.21 * albedo.r);
+			base *= 1.0 - scars * (0.55 * soot + 0.22 * grain);
+			rough = mix(rough, 0.86, scars * soot);
+		}
 		// Runs of water down whatever stands upright; drier under eaves and overhangs.
-		float runs = texture(macro_map, vec2((world_pos.x + world_pos.z) * 0.9, world_pos.y * 0.06 + TIME * 0.015)).b;
+		float runs = texture(macro_map, vec2((world_pos.x + world_pos.z) * 0.9, world_pos.y * 0.06 + TIME * 0.032)).b;
 		float side_wet = (0.45 + 0.55 * smoothstep(0.35, 0.75, runs)) * side;
 		float wet_here = clamp(max(up, side_wet), 0.0, 1.0) * wet;
 		// Mud splashed up at the foot of walls and posts.
@@ -242,19 +251,19 @@ void fragment() {
 		// Water in the open soaks porous things dark and lays a film over them.
 		float porosity = clamp(rough * 1.2 - 0.1, 0.0, 1.0);
 		base *= mix(1.0, mix(1.0, 0.42, porosity), wet_here);
-		rough = mix(rough, 0.2, wet_here * wet_gloss);
+		rough = mix(rough, 0.16, wet_here * min(1.0, wet_gloss + 0.18 * side * runs));
 		if (puddles > 0.0 && up > 0.9) {
 			// Puddles gather more on the paths, most in their ruts; the amount changes
 			// smoothly with the path, so a puddle never stops at its edge.
 			float gather = mix(puddles, path_puddles, path) + rut * 0.35;
 			float lie = macro.r * 0.65 + macro.b * 0.25 + (1.0 - albedo.r) * 0.2 * (1.0 - path) + rut * 0.08;
-			float pool = smoothstep(0.6, 0.66, lie + (gather - 1.0) * 0.25) * wet;
+			float pool = smoothstep(0.57, 0.65, lie + (gather - 1.0) * 0.25 + 0.05 * rut) * wet;
 			float edge = smoothstep(0.52, 0.6, lie + (gather - 1.0) * 0.25) * wet;
 			base *= mix(1.0, 0.7, edge);
 			base = mix(base, base * 0.35 + vec3(0.004, 0.005, 0.007), pool);
 			rough = mix(rough, 0.04, max(pool, edge * 0.5));
 			bump = mix(bump, vec3(0.5, 0.5, 1.0), pool);
-			vec2 ring = ripples(world_pos.xz, TIME) * pool * wetness;
+			vec2 ring = ripples(world_pos.xz, TIME) * pool * rainfall;
 			bump.xy += ring * 0.6;
 		}
 	}

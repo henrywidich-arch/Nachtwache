@@ -86,6 +86,13 @@ func run_connected(mission: int) -> void:
 		expect(game.team.size() == 2 and int(other.get("friends_visible", 0)) >= 2 and int(other.get("ai_team", -1)) == 0 and int(other.get("squad_rows", 0)) >= 3, "Optional host bots and their health bars are visible to the guest after landing without duplicate AI")
 		for mate: Teammate in game.team:
 			mate.set_physics_process(false)
+		if mission == 1:
+			game.bark_until.clear()
+			game.talk_until = 0
+			var seconds: float = game.banter.farm_comment("farm_trace")
+			var words: String = game.hud.radio_label.text
+			other = await probe("inspect")
+			expect(seconds > 0.0 and str(other.get("farm_words", "")) == words, "Both peers receive the same contextual line from a present companion")
 		var fallen: Teammate = game.team[0]
 		fallen.global_position = game.player.global_position + Vector3(5, 0, 0)
 		game.hud.clear_feed()
@@ -179,6 +186,42 @@ func farm() -> void:
 	await probe("move", {"at": Vector3(0, 0.05, 22)})
 	other = await probe("farm_pickup", {"key": "%d:0" % int(task.id)})
 	expect(bool(task.items[0].done) and int(other.get("farm_picked", 0)) == 1, "One guest press picks up an aimed-at farm objective through the real RPC and synchronizes completion")
+	game.mission._drop_tasks()
+	var valve: Dictionary = game.mission._start_task("leak")
+	game.cabin.set_gas("lab")
+	await wait(0.5)
+	other = await probe("farm_valve", {"id": valve.id})
+	expect(other.get("lab_gas", false) and valve.items[0].state == "running", "Guest sees lab gas and shuts the external valve over RPC")
+	valve.left = 0.1
+	await wait(0.6)
+	other = await probe("inspect")
+	expect(not other.get("lab_gas", true) and valve.state == "done", "Host clears lab gas for both peers")
+	game.mission._drop_tasks()
+	var pumps: Dictionary = game.mission._start_task("sequence")
+	await wait(0.5)
+	other = await probe("inspect")
+	expect(other.get("pump_order", "") == game.mission.summary()[0], "Host and guest share the random pump code")
+	game.mission.apply_use(pumps.id, 0, 1)
+	await wait(0.4)
+	other = await probe("pump_turn")
+	expect(pumps.items[1].done and not pumps.items[2].done and int(other.farm_picked) == 2, "Guest can take the second step of the host's sequence")
+	game.mission.apply_use(pumps.id, 2, 1)
+	expect(pumps.state == "done", "Shared pump sequence finishes")
+	game.mission._drop_tasks()
+	var witness: Dictionary = game.mission._start_task("witness")
+	await wait(0.5)
+	var key := "%d:0" % int(witness.id)
+	var person: Teammate = game.mission.props[key].get_node("Witness")
+	game.mission.apply_use(witness.id, 0, 1.1)
+	person.global_position = game.cabin.points.landing + Vector3.RIGHT * 3.0
+	game.player.global_position = game.cabin.points.landing + Vector3.UP*0.05
+	await wait(0.9)
+	other = await probe("inspect")
+	expect(other.get("witness_heli", "") == "evac" and other.get("witness", false), "Civilian and separate rescue flight arrive on the guest")
+	witness.items[0].health = 0.1
+	await wait(0.6)
+	other = await probe("inspect")
+	expect(other.get("witness_heli", "") == "leave" and not other.get("witness", true), "Witness leaves on both peers")
 	game.mission._drop_tasks()
 	# Each player has weapon crates of his own; the match goes on behind the choice.
 	var finds: WeaponFinds = game.weapon_finds
@@ -389,6 +432,19 @@ func _probe(id: int, action: String, args: Dictionary) -> void:
 					game.player.camera.look_at(preload("res://scripts/interaction_focus.gd").bounds(device).get_center())
 			game.hive.use()
 			await wait(0.5)
+		"pump_turn":
+			var pumps: Dictionary = game.mission.task_of("sequence")
+			if not pumps.is_empty():
+				game.net.send_task_use(pumps.id,1,0.5)
+				game.net.send_task_use(pumps.id,1,0.5)
+			await wait(0.5)
+		"farm_valve":
+			var valve: Dictionary = game.mission.task_of("leak")
+			if not valve.is_empty():
+				game.player.global_position = valve.items[0].pos + Vector3(0,0.05,1)
+				for i in 5:
+					game.net.send_task_use(args.id, 0, 0.5)
+			await wait(0.4)
 		"farm_pickup":
 			var prop: Node3D = game.mission.props.get(str(args.key))
 			if prop != null:
@@ -445,7 +501,11 @@ func snapshot() -> Dictionary:
 	var remote: RemoteSurvivor = game.net.remote
 	var completed := 0
 	var farm_picked := 0
+	var witness := false
 	for task: Dictionary in game.mission.tasks:
+		if task.kind == "witness":
+			var root: Node3D = game.mission.props.get("%d:0" % task.id)
+			witness = is_instance_valid(root) and root.visible and root.has_node("Witness")
 		for item: Dictionary in task.items:
 			farm_picked += int(bool(item.done))
 	for key in ["items", "places"]:
@@ -473,7 +533,9 @@ func snapshot() -> Dictionary:
 		"friends": game.hive.coop.friends.size(), "friends_visible": visible_friends, "ai_team": game.team.size(), "squad_rows": game.hud.team_rows.size(),
 		"saved_mission": game.profile.mission, "checkpoint": game.hive.checkpoint,
 		"descent_locked": game.cabin.is_locked("descent") if game.hive.on else false,
-		"completed_items": completed, "farm_picked": farm_picked, "at": game.player.global_position,
+		"witness": witness, "witness_heli": game.story.heli_job, "farm_words": game.hud.radio_label.text,
+		"pump_order": "" if game.mission.task_of("sequence").is_empty() else game.mission.summary()[0],
+		"lab_gas": game.cabin.gas_zone == "lab", "completed_items": completed, "farm_picked": farm_picked, "at": game.player.global_position,
 		"riding": game.hive_map.riding if is_instance_valid(game.hive_map) else false, "waits_for_host": waits,
 		"near": near_text,
 		"convoy_phase": _convoy().phase if _convoy() != null else "",

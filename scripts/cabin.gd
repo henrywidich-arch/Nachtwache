@@ -69,7 +69,7 @@ const NAV_MARGIN := 0.45
 ## basement (x -15..10, z -33..-6).
 const GROUND_REGION := Rect2i(-116, -108, 233, 233)
 const UPPER_REGION := Rect2i(-28, -20, 63, 41)
-const CELLAR_REGION := Rect2i(-30, -66, 51, 55)
+const CELLAR_REGION := Rect2i(-30, -66, 74, 55)
 ## A cell on every level from which the whole level can be walked: the hall, the dormitory
 ## upstairs, the middle of the laboratory.
 const HUBS := [Vector2i(0, 7), Vector2i(-8, 6), Vector2i(0, -39)]
@@ -98,7 +98,9 @@ const CELLAR_STAIRS := Rect2(-2.4, -8.85, 5.7, 1.9)
 const TUNNEL_STAIRS := Rect2(-6.8, -31.1, 5.7, 2.2)
 const BUNKER := Rect2(-9.4, -31.5, 8.1, 3.0)
 ## Walkable rooms of the basement and the passages between them, walls not included.
+const EAST_LAB := Rect2(8.4, -26, 11.6, 17.4)
 const CELLAR_ROOMS := [
+	EAST_LAB, Rect2(4.5, -12.1, 5.2, 2.1), Rect2(6.6, -16.12, 3.2, 2.08),
 	Rect2(-8, -25, 16, 11), Rect2(-13.3, -22.5, 5.0, 6.0), Rect2(-9.2, -18.35, 2.1, 1.8),
 	Rect2(3.55, -14.9, 1.9, 7.95), Rect2(3.3, -8.85, 2.15, 1.9), Rect2(-1.1, -31.1, 2.2, 7.0),
 	Rect2(-1.55, -31.1, 1.0, 2.2)
@@ -218,6 +220,8 @@ var foliage_plants := 0
 var path_image: Image
 var environment: Environment
 var moon: DirectionalLight3D
+var night_cycle: Node3D
+var wind_materials: Array[ShaderMaterial] = []
 var rain: GPUParticles3D
 var clock := 0.0
 var storm_left := 14.0
@@ -260,6 +264,10 @@ func _ready() -> void:
 	_build_barriers()
 	for id in chunks:
 		for instance in (chunks[id] as MeshBatch).commit(self, id, chunk_shadows[id]):
+			if id == "WestRoof":
+				west_roof.append(instance)
+			elif id == "WestGable":
+				west_gable.append(instance)
 			# Lamp glass must not throw a shadow of its own light, nor does anything else
 			# that shines by itself.
 			if instance.mesh.surface_get_material(0) in [mats["glow"], mats["steady"], mats["blink"], mats["screen"]]:
@@ -269,6 +277,9 @@ func _ready() -> void:
 			if String(id).begins_with("Lab"):
 				hall_parts.append(instance)
 	_finish_bays()
+	# Only the two windows on either end are targeted. The middle fails with the gable.
+	if upper_bays.size() == 4:
+		west_middle = upper_bays.pop_at(2)
 	_commit_bales()
 	_finish_paths()
 	_build_forest()
@@ -527,6 +538,8 @@ func _build_farm_materials() -> void:
 	farm.call("siding", "siding", 1.7, 2.3, {"board_shift": 1.0, "tint_saturation": 0.75, "normal_depth": 1.1, "wet_gloss": 0.28, "specular": 0.32, "roughness_add": 0.05, "albedo_b": "panel", "normal_b": "panel", "roughness_b": "panel", "dry_b": 1.0, "metres_b": 1.8, "brightness_b": 2.5})
 	farm.call("plank_v", "planks", 1.7, 2.5, {"board_shift": 1.0, "tint_saturation": 0.8, "normal_depth": 1.1, "wet_gloss": 0.28, "specular": 0.32, "roughness_add": 0.05})
 	farm.call("floor", "floor", 1.9, 2.4, {"board_shift": 1.0, "tint_saturation": 0.55, "normal_depth": 0.9, "macro_strength": 0.12, "wet_gloss": 0.35, "specular": 0.38, "roughness_add": 0.12})
+	farm.call("fracture", "stone", 5.7, 4.7, {"normal_depth":0.34, "wet_gloss":0.12, "specular":0.23, "roughness_add":0.21, "tint_saturation":0.91})
+	farm.call("splinter", "planks", 2.4, 3.2, {"normal_depth":0.68, "wet_gloss":0.17, "specular":0.25, "roughness_add":0.15})
 	farm.call("stone", "stone", 1.5, 3.4, {"tint_saturation": 0.5, "normal_depth": 1.2})
 	farm.call("roof", "shingle", 2.2, 2.6, {"tint_saturation": 0.6, "splash": 0.0, "wet_gloss": 0.5, "macro_strength": 0.3, "board_shift": 1.0})
 	farm.call("metal", "metal", 1.3, 1.25, {"metallic": 0.45, "roughness_scale": 0.95, "normal_depth": 0.8, "splash": 0.6})
@@ -1021,6 +1034,7 @@ uniform vec3 ground_color : source_color = vec3(0.01, 0.013, 0.017);
 uniform vec3 moon_color : source_color = vec3(0.86, 0.9, 1.0);
 uniform float moon_size = 0.04;
 uniform float moon_energy = 26.0;
+uniform float dawn = 0.0;
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -1078,7 +1092,10 @@ void sky() {
 		float veil = 1.0 - cloud * 0.8;
 		colour = mix(colour, surface * moon_energy * veil, edge);
 	}
-	COLOR = colour;
+	float east = pow(max(0.0, dot(dir, normalize(vec3(0.63, 0.08, -0.78)))), 5.0);
+	vec3 sunrise = mix(vec3(0.82, 0.39, 0.21), vec3(0.09, 0.19, 0.39), smoothstep(0.0, 0.48, up));
+	sunrise *= (0.36 + east * 1.1) * (1.0 - 0.52 * cloud);
+	COLOR = mix(colour, sunrise, dawn * smoothstep(-0.2, 0.02, up));
 }
 """
 
@@ -1300,7 +1317,7 @@ func _build_ground() -> void:
 # ---------------------------------------------------------------- walls
 
 func _wall_board(from: Vector2, direction: Vector2, along_x: bool, s0: float, s1: float, y0: float, y1: float, thickness: float, color: Color, material: String) -> void:
-	if not bays_here.is_empty() and (y0 + y1) * 0.5 < BAY_TOP:
+	if not bays_here.is_empty() and (y0 + y1) * 0.5 < bay_cut:
 		var had := bays_here
 		for part in _cut_bays(s0, s1):
 			var kept := batch
@@ -1318,16 +1335,16 @@ func _wall_board(from: Vector2, direction: Vector2, along_x: bool, s0: float, s1
 	batch.box(mats[material], Vector3(mid.x, (y0 + y1) * 0.5, mid.y), size, color)
 
 func _wall_block(from: Vector2, direction: Vector2, along_x: bool, s0: float, s1: float, y0: float, y1: float, thickness: float, collide: bool) -> void:
-	if not bays_here.is_empty() and y0 < BAY_TOP - 0.01:
+	if not bays_here.is_empty() and y0 < bay_cut - 0.01:
 		var had := bays_here
 		for part in _cut_bays(s0, s1):
 			bays_here = []
 			if part[2] == null:
 				_wall_block(from, direction, along_x, part[0], part[1], y0, y1, thickness, collide)
 			else:
-				_into_bay(part[2], _wall_block.bind(from, direction, along_x, part[0], part[1], y0, minf(y1, BAY_TOP), thickness, collide))
-				if y1 > BAY_TOP + 0.01:
-					_wall_block(from, direction, along_x, part[0], part[1], BAY_TOP, y1, thickness, collide)
+				_into_bay(part[2], _wall_block.bind(from, direction, along_x, part[0], part[1], y0, minf(y1, bay_cut), thickness, collide))
+				if y1 > bay_cut + 0.01:
+					_wall_block(from, direction, along_x, part[0], part[1], bay_cut, y1, thickness, collide)
 			bays_here = had
 		return
 	var mid := from + direction * ((s0 + s1) * 0.5)
@@ -1374,14 +1391,22 @@ func _wall_blocks(from: Vector2, direction: Vector2, along_x: bool, length: floa
 ## [start, end] along each outer wall of the ground floor (measured like its openings), where
 ## neither furniture inside nor the porch outside is in the way. Each is built as a mesh of
 ## its own with colliders of its own, cut out of the very same boards; FarmWreckage breaks it.
-const HOUSE_BAYS := {"south": [[1.6, 4.7], [22.4, 25.2]], "west": [[8.7, 11.95], [14.0, 17.1]], "east": [[15.1, 17.7]]}
+var west_middle: Dictionary = {}
+var west_roof: Array = []
+var west_gable: Array = []
+var upper_bays: Array = []
+var bay_cut := 2.52
+const HOUSE_BAYS := {"loft_w": [[1.65, 4.78], [13.88, 16.9], [4.78, 13.88]], "loft_e": [[14.98, 17.89]], "south": [[1.6, 4.7], [22.4, 25.2]], "west": [[8.7, 11.95], [14.0, 17.1]], "east": [[15.1, 17.7]]}
 const BAY_TOP := 2.52
 ## {from, along, s0, s1, batch, shapes, rects, nodes, wreck, centre, out, half, area}
 var wall_bays: Array = []
 var bays_here: Array = []
 
 func _use_bays(side: String, from: Vector2, to: Vector2) -> void:
-	bays_here = wall_bays.filter(func(bay: Dictionary) -> bool: return bay.side == side)
+	var loft := side.begins_with("loft_")
+	bay_cut = UPPER_TOP if loft else BAY_TOP
+	var storage := upper_bays if loft else wall_bays
+	bays_here = storage.filter(func(bay: Dictionary) -> bool: return bay.side == side)
 	if side == "" or not bays_here.is_empty() or not HOUSE_BAYS.has(side):
 		return
 	var along := (to - from).normalized()
@@ -1392,7 +1417,9 @@ func _use_bays(side: String, from: Vector2, to: Vector2) -> void:
 		var bay := {"side": side, "from": from, "along": along, "s0": float(pair[0]), "s1": float(pair[1]), "batch": MeshBatch.new(), "shapes": [], "rects": [], "nodes": [], "wreck": [],
 			"centre": Vector3(middle.x, 0, middle.y), "out": Vector3(out.x, 0, out.y), "half": Vector2(wide, 0.15) if absf(along.x) > 0.5 else Vector2(0.15, wide),
 			"area": "wing" if WING_AREA.has_point(middle - out) else ""}
-		wall_bays.append(bay)
+		if loft:
+			bay.centre.y = STOREY
+		storage.append(bay)
 		bays_here.append(bay)
 
 ## Cuts a stretch of the wall at the edges of its bays: [[start, end, bay or null]].
@@ -1400,7 +1427,7 @@ func _cut_bays(s0: float, s1: float) -> Array:
 	var edges: Array = [s0, s1]
 	for bay in bays_here:
 		for edge in [bay.s0, bay.s1]:
-			if edge > s0 + 0.001 and edge < s1 - 0.001:
+			if edge > s0 + 0.001 and edge < s1 - 0.001 and not edges.has(edge):
 				edges.append(edge)
 	edges.sort()
 	var cut: Array = []
@@ -1416,8 +1443,9 @@ func _bay_at(s: float) -> Variant:
 
 ## Runs a builder whose colliders and obstacles belong to a bay.
 func _into_bay(bay: Dictionary, builder: Callable) -> void:
+	var level := 1 if bay.centre.y > 1.0 else 0
 	var had_batch := batch
-	var counts := [body.get_child_count(), rails.get_child_count(), obstacles[0].size()]
+	var counts := [body.get_child_count(), rails.get_child_count(), obstacles[level].size()]
 	batch = bay.batch
 	snag_firm += 1
 	builder.call()
@@ -1427,16 +1455,18 @@ func _into_bay(bay: Dictionary, builder: Callable) -> void:
 		(bay.shapes as Array).append(body.get_child(i))
 	for i in range(int(counts[1]), rails.get_child_count()):
 		(bay.shapes as Array).append(rails.get_child(i))
-	for i in range(int(counts[2]), obstacles[0].size()):
-		(bay.rects as Array).append(obstacles[0][i])
+	for i in range(int(counts[2]), obstacles[level].size()):
+		(bay.rects as Array).append(obstacles[level][i])
 
 ## What a bay looks like once it is broken in: jagged ends, boards hanging from the lintel,
 ## planks and stones on both sides. (Dice of its own: the map stays as it was.)
 func _finish_bays() -> void:
 	var roll := RandomNumberGenerator.new()
 	roll.seed = 4711
-	for k in range(wall_bays.size()):
-		var bay: Dictionary = wall_bays[k]
+	var bays := wall_bays + upper_bays
+	for k in range(bays.size()):
+		var bay: Dictionary = bays[k]
+		var loft := k >= wall_bays.size()
 		bay.nodes = (bay.batch as MeshBatch).commit(self, "Bay%d_" % k)
 		var ruin := MeshBatch.new()
 		var along := Vector3((bay.along as Vector2).x, 0, (bay.along as Vector2).y)
@@ -1445,20 +1475,20 @@ func _finish_bays() -> void:
 		var frame := Basis(along, Vector3.UP, along.cross(Vector3.UP))
 		var wood := func() -> Color: return Color("4c4337").lightened(roll.randf_range(-0.0, 0.1)).darkened(roll.randf_range(0.0, 0.12))
 		for side in [-1.0, 1.0]:
-			for i in range(12):
+			for i in range(14 if loft else 12):
 				var reach := roll.randf_range(0.06, 0.5)
 				ruin.box(mats["siding"], bay.centre + along * side * (wide - reach * 0.5) + Vector3.UP * (0.12 + i * 0.21), Vector3(reach, 0.19, 0.27), wood.call(), frame * Basis(Vector3.BACK, roll.randf_range(-0.14, 0.14)))
 		var s := -wide + 0.1
 		while s < wide - 0.1:
 			var drop := roll.randf_range(0.06, 0.42)
-			ruin.box(mats["siding"], bay.centre + along * s + Vector3.UP * (BAY_TOP - drop * 0.5 + 0.02), Vector3(0.2, drop, 0.26), wood.call(), frame * Basis(Vector3.BACK, roll.randf_range(-0.12, 0.12)))
+			ruin.box(mats["siding"], bay.centre + along * s + Vector3.UP * ((UPPER_TOP - STOREY if loft else BAY_TOP) - drop * 0.5 + 0.02), Vector3(0.2, drop, 0.26), wood.call(), frame * Basis(Vector3.BACK, roll.randf_range(-0.12, 0.12)))
 			s += 0.23
 		for i in range(22):
 			var off := roll.randf_range(-2.6, -0.2) if i < 14 else roll.randf_range(0.3, 2.4)
-			ruin.box(mats["siding"], bay.centre + out * off + along * roll.randf_range(-wide, wide) + Vector3.UP * (0.04 + i * 0.008), Vector3(roll.randf_range(0.5, 1.6), 0.035, 0.19), wood.call(), Basis(Vector3.UP, roll.randf() * TAU) * Basis(Vector3.BACK, roll.randf_range(-0.06, 0.06)))
+			ruin.box(mats["siding"], bay.centre + out * off + along * roll.randf_range(-wide, wide) + Vector3.UP * (0.04 + i * 0.008 - (STOREY if loft and off > 0 else 0.0)), Vector3(roll.randf_range(0.5, 1.6), 0.035, 0.19), wood.call(), Basis(Vector3.UP, roll.randf() * TAU) * Basis(Vector3.BACK, roll.randf_range(-0.06, 0.06)))
 		for i in range(12):
 			var big := roll.randf_range(0.08, 0.24)
-			ruin.box(mats["stone"], bay.centre + out * roll.randf_range(-1.2, 1.0) + along * roll.randf_range(-wide, wide) + Vector3.UP * big * 0.35, Vector3(big, big * 0.8, big * 1.2), Color("575550"), Basis.from_euler(Vector3(roll.randf(), roll.randf() * TAU, roll.randf())))
+			ruin.box(mats["stone"], bay.centre + out * roll.randf_range(-1.2, -0.1 if loft else 1.0) + along * roll.randf_range(-wide, wide) + Vector3.UP * big * 0.35, Vector3(big, big * 0.8, big * 1.2), Color("575550"), Basis.from_euler(Vector3(roll.randf(), roll.randf() * TAU, roll.randf())))
 		bay.wreck = ruin.commit(self, "BayWreck%d_" % k)
 		for node in bay.wreck:
 			(node as Node3D).hide()
@@ -1568,7 +1598,23 @@ func _trim(from: Vector2, to: Vector2, opening: Array, thickness: float, color: 
 		_wall_board(from, direction, along_x, float(opening[0]) - 0.14, float(opening[1]) + 0.14, float(opening[2]) - 0.07, opening[2], depth + 0.1, _vary(color, 0.03), "siding")
 
 ## Loose planks nailed across a window; they leave a firing slit and do not block shots.
+## The windows of the farmhouse, for whoever climbs in through them (Mutant, the Stitchborn):
+## at: the middle of the sill, out: the way out of the house, foot and inside: where one
+## stands before and behind it, level, boards: how many are nailed across.
+var windows: Array = []
+
+func _note_window(from: Vector2, to: Vector2, opening: Array, side: float, count: int) -> void:
+	var along := (to - from).normalized()
+	var mid := from + along * ((float(opening[0]) + float(opening[1])) * 0.5)
+	var out := Vector3(0, 0, -side) if absf(along.x) > 0.5 else Vector3(-side, 0, 0)
+	var upper := float(opening[2]) > STOREY
+	var sill := Vector3(mid.x, float(opening[2]), mid.y)
+	windows.append({"at": sill, "out": out, "foot": Vector3(mid.x, 0, mid.y) + out * 1.0, "inside": Vector3(mid.x, STOREY if upper else 0.0, mid.y) - out * 1.0, "level": 1 if upper else 0, "boards": count})
+
 func _window_boards(from: Vector2, to: Vector2, opening: Array, side: float, count: int, offset: float = 0.19) -> void:
+	if offset == 0.19:
+		# (The guest house nails them nearer: its windows are not climbed.)
+		_note_window(from, to, opening, side, count)
 	var direction := (to - from).normalized()
 	var along_x := absf(direction.x) > 0.5
 	var mid := from + direction * ((float(opening[0]) + float(opening[1])) * 0.5)
@@ -1640,7 +1686,7 @@ func _floorboards(area: Rect2, y: float, holes: Array, tint: Color, sawn: Rect2 
 
 ## Sloping roof plane from its lower edge (`eave_a`..`eave_b`) up to `top_a`, which lies
 ## above `eave_a`; covered with overlapping rows.
-func _roof_plane(eave_a: Vector3, eave_b: Vector3, top_a: Vector3, rows: int, deck: Color, cover: Color, material: String = "roof") -> void:
+func _roof_plane(eave_a: Vector3, eave_b: Vector3, top_a: Vector3, rows: int, deck: Color, cover: Color, material: String = "roof", split_west := false) -> void:
 	var along := (eave_b - eave_a).normalized()
 	var up_slope := top_a - eave_a
 	var slope_length := up_slope.length()
@@ -1652,7 +1698,15 @@ func _roof_plane(eave_a: Vector3, eave_b: Vector3, top_a: Vector3, rows: int, de
 	var tilt := Basis(along, normal, -up_slope)
 	var width := eave_a.distance_to(eave_b)
 	var eave_mid := (eave_a + eave_b) * 0.5
-	batch.box(mats[material], eave_mid + up_slope * (slope_length * 0.5) - normal * 0.07, Vector3(width, 0.12, slope_length), deck, tilt)
+	var deck_mid := eave_mid + up_slope * (slope_length * 0.5) - normal * 0.07
+	if split_west:
+		var cut := width*0.5-8.45
+		batch.box(mats[material],deck_mid+Vector3.RIGHT*cut*0.5,Vector3(width-cut,0.12,slope_length),deck,tilt)
+		_chunk("WestRoof")
+		batch.box(mats[material],deck_mid+Vector3.LEFT*(width-cut)*0.5,Vector3(cut,0.12,slope_length),deck,tilt)
+		_chunk("Roof")
+	else:
+		batch.box(mats[material],deck_mid,Vector3(width,0.12,slope_length),deck,tilt)
 	# Every course is laid in lengths of its own: shingles faded by the sun or replaced
 	# darker, a few that slipped, a few missing so the deck shows, moss on the old ones.
 	var tones: Array[Color] = []
@@ -1686,12 +1740,16 @@ func _roof_plane(eave_a: Vector3, eave_b: Vector3, top_a: Vector3, rows: int, de
 			elif roll < 0.3:
 				tone = tone.lerp(Color("6b6a62"), 0.25)
 			var spin := Basis(Vector3(0, 1, 0), random.randf_range(-0.012, 0.012))
+			if split_west:
+				_chunk("WestRoof" if centre.x < -8.45 else "Roof")
 			batch.box(mats[material], centre, Vector3(length - 0.012, 0.06, course + 0.09), tone, tilt * spin * Basis(Vector3.RIGHT, lift))
 			# Moss in the shade of the courses, mostly low on the slope.
 			if not sheet and random.randf() < 0.12 * (1.0 - float(row) / rows) + 0.02:
 				var spot := centre + along * random.randf_range(-length * 0.4, length * 0.4) - up_slope * course * 0.3 + normal * 0.05
 				batch.ellipsoid(mats["cloth"], spot, Vector3(random.randf_range(0.12, 0.4), 0.025, random.randf_range(0.08, 0.22)), _vary(Color("2c3320"), 0.03), tilt, 7, 3)
 			start += length
+	if split_west:
+		_chunk("Roof")
 	_shared_dice()
 
 # ---------------------------------------------------------------- stairs and railings
@@ -2230,21 +2288,27 @@ func _build_house() -> void:
 	var up_east := [[1.6, 3.2, 4.25, 5.5], [7.0, 9.0, STOREY, 5.65], [10.8, 12.2, 4.25, 5.5], [15.9, 17.3, 4.25, 5.5]]
 	_wall(corners[0], corners[1], 3.2, UPPER_TOP, 0.3, up_south, siding)
 	_wall(corners[2], corners[3], 3.2, UPPER_TOP, 0.3, up_north, siding)
+	_use_bays("loft_w", corners[2], corners[0])
 	_wall(corners[2], corners[0], 3.2, UPPER_TOP, 0.3, up_west, siding)
+	_use_bays("loft_e", corners[3], corners[1])
 	_wall(corners[3], corners[1], 3.2, UPPER_TOP, 0.3, up_east, siding)
+	_use_bays("", Vector2.ZERO, Vector2.ZERO)
 	for opening in up_south:
 		_trim(corners[0], corners[1], opening, 0.3, trim)
 		_window_boards(corners[0], corners[1], opening, -1.0, random.randi_range(0, 2))
 	for opening in up_north:
 		_trim(corners[2], corners[3], opening, 0.3, trim)
 		_window_boards(corners[2], corners[3], opening, 1.0, random.randi_range(0, 2))
+	_use_bays("loft_w", corners[2], corners[0])
 	for opening in up_west:
 		_trim(corners[2], corners[0], opening, 0.3, trim)
 		_window_boards(corners[2], corners[0], opening, 1.0, random.randi_range(0, 2))
+	_use_bays("loft_e", corners[3], corners[1])
 	for opening in up_east:
 		_trim(corners[3], corners[1], opening, 0.3, trim)
 		if opening[2] > STOREY + 0.3:
 			_window_boards(corners[3], corners[1], opening, -1.0, random.randi_range(0, 2))
+	_use_bays("", Vector2.ZERO, Vector2.ZERO)
 	var upper := [
 		[Vector2(-5, -HZ), Vector2(-5, HZ), [[2.5, 5.0, STOREY, 5.7], [11.0, 13.5, STOREY, 5.7]]],
 		[Vector2(5, -HZ), Vector2(5, HZ), [[2.5, 5.0, STOREY, 5.7], [11.0, 13.5, STOREY, 5.7]]],
@@ -2366,12 +2430,15 @@ func _build_roof(siding: Color, trim: Color) -> void:
 	var pitch := atan2(RIDGE - eave_y, eave_z)
 	for side in [-1.0, 1.0]:
 		var z: float = side * eave_z
-		_roof_plane(Vector3(-HX - 0.8, eave_y, z), Vector3(HX + 0.8, eave_y, z), Vector3(-HX - 0.8, RIDGE, 0), 26, Color("15171a"), Color("22252a"))
+		_roof_plane(Vector3(-HX - 0.8, eave_y, z), Vector3(HX + 0.8, eave_y, z), Vector3(-HX - 0.8, RIDGE, 0), 26, Color("15171a"), Color("22252a"), "roof", true)
 		_part("siding", Vector3(0, eave_y + 0.02, side * (eave_z - 0.03)), Vector3(27.5, 0.2, 0.05), _vary(trim, 0.02))
 		_part("siding", Vector3(0, UPPER_TOP + 0.08, side * (HZ + 0.17)), Vector3(26.4, 0.36, 0.05), _vary(trim, 0.02))
-	_part("roof", Vector3(0, RIDGE + 0.05, 0), Vector3(27.8, 0.12, 0.34), Color("1a1c20"))
+	_part("roof", Vector3(2.725, RIDGE + 0.05, 0), Vector3(22.35, 0.12, 0.34), Color("1a1c20"))
+	_chunk("WestRoof")
+	_part("roof", Vector3(-11.175, RIDGE + 0.05, 0), Vector3(5.45, 0.12, 0.34), Color("1a1c20"))
 	# Gable ends above both side walls, with bargeboards and a louvred attic vent.
 	for side in [-1.0, 1.0]:
+		_chunk("WestGable" if side < 0 else "Roof")
 		var x: float = side * HX
 		_gable(Vector2(x, -HZ - 0.15), Vector2(x, HZ + 0.15), UPPER_TOP - 0.02, RIDGE - 0.2, 0.3, siding)
 		for half in [-1.0, 1.0]:
@@ -2522,7 +2589,23 @@ func _build_fireplace(at: float) -> void:
 	flame_material.albedo_texture = soft
 	flame.material = flame_material
 	fire.mesh = flame
+	if FireLook.on():
+		fire.free()
+		fire = FireLook.flames(9, 0.42)
+		fire.name = "Fire"
+		fire.position = Vector3(12.36, 0.22, at)
+		fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		fire.emission_box_extents = Vector3(0.1, 0.03, 0.36)
+		var sparks := FireLook.embers(5, 0.2, 0.3)
+		sparks.lifetime = 1.0
+		sparks.position.y = 0.15
+		sparks.gravity = Vector3(0, 0.6, 0)
+		fire.add_child(sparks)
 	add_child(fire)
+	if FireLook.on():
+		# (Switched on inside the tree: before, the engine complains.)
+		fire.emitting = true
+		(fire.get_node("Embers") as CPUParticles3D).emitting = true
 	var fire_light := _light(Vector3(11.7, 0.75, at), Color("ff8a3a"), 3.2, 10.0, true, 0.32, 1.0)
 	flickers[flickers.size() - 1]["wired"] = false
 	fire_light.name = "FireLight"
@@ -4573,8 +4656,16 @@ func _lab_lamp(lamp: Light3D) -> Light3D:
 func _panel_lamp(pos: Vector3, energy: float, reach: float, flicker: float, along_x: bool = true, angle: float = 76.0) -> Light3D:
 	var size := Vector3(1.1, 0.04, 0.26) if along_x else Vector3(0.26, 0.04, 1.1)
 	_part("metal", pos + Vector3(0, -0.03, 0), size + Vector3(0.08, 0.02, 0.08), Color("2a2d2e"))
-	_glow_box(pos + Vector3(0, -0.058, 0), size, Color("dff2ff"), 5.5)
-	var lamp := _spot(pos + Vector3(0, -0.1, 0), Vector3.DOWN, Color("cfe6ff"), energy, reach, angle, flicker, 0.5)
+	var warm := pos.z < -25.4 or (pos.x > 8.0 and pos.z < -22.0)
+	var cold := pos.x > 8.0 or pos.z < -13.6
+	var hue := Color("ffbf7e") if warm else (Color("aedfeb") if cold else Color("ebd6b3"))
+	var along := Vector3.RIGHT if along_x else Vector3.BACK
+	var across := Vector3.BACK if along_x else Vector3.RIGHT
+	for side in [-1,1]:
+		_glow_box(pos + Vector3.DOWN*0.058 + across*side*0.066, along*1.04 + across*0.078 + Vector3.UP*0.02, hue, 4.7)
+	for i in [-2,-1,0,1,2]:
+		_part("steel",pos + along*i*0.24 + Vector3.DOWN*0.078,along*0.013 + across*0.33 + Vector3.UP*0.016, Color("212b32"))
+	var lamp := _spot(pos + Vector3(0, -0.1, 0), Vector3.DOWN, hue, energy, reach, angle, flicker, 0.5)
 	lamp.spot_angle_attenuation = 0.7
 	return _lab_lamp(lamp)
 
@@ -4623,10 +4714,61 @@ func _screen(frame: Transform3D, local: Vector3, size: Vector2, picture: int, nu
 	var blue := picture / 15.0
 	batch.quad_tinted(mats["screen"], plane * Vector3(-half.x, -half.y, 0), plane * Vector3(half.x, -half.y, 0), plane * Vector3(half.x, half.y, 0), plane * Vector3(-half.x, half.y, 0), [Color(0, 1, blue, number), Color(1, 1, blue, number), Color(1, 0, blue, number), Color(0, 0, blue, number)])
 
-## Wall of the basement over a plan rectangle. By default it stands between floor and
-## ceiling and reaches a little into both.
+# Only the cellar uses these finishes. World projection keeps adjacent sections aligned.
+func _cellar_finish(key: String, surface: String, repeat_m: float, roughness_scale: float, relief: float) -> void:
+	var prefix := "res://assets/hive/tex/" + surface
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.albedo_texture = load(prefix + "_diff.jpg")
+	mat.normal_enabled = true
+	mat.normal_texture = load(prefix + "_nor.jpg")
+	mat.normal_scale = relief
+	mat.roughness_texture = load(prefix + "_arm.jpg")
+	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	mat.roughness = roughness_scale
+	mat.ao_enabled = true
+	mat.ao_texture = mat.roughness_texture
+	mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_triplanar_sharpness = 6.0
+	mat.uv1_scale = Vector3.ONE / repeat_m
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mats[key] = mat
+
+func _cellar_prop(id: String, frame: Transform3D) -> bool:
+	var path := "res://assets/hive/user/" + id + ".glb"
+	if not ResourceLoader.exists(path):
+		return false
+	var prop := (load(path) as PackedScene).instantiate() as Node3D
+	prop.transform = frame
+	add_child(prop)
+	for child in prop.find_children("*", "MeshInstance3D", true, false):
+		child.visibility_range_end = 26.0
+		child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lab_parts.append(prop)
+	return true
+
+# Stainless drainage channels with slotted covers, just below the floor paint.
+func _lab_drain(pos: Vector3, yaw: float) -> void:
+	var frame := Transform3D(Basis(Vector3.UP, yaw), pos)
+	_placed(frame, "steel", Vector3.ZERO, Vector3(1.48,0.005,0.185), Color("77878a"))
+	_placed(frame, "plain", Vector3(0,0.003,0), Vector3(1.44,0.001,0.14), Color("0d161a"))
+	for i in 32:
+		_placed(frame, "steel", Vector3((i-15.5)*0.045,0.004,0), Vector3(0.026,0.003,0.14), Color("65767a"))
+
+func _lab_vent(pos: Vector3, yaw: float) -> void:
+	var frame := Transform3D(Basis(Vector3.UP, yaw), pos)
+	_placed(frame, "steel", Vector3(0,0,0.035),Vector3(1.32,0.48,0.07),Color("48575c"))
+	_placed(frame, "plain", Vector3(0,0,0.073),Vector3(1.24,0.4,0.012),Color("090e12"))
+	for i in 8:
+		_placed(frame, "metal", Vector3(0,(i-3.5)*0.048,0.09),Vector3(1.22,0.024,0.045),Color("879495"),Vector3(22,0,0))
+	for x in [-0.46,0.0,0.46]:
+		_placed(frame, "steel", Vector3(x,0,0.117),Vector3(0.018,0.4,0.01),Color("303a40"))
+
 func _cellar_wall(plan: Rect2, y0: float = CELLAR - 0.05, y1: float = CELLAR_TOP + 0.05, color: Color = Color("74766f")) -> void:
-	_block("concrete", plan, y0, y1, color)
+	_block("cast_wall", plan, y0, y1, color.lightened(0.48))
 
 ## Yellow and black warning blocks in a row from `from` to `to`; `size` is one block.
 func _hazard(from: Vector3, to: Vector3, size: Vector3, count: int) -> void:
@@ -4638,6 +4780,10 @@ func _hazard(from: Vector3, to: Vector3, size: Vector3, count: int) -> void:
 ## the house northwards, towards the laboratory under the yard.
 func _build_cellar() -> void:
 	_own_dice(51001)
+	_cellar_finish("cast_wall","concrete_wall_008",3.1,0.96,1.05)
+	_cellar_finish("enamel","painted_plaster_wall",1.65,0.76,0.68)
+	_cellar_finish("lab_floor","concrete_floor_worn_001",3.6,0.56,0.78)
+	_cellar_finish("walkway","metal_plate_02",2.0,0.85,0.9)
 	glow_key = "steady"
 	var f := CELLAR
 	var steel := Color("3b4145")
@@ -4678,7 +4824,7 @@ func _build_cellar() -> void:
 	# --- Below ground: floor and ceiling of the whole basement. The ceiling lies inside
 	# the ground; it and the walls throw the shadow that keeps moonlight and lightning out.
 	_chunk("Cellar")
-	for zone in [[_span(-14.3, -25.4, 9.0, -13.6), "epoxy", Color("5d655f")], [_span(-14.3, -13.6, 9.0, -6.4), "concrete_floor", Color("5a5c58")], [_span(-14.3, -32.0, 9.0, -25.4), "concrete_floor", Color("5a5c58")]]:
+	for zone in [[_span(-14.3, -25.4, 8.4, -13.6), "lab_floor", Color("bbced0")], [_span(-14.3, -13.6, 8.4, -6.4), "walkway", Color("b4c6cf")], [_span(-14.3, -32.0, 8.4, -25.4), "walkway", Color("b4c6cf")]]:
 		_block(zone[1], zone[0], f - 0.4, f, zone[2], false)
 	# (Four colliders rather than one, for the same reason as on the ground.)
 	for quarter in [_span(-14.3, -32.0, -2.65, -19.2), _span(-2.65, -32.0, 9.0, -19.2), _span(-14.3, -19.2, -2.65, -6.4), _span(-2.65, -19.2, 9.0, -6.4)]:
@@ -4691,7 +4837,8 @@ func _build_cellar() -> void:
 	_cellar_wall(_span(-2.4, -6.95, 5.45, -6.55), f - 0.05, 0.0)
 	_cellar_wall(_span(-2.8, -9.25, -2.4, -6.55), f - 0.05, 0.0)
 	_cellar_wall(_span(3.15, -13.6, 3.55, -8.85))
-	_cellar_wall(_span(5.45, -13.6, 5.85, -6.55))
+	_cellar_wall(_span(5.45, -13.6, 5.85, -12.1))
+	_cellar_wall(_span(5.45, -10.0, 5.85, -6.55))
 	_cellar_wall(_span(2.7, -8.85, 3.0, -6.95), CELLAR_TOP + 0.3, 0.0)
 	_concrete_flight(Vector3(3.3, f, -7.9), Vector3(-2.4, 0, -7.9), 1.9, 18, Color("6a6c67"))
 	_add_stair(Vector3(3.3, f, -8.0), Vector3(-2.4, 0, -8.0), CELLAR_STAIRS, Vector2i(8, -16), Vector2i(-6, -16), 2, 0, "cellar", "head", false)
@@ -4716,7 +4863,9 @@ func _build_cellar() -> void:
 	for k in range(3):
 		_part("plain", Vector3(3.76 + k * 0.09, CELLAR_TOP - 0.27, -11.3), Vector3(0.035, 0.03, 5.2), Color("0e0e0e") if k != 1 else Color("5a2a22"))
 		_part("metal", Vector3(3.85, CELLAR_TOP - 0.15, -9.2 - k * 2.0), Vector3(0.02, 0.3, 0.02), dark)
-	_panel_lamp(Vector3(4.5, CELLAR_TOP, -11.4), 2.4, 6.0, 0.22, false)
+	_lab_vent(Vector3(3.55,f+1.75,-11.5),PI/2)
+	_lab_drain(Vector3(4.5,f,-12.97),0.0)
+	_panel_lamp(Vector3(4.5, CELLAR_TOP, -11.4), 1.8, 6.0, 0.22, false)
 	# The doorway into the laboratory: a steel frame with a header above it.
 	_cellar_wall(_span(3.55, -14.0, 5.45, -13.6), f + 2.6)
 	for x in [3.6, 5.4]:
@@ -4743,14 +4892,20 @@ func _lab_board(a: Vector3, b: Vector3, out: Vector3, lift: float, tall: float, 
 func _clad(a: Vector3, b: Vector3, out: Vector3, strip: bool = true, tone: Color = Color("a3aaa7")) -> void:
 	var long := a.distance_to(b)
 	var along := (b - a) / long
-	_lab_board(a, b, out, 0.1, 2.2, 0.012, "epoxy", tone)
+	_lab_board(a, b, out, 0.1, 2.2, 0.012, "enamel", tone.lightened(0.18))
+	_lab_board(a, b, out, 0.1, 0.72, 0.018, "enamel", Color("445a63"))
+	_lab_board(a, b, out, 0.82, 0.055, 0.04, "steel", Color("222e35"))
+	_lab_board(a, b, out, 0.875, 0.014, 0.038, "metal", Color("9ba9ac"))
+	_lab_board(a, b, out, 1.19, 0.018, 0.016, "enamel", Color("46858b"))
 	_lab_board(a, b, out, 0.0, 0.1, 0.024, "plain", Color("1b1f21"))
-	_lab_board(a, b, out, 1.24, 0.12, 0.016, "plain", Color("2c6a70"))
+	_lab_board(a, b, out, 1.24, 0.11, 0.016, "enamel", Color("2c6a70"))
 	_lab_board(a, b, out, 2.3, 0.06, 0.034, "metal", Color("2a2f33"))
 	var joints := int(long / 1.2)
 	for i in range(1, joints + 1):
 		var at := a + along * (long * i / (joints + 1.0))
-		_lab_board(at - along * 0.006, at + along * 0.006, out, 0.1, 2.2, 0.015, "plain", tone.darkened(0.42))
+		_lab_board(at - along * 0.006, at + along * 0.006, out, 0.1, 2.2, 0.019, "plain", tone.darkened(0.63))
+		for lift in [0.19,2.21]:
+			_lab_board(at-along*0.036,at+along*0.036,out,lift,0.026,0.024,"steel",Color("394647"))
 	if strip:
 		var size := Vector3(long - 0.06, 0.016, 0.012) if absf(out.z) > 0.5 else Vector3(0.012, 0.016, long - 0.06)
 		_glow_box((a + b) * 0.5 + out * 0.022 + Vector3(0, 2.288, 0), size, Color("bfe8e4"), 2.0)
@@ -4918,11 +5073,14 @@ func _server_rack(pos: Vector3, yaw: float, filling: String, title: String) -> V
 ## Laboratory bench, 1.05 m high and good as cover: cupboards and drawers under a pale
 ## worktop, its long side along local x. `kit` picks what stands on it.
 func _lab_bench(pos: Vector3, length: float, yaw: float, kit: int) -> void:
+	# Hive maps also build these benches without loading the farm cellar.
+	var cabinet := "enamel" if mats.has("enamel") else "plain"
+	var worktop := "enamel" if mats.has("enamel") else "epoxy"
 	var frame := Transform3D(Basis(Vector3.UP, yaw), pos)
 	_chunk("Lab")
 	_placed(frame, "plain", Vector3(0, 0.05, 0), Vector3(length - 0.16, 0.1, 0.74), Color("111314"))
 	_placed(frame, "steel", Vector3(0, 0.53, 0), Vector3(length - 0.06, 0.86, 0.84), Color("3f484e"))
-	_placed(frame, "epoxy", Vector3(0, 1.005, 0), Vector3(length, 0.09, 0.94), Color("c6cac3"))
+	_placed(frame, worktop, Vector3(0, 1.005, 0), Vector3(length, 0.09, 0.94), Color("c6cac3"))
 	_chunk("LabTrim", false)
 	var doors := maxi(2, roundi((length - 0.06) / 0.55))
 	var wide := (length - 0.06) / doors
@@ -4931,11 +5089,11 @@ func _lab_bench(pos: Vector3, length: float, yaw: float, kit: int) -> void:
 		var x := -(length - 0.06) * 0.5 + (i + 0.5) * wide
 		for face in [-1.0, 1.0]:
 			var z: float = face * 0.423
-			_placed(frame, "plain", Vector3(x, 0.44, z), Vector3(wide - 0.03, 0.62, 0.008), Color("56626a"))
+			_placed(frame, cabinet, Vector3(x, 0.44, z), Vector3(wide - 0.03, 0.62, 0.008), Color("56626a"))
 			_placed(frame, "metal", Vector3(x + wide * 0.32 * face, 0.6, z + face * 0.014), Vector3(0.018, 0.16, 0.02), Color("a4a8a6"))
 			# One drawer of every bench was left open.
 			var pulled := 0.2 if i == open and face > 0.0 else 0.0
-			_placed(frame, "plain", Vector3(x, 0.855, z + face * pulled * 0.5), Vector3(wide - 0.03, 0.15, 0.008 + pulled), Color("5f6b73"))
+			_placed(frame, cabinet, Vector3(x, 0.855, z + face * pulled * 0.5), Vector3(wide - 0.03, 0.15, 0.008 + pulled), Color("5f6b73"))
 			_placed(frame, "metal", Vector3(x, 0.875, z + face * (0.014 + pulled)), Vector3(0.14, 0.018, 0.02), Color("a4a8a6"))
 			if pulled > 0.0:
 				_placed(frame, "plain", Vector3(x, 0.932, z + face * pulled * 0.5), Vector3(wide - 0.07, 0.004, pulled - 0.02), Color("101213"))
@@ -5038,6 +5196,8 @@ func _sample_box(frame: Transform3D, at: Vector3, turn: float) -> void:
 
 func _microscope(frame: Transform3D, at: Vector3, turn: float) -> void:
 	var base := frame * Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), at)
+	if mats.has("enamel") and _cellar_prop("microscope_b" if turn > 170.0 else "microscope_c", base):
+		return
 	_placed(base, "epoxy", Vector3(0, 0.02, 0), Vector3(0.2, 0.04, 0.28), Color("d5d8d4"))
 	_placed(base, "epoxy", Vector3(0, 0.19, -0.1), Vector3(0.06, 0.34, 0.07), Color("d5d8d4"))
 	_placed(base, "plain", Vector3(0, 0.125, 0.02), Vector3(0.15, 0.012, 0.15), Color("17191a"))
@@ -5604,7 +5764,7 @@ func _lab_shell(f: float) -> void:
 	_clad(Vector3(5.5, f, -14.0), Vector3(8.0, f, -14.0), Vector3(0, 0, -1))
 	_clad(Vector3(-8.0, f, -25.0), Vector3(-1.3, f, -25.0), Vector3(0, 0, 1))
 	_clad(Vector3(1.3, f, -25.0), Vector3(8.0, f, -25.0), Vector3(0, 0, 1))
-	_clad(Vector3(8.0, f, -17.1), Vector3(8.0, f, -14.0), Vector3(-1, 0, 0))
+	_clad(Vector3(8.0, f, -17.1), Vector3(8.0, f, -16.12), Vector3(-1, 0, 0))
 	_clad(Vector3(-8.0, f, -25.0), Vector3(-8.0, f, -22.3), Vector3(1, 0, 0))
 	_clad(Vector3(-8.0, f, -16.5), Vector3(-8.0, f, -14.0), Vector3(1, 0, 0))
 	_clad(Vector3(-8.0, f, -18.75), Vector3(-8.0, f, -18.4), Vector3(1, 0, 0), false)
@@ -5619,6 +5779,10 @@ func _lab_shell(f: float) -> void:
 		_part("metal", Vector3(-8.0 + i * 1.6, CELLAR_TOP - 0.03, -19.5), Vector3(0.03, 0.014, 10.98), Color("2c3135"))
 	for i in range(1, 7):
 		_part("metal", Vector3(0, CELLAR_TOP - 0.03, -25.0 + i * 11.0 / 7.0), Vector3(15.98, 0.014, 0.03), Color("2c3135"))
+	_lab_drain(Vector3(4.5,f,-14.62),0.0)
+	_lab_drain(Vector3(-6.48,f,-20.3),PI/2)
+	_lab_vent(Vector3(-3.1,f+1.85,-14.0),PI)
+	_lab_vent(Vector3(1.7,f+1.85,-14.0),PI)
 	# Three lines lead from the door: blue to the servers, green to the tanks and the
 	# tunnel behind them, teal to the isolation room.
 	_floor_line([Vector3(4.9, f, -14.1), Vector3(4.9, f, -15.3), Vector3(6.5, f, -15.3), Vector3(6.5, f, -16.2)], Color("2f6fb0"), "SERVER")
@@ -5655,7 +5819,25 @@ func _lab_cell(f: float) -> void:
 		_placed(cot, "metal", Vector3(at.x * 0.96, 0.22, at.y * 0.42), Vector3(0.05, 0.44, 0.05), Color("6f7578"))
 	_placed(cot, "cloth", Vector3(0, 0.3, 0), Vector3(1.92, 0.14, 0.84), Color("a9aba3"))
 	_placed(cot, "cloth", Vector3(0.3, 0.385, 0), Vector3(1.25, 0.04, 0.86), Color("3f6a6c"), Vector3(0, 2, 0))
-	_placed(cot, "cloth", Vector3(-0.72, 0.41, 0), Vector3(0.4, 0.09, 0.56), Color("c3c5bd"), Vector3(0, -5, 0))
+	batch.ellipsoid(mats["cloth"],cot*Vector3(-0.72,0.41,0),Vector3(0.235,0.097,0.34),Color("c3c5bd"),Basis(Vector3.UP,-0.15),14,7)
+	for i in 5:
+		var fold := cot*Vector3(-0.22+i*0.24,0.403,0.03)
+		batch.ellipsoid(mats["cloth"],fold,Vector3(0.065,0.022+0.013*(i%2),0.38),Color("3f6869"),Basis(Vector3.UP,sin(i*3.8)*0.22),10,5)
+	for side in [-1,1]:
+		var post := cot*Vector3(side*0.96,0.39,0)
+		for z in [-0.42,0.42]:
+			_pipe(post+Vector3(0,0,z),post+Vector3(0,0.26,z),0.021,white)
+		_pipe(post+Vector3(0,0.26,-0.42),post+Vector3(0,0.26,0.42),0.022,white)
+		_pipe(post+Vector3(0,0.12,-0.42),post+Vector3(0,0.12,0.42),0.013,dark)
+	# Patient service rail above the bed, with call button and coiled lead.
+	_part("steel",Vector3(-12.0,f+1.6,-22.43),Vector3(1.86,0.24,0.09),dark)
+	_part("enamel",Vector3(-12.0,f+1.6,-22.375),Vector3(1.79,0.19,0.024),white)
+	for i in 4:
+		var outlet := Vector3(-12.68+i*0.12,f+1.6,-22.35)
+		_part("steel",outlet,Vector3(0.09,0.11,0.04),dark)
+		_glow_box(outlet+Vector3.BACK*0.021,Vector3(0.035,0.035,0.01),Color("f1ac51") if i==0 else Color("69c1b2"),1.15)
+	_hose(Vector3(-12.68,f+1.6,-22.32),Vector3(-12.87,f+0.64,-21.94),0.009,dark,0.28,Vector3(-0.24,0,0.05),12)
+	_lab_vent(Vector3(-9.8,f+1.93,-22.5),0)
 	for x in [-0.25, 0.62]:
 		var at: float = x
 		_placed(cot, "plain", Vector3(at, 0.3, 0.44), Vector3(0.07, 0.3, 0.012), Color("1b1d1e"), Vector3(0, 0, 8))
@@ -5693,7 +5875,14 @@ func _lab_cell(f: float) -> void:
 	_solid(Vector3(-12.05, f + 0.5, -18.75), Vector3(0.46, 1.0, 0.46))
 	_shelf(Vector3(-11.3, f, -16.69), PI, 1.5, 0.36, 1.8, 4, Color("6d7472"), 0.55)
 	# --- The washstand, with a steel mirror over it.
-	_prop("steel", Vector3(-12.98, f + 0.42, -20.55), Vector3(0.6, 0.84, 0.5), Color("b9beba"))
+	_solid(Vector3(-12.98,f+0.42,-20.55),Vector3(0.6,0.84,0.5))
+	_part("enamel",Vector3(-12.98,f+0.76,-20.55),Vector3(0.6,0.16,0.5),white)
+	_part("metal",Vector3(-13.282,f+1.5,-20.55),Vector3(0.011,0.55,0.45),dark)
+	_pipe(Vector3(-12.97,f+0.41,-20.55),Vector3(-12.97,f+0.71,-20.55),0.042,white)
+	_pipe(Vector3(-13.3,f+0.41,-20.55),Vector3(-12.97,f+0.41,-20.55),0.042,white)
+	for z in [-20.72,-20.38]:
+		_pipe(Vector3(-13.29,f+0.38,z),Vector3(-12.78,f+0.69,z),0.017,dark)
+	_pipe(Vector3(-13.26,f+0.795,-20.27),Vector3(-12.82,f+0.795,-20.27),0.012,white)
 	_part("plain", Vector3(-12.98, f + 0.845, -20.55), Vector3(0.44, 0.012, 0.34), Color("2a2d2e"))
 	_pipe(Vector3(-13.2, f + 0.84, -20.55), Vector3(-13.2, f + 1.02, -20.55), 0.014, Color("b6bab8"), 6)
 	_pipe(Vector3(-13.2, f + 1.02, -20.55), Vector3(-13.05, f + 1.0, -20.55), 0.012, Color("b6bab8"), 6)
@@ -5726,13 +5915,127 @@ func _lab_cell(f: float) -> void:
 		_part("plain", Vector3(x + side * 0.021, f + 1.32, -18.59), Vector3(0.006, 0.03, 0.05), Color("b9beb8"))
 	_chunk("Lab")
 	_part("metal", Vector3(-10.8, CELLAR_TOP - 0.03, -19.6), Vector3(1.28, 0.06, 0.42), Color("2a2d2e"))
-	_glow_box(Vector3(-10.8, CELLAR_TOP - 0.068, -19.6), Vector3(1.16, 0.016, 0.3), Color("e4f3ff"), 6.0)
-	var lamp := _lab_lamp(_light(Vector3(-10.8, f + 2.5, -19.6), Color("def0ff"), 3.0, 7.5, true, 0.02, 0.3))
+	_glow_box(Vector3(-10.8, CELLAR_TOP - 0.068, -19.6), Vector3(1.16, 0.016, 0.3), Color("d4eef2"), 3.2)
+	for i in 5:
+		_part("steel",Vector3(-11.3+i*0.25,CELLAR_TOP-0.09,-19.6),Vector3(0.022,0.036,0.42),dark)
+	var lamp := _lab_lamp(_light(Vector3(-10.8, f + 2.5, -19.6), Color("c2dfe6"), 2.05, 7.1, true, 0.02, 0.3))
 	lamp.shadow_caster_mask = 0xFFFFF & ~LabSpecimen.NO_LAMP_SHADOW
 	lab_shadow_lamps.append(lamp)
 
 ## The laboratory: the main hall with benches, server racks and specimen tanks, and on its
 ## west side the containment room behind a front of bulletproof glass.
+## The stair landing and the server aisle both open into C. Keep the two
+## approaches independent of the service tunnel and the isolation gate.
+func _east_lab(f: float) -> void:
+	var steel := Color("36444a")
+	var amber := Color("e4a449")
+	var ice := Color("65cbe0")
+	_chunk("Cellar")
+	var extension := _span(9, -26.4, 20.4, -8.2)
+	_block("lab_floor", _span(8.4,-26.4,20.4,-8.2), f - 0.4, f, Color("adc6d0"), false)
+	_solid(Vector3(extension.get_center().x,f-0.2,extension.get_center().y),Vector3(extension.size.x,0.4,extension.size.y),false)
+	_block("concrete", extension, CELLAR_TOP, CELLAR_TOP + 0.3, steel)
+	for wall in [_span(8,-26.4,20.4,-26), _span(20,-26,20.4,-8.2), _span(8,-8.6,20,-8.2),
+			_span(8,-26,8.4,-25), _span(8,-13.6,8.4,-12.1), _span(5.85,-12.5,8,-12.1),
+			_span(5.85,-10,8.4,-9.6), _span(8,-9.6,8.4,-8.6)]:
+		_cellar_wall(wall)
+	# Walls with openings have separate walkable rectangles. Interior
+	# dividers also register as obstacles for the pathfinder.
+	_chunk("LabEast")
+	for entry in [Vector3(5.65,f,-11.05), Vector3(8.2,f,-15.08)]:
+		_block("steel", Rect2(entry.x-0.2,entry.z-1.04,0.4,2.08), f+2.35,CELLAR_TOP,steel)
+		for side in [-1,1]:
+			_part("metal",entry+Vector3(0,1.18,side*0.99),Vector3(0.45,2.36,0.065),steel)
+			_glow_box(entry+Vector3(-0.233,1.8,side*0.99),Vector3(0.018,0.78,0.03),ice,2.0)
+		var sign := lettering("C   /   KRYOLABOR",entry+Vector3(-0.214,2.62,0),17,ice)
+		sign.rotation.y = -PI/2
+		lab_parts.append(sign)
+		_hazard(entry+Vector3(0,0.006,-0.94),entry+Vector3(0,0.006,0.94),Vector3(0.17,0.009,0.156),12)
+	for run in [[Vector3(8.4,f,-26),Vector3(20,f,-26),Vector3.BACK],
+			[Vector3(20,f,-26),Vector3(20,f,-8.6),Vector3.LEFT],
+			[Vector3(8.4,f,-8.6),Vector3(20,f,-8.6),Vector3.FORWARD],
+			[Vector3(8.4,f,-26),Vector3(8.4,f,-16.13),Vector3.RIGHT]]:
+		_clad(run[0],run[1],run[2],false,Color("748389"))
+	_part("plain",Vector3(14.2,CELLAR_TOP-0.012,-17.3),Vector3(11.6,0.024,17.4),Color("151d22"))
+	for x in [9.25,9.52,18.55,18.85]:
+		_pipe(Vector3(x,f+2.68,-25.94),Vector3(x,f+2.68,-8.65),0.08,steel if x < 18.8 else amber)
+	for z in [-10.8,-13.8,-16.8,-19.8,-22.8,-25.3]:
+		_part("metal",Vector3(14.2,f+2.83,z),Vector3(11.58,0.14,0.085),steel)
+	_lab_vent(Vector3(14.1,f+1.86,-21.29),0.0)
+	_lab_vent(Vector3(20,f+1.88,-18.1),-PI/2)
+	_lab_vent(Vector3(8.4,f+1.88,-20.3),PI/2)
+	_lab_drain(Vector3(14,f,-14.25),0)
+	_lab_drain(Vector3(16.93,f,-17.1),PI/2)
+	_lab_drain(Vector3(18.64,f,-23.28),PI/2)
+	# Compressed gas against the back wall. Keep the two archive approaches free.
+	for i in 2:
+		var bottle := Vector3(16.16+i*0.79,f,-25.58)
+		if _cellar_prop("gas_cylinder",Transform3D(Basis(Vector3.UP,0.12-i*0.34),bottle)):
+			_solid(bottle+Vector3.UP*0.72,Vector3(0.75,1.44,0.6))
+	# Glass specimen island. A low steel plinth and full-height collision
+	# make the sight line through the glass distinct from a firing lane.
+	var middle := Vector3(14,f,-17)
+	_solid(middle+Vector3.UP*1.48,Vector3(4.5,2.96,4.2))
+	_part("steel",middle+Vector3.UP*0.24,Vector3(4.5,0.48,4.2),steel)
+	_part("steel",middle+Vector3.UP*2.7,Vector3(4.5,0.59,4.2),steel)
+	for side in [-1,1]:
+		batch.box(mats["glass"],middle+Vector3(0,1.44,side*2.08),Vector3(4.45,1.93,0.024))
+		batch.box(mats["glass"],middle+Vector3(side*2.23,1.44,0),Vector3(0.024,1.93,4.16))
+		_part("steel",middle+Vector3(0,1.44,side*2.08),Vector3(0.06,1.94,0.065),steel)
+		_part("steel",middle+Vector3(side*2.23,1.44,0),Vector3(0.065,1.94,0.06),steel)
+		for other in [-1,1]:
+			_part("steel",middle+Vector3(side*2.21,1.48,other*2.05),Vector3(0.1,2.96,0.1),steel)
+		_glow_box(middle+Vector3(0,0.41,side*2.11),Vector3(4.38,0.035,0.015),ice,2.4)
+		_glow_box(middle+Vector3(side*2.26,0.41,0),Vector3(0.015,0.035,4.08),ice,2.4)
+		var label := lettering("C 03   /   QUARANTÄNE",middle+Vector3(side*2.265,2.61,0),23,ice)
+		label.rotation.y = side*PI/2
+		lab_parts.append(label)
+	_tank(Vector3(13.13,f,-17.25),"C-11","striker","reaching",-38,0.95,true,0.12)
+	_tank(Vector3(14.88,f,-17.25),"C-12","leech","curled",18,0.4,false,0.05)
+	_chunk("LabEast")
+	# Archive behind a partition, accessible from both ends.
+	_solid(Vector3(14.1,f+1.5,-21.4),Vector3(5.8,3,0.22))
+	_part("steel",Vector3(14.1,f+1.5,-21.4),Vector3(5.8,3,0.22),steel)
+	_clad(Vector3(11.2,f,-21.29),Vector3(17,f,-21.29),Vector3.BACK,false)
+	_clad(Vector3(11.2,f,-21.51),Vector3(17,f,-21.51),Vector3.FORWARD,false)
+	lab_parts.append(lettering("←   C 04    ARCHIV   →",Vector3(14.1,f+2.56,-21.275),25,amber))
+	for i in 4:
+		_server_rack(Vector3(12.4+i*0.92,f,-25.5),0.0,"storage","C-%02d" % (i+1))
+	_solid(Vector3(13.78,f+1.05,-25.5),Vector3(3.64,2.1,0.86))
+	# Overhead cable return and amber service boundary along the racks.
+	_part("steel",Vector3(13.78,f+2.36,-25.5),Vector3(4.1,0.22,0.83),steel)
+	for x in [11.84,15.72]:
+		_part("metal",Vector3(x,f+2.7,-25.5),Vector3(0.07,0.6,0.62),steel)
+	_glow_box(Vector3(13.78,f+2.28,-25.07),Vector3(4.04,0.025,0.02),amber,2.2)
+	lab_parts.append(lettering("C 04    /    KALTARCHIV",Vector3(13.78,f+2.39,-25.07),19,amber))
+	_hazard(Vector3(11.8,f+0.006,-24.86),Vector3(15.76,f+0.006,-24.86),Vector3(0.165,0.009,0.12),24)
+	# Insulated drawers opposite the recorder, clear of the serum pickup.
+	_solid(Vector3(19.64,f+1.12,-23.36),Vector3(0.68,2.24,3.54))
+	_part("steel",Vector3(19.64,f+1.12,-23.36),Vector3(0.68,2.24,3.54),steel)
+	for col in 4:
+		var z := -24.68 + col*0.88
+		for row in 3:
+			var door := Vector3(19.29,f+0.42+row*0.68,z)
+			_part("enamel",door,Vector3(0.055,0.64,0.84),Color("81949a"))
+			_part("steel",door+Vector3(-0.06,0.19,0),Vector3(0.09,0.055,0.38),steel)
+			_glow_box(door+Vector3(-0.033,-0.23,0.29),Vector3(0.012,0.04,0.095),amber if row==1 and col==1 else ice,2.0)
+	var storage := lettering("SERUM    /    −80 °C",Vector3(19.28,f+2.14,-23.36),18,ice)
+	storage.rotation.y = -PI/2
+	lab_parts.append(storage)
+	for y in [0.26,0.47]:
+		_pipe(Vector3(17.2+y,f+y,-25.83),Vector3(19.65,f+y,-25.83),0.065,steel)
+		_pipe(Vector3(17.2+y,f+y,-25.83),Vector3(17.2+y,f+2.94,-25.83),0.065,steel)
+	_lab_bench(Vector3(14.2,f,-10.65),3.7,PI,1)
+	_lab_bench(Vector3(19.32,f,-15),3.5,-PI/2,0)
+	_lab_chair(Vector3(13.6,f,-11.55),2.7,true)
+	_papers(Transform3D(Basis.IDENTITY, Vector3(12.4,f,-12.2)), Vector3.ZERO, 6, 0.7)
+	for point in [Vector3(10.2,CELLAR_TOP,-15),Vector3(17.6,CELLAR_TOP,-12.5),Vector3(18,CELLAR_TOP,-19),Vector3(10,CELLAR_TOP,-21.8),Vector3(14,CELLAR_TOP,-24)]:
+		_panel_lamp(point,2.1 if point.z < -22.0 else 1.65,6.6,0.04,true,63.0)
+	_panel_lamp(Vector3(7.1,CELLAR_TOP,-11.05),1.2,4.0,0.0)
+	_floor_line([Vector3(5.9,f,-11),Vector3(10.9,f,-11),Vector3(10.9,f,-20.3),Vector3(10.2,f,-20.3),Vector3(10.2,f,-22)],amber,"ARCHIV")
+	_floor_line([Vector3(8.5,f,-15.2),Vector3(10.5,f,-15.2),Vector3(10.5,f,-13.45),Vector3(17.9,f,-13.45)],ice,"KRYO")
+	_chunk("Lab")
+
 func _build_lab() -> void:
 	_own_dice(51002)
 	glow_key = "steady"
@@ -5744,7 +6047,7 @@ func _build_lab() -> void:
 	# closed by the blast door of the service tunnel, the one in the west wall by the
 	# sliding door of the containment room (both are barriers, see _build_barriers).
 	_chunk("Cellar")
-	for wall in [_span(-8.4, -14.0, 3.55, -13.6), _span(5.45, -14.0, 8.4, -13.6), _span(-8.4, -25.4, -1.1, -25.0), _span(1.1, -25.4, 8.4, -25.0), _span(8.0, -25.0, 8.4, -14.0), _span(-8.4, -25.0, -8.0, -22.5), _span(-8.4, -16.55, -8.0, -14.0)]:
+	for wall in [_span(-8.4, -14.0, 3.55, -13.6), _span(5.45, -14.0, 8.4, -13.6), _span(-8.4, -25.4, -1.1, -25.0), _span(1.1, -25.4, 8.4, -25.0), _span(8.0, -25.0, 8.4, -16.12), _span(8.0, -14.04, 8.4, -14.0), _span(-8.4, -25.0, -8.0, -22.5), _span(-8.4, -16.55, -8.0, -14.0)]:
 		_cellar_wall(wall)
 	_cellar_wall(_span(-1.1, -25.4, 1.1, -25.0), f + 2.5)
 	for wall in [_span(-13.7, -22.9, -13.3, -16.1), _span(-13.3, -22.9, -8.4, -22.5), _span(-13.3, -16.5, -8.4, -16.1), _span(-8.3, -22.5, -8.0, -22.3), _span(-8.3, -18.75, -8.0, -18.35)]:
@@ -5798,7 +6101,7 @@ func _build_lab() -> void:
 		for tube in [-0.15, 0.15]:
 			var z: float = tube
 			_glow_box(spot + Vector3(0, -0.068, z), Vector3(1.56, 0.016, 0.16), Color("e4f3ff"), 6.2)
-		var lamp := _lab_lamp(_light(spot + Vector3(0, -0.5, 0), Color("d5e8ff"), 3.4, 11.5, true, 0.03 if i == 0 else 0.14, 0.5))
+		var lamp := _lab_lamp(_light(spot + Vector3(0, -0.5, 0), Color("c2dbe5") if i == 0 else Color("d2e0fa"), 2.85, 10.5, true, 0.03 if i == 0 else 0.14, 0.5))
 		lamp.shadow_caster_mask = 0xFFFFF & ~LabSpecimen.NO_LAMP_SHADOW
 		lab_shadow_lamps.append(lamp)
 	for spot in [Vector3(-5.6, CELLAR_TOP, -16.0), Vector3(5.6, CELLAR_TOP, -16.2), Vector3(-5.4, CELLAR_TOP, -23.2), Vector3(5.2, CELLAR_TOP, -23.0)]:
@@ -5864,6 +6167,7 @@ func _build_lab() -> void:
 	_gate_lamp("tunnel", Vector3(1.55, f + 1.6, -24.968), Vector3(0, 0, 1), true)
 	_alarm_lamp(Vector3(-1.75, f + 2.75, -25.0), Vector3(0, 0, 1))
 	_alarm_lamp(Vector3(4.5, f + 2.75, -14.0), Vector3(0, 0, -1))
+	_east_lab(f)
 	# Every lamp and sign made here belongs to the hall, and every body in a tank.
 	for i in range(first_part, lab_parts.size()):
 		hall_parts.append(lab_parts[i])
@@ -5895,7 +6199,29 @@ func _build_tunnel() -> void:
 	for k in range(3):
 		_part("plain", Vector3(0.73 + k * 0.09, CELLAR_TOP - 0.27, -28.2), Vector3(0.035, 0.03, 5.6), Color("0e0e0e") if k != 1 else Color("5a2a22"))
 		_part("metal", Vector3(0.82, CELLAR_TOP - 0.15, -26.2 - k * 2.0), Vector3(0.02, 0.3, 0.02), dark)
-	_panel_lamp(Vector3(0, CELLAR_TOP, -27.3), 2.2, 5.5, 0.3, false)
+	# Pipe drops into the west wall before the turn up to the yard.
+	for i in 2:
+		var p := Vector3(-0.98+i*0.16,CELLAR_TOP-0.2-i*0.05,-28.88)
+		_pipe(p,p+Vector3.DOWN*0.46,0.05+i*0.02,Color("586872"))
+		_pipe(p+Vector3.DOWN*0.46,Vector3(-1.16,p.y-0.46,p.z),0.05+i*0.02,Color("586872"))
+	# Surface-mounted distribution box and conduits on the end wall.
+	var panel := Vector3(0.38,f+1.15,-31.0)
+	_part("steel",panel,Vector3(0.73,0.89,0.2),dark)
+	_part("enamel",panel+Vector3.BACK*0.109,Vector3(0.69,0.84,0.025),Color("657372"))
+	_part("steel",panel+Vector3(0.26,0,0.14),Vector3(0.045,0.24,0.04),dark)
+	for i in 5:
+		_part("plain",panel+Vector3(-0.08,-0.27+0.033*i,0.124),Vector3(0.38,0.017,0.007),dark)
+	for i in 3:
+		var p := panel+Vector3(-0.22+i*0.09,-0.44,0)
+		_pipe(p,p+Vector3.DOWN*0.71,0.02,Color("697682"))
+		_glow_box(panel+Vector3(-0.22+i*0.09,0.27,0.13),Vector3(0.045,0.03,0.02),Color("eca84e") if i==0 else Color("74bcb4"),1.5)
+	for x in [-1.1,1.1]:
+		var end := -28.85 if x < 0 else -31.0
+		for h in [0.14,0.85]:
+			_lab_board(Vector3(x,f,-25.4),Vector3(x,f,end),Vector3.LEFT*signf(x),h,0.065,0.035,"metal",Color("785238"))
+	_lab_drain(Vector3(0,f,-26.0),0.0)
+	_lab_vent(Vector3(1.1,f+1.65,-28.4),-PI/2)
+	_panel_lamp(Vector3(0, CELLAR_TOP, -27.3), 1.95, 5.5, 0.3, false)
 	_alarm_lamp(Vector3(0.2, f + 2.7, -31.1), Vector3(0, 0, 1))
 	# On the end wall, in the face of whoever comes from the laboratory: the way out is up
 	# the stairs to the left.
@@ -6063,11 +6389,15 @@ func set_beacon(on: bool) -> void:
 
 # ---------------------------------------------------------------- barriers
 
+## The boards of the barrier that is being built (_planks), apart from the rest of it.
+var gate_boards: MeshBatch
+
 ## Starts a barrier: everything built until _end_gate becomes a node of its own. Returns
 ## the batch that was being filled before.
 func _begin_gate() -> MeshBatch:
 	var outer := batch
 	batch = MeshBatch.new()
+	gate_boards = null
 	return outer
 
 ## Finishes a barrier of `area`. It turns and moves around `pivot`; `swing` is where it
@@ -6085,13 +6415,23 @@ func _end_gate(area: String, outer: MeshBatch, pivot: Vector3, swing: Transform3
 		instance.position = -pivot
 		if instance.mesh.surface_get_material(0) in [mats["glow"], mats["steady"]]:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (v1.01) The boards of a barrier hang in a node of their own: FarmBoards takes their
+	# place with boards that come off one by one.
+	var nailed: Node3D = null
+	if gate_boards != null:
+		nailed = Node3D.new()
+		nailed.name = "Boards"
+		node.add_child(nailed)
+		for instance in gate_boards.commit(nailed, "Board", true):
+			instance.position = -pivot
+		gate_boards = null
 	batch = outer
 	var blocker := StaticBody3D.new()
 	blocker.name = String(node.name) + "_Body"
 	add_child(blocker)
 	for box in boxes:
 		_add_shape(blocker, box[0], box[1])
-	(gates[area] as Array).append({"node": node, "body": blocker, "shut": Transform3D(Basis.IDENTITY, pivot), "open": Transform3D(swing.basis, pivot + swing.origin), "vanish": vanish})
+	(gates[area] as Array).append({"node": node, "body": blocker, "shut": Transform3D(Basis.IDENTITY, pivot), "open": Transform3D(swing.basis, pivot + swing.origin), "vanish": vanish, "boards": nailed})
 	return node
 
 ## Lettering that moves with a barrier.
@@ -6138,6 +6478,9 @@ func _gate_lamp(area: String, pos: Vector3, out: Vector3, below_ground: bool) ->
 ## Planks nailed across an opening `width` wide and `height` high. `frame` puts the
 ## middle of its threshold in the world; the boards face local +z.
 func _planks(frame: Transform3D, width: float, height: float, rows: int, over: float = 0.3) -> void:
+	var rest := batch
+	gate_boards = MeshBatch.new()
+	batch = gate_boards
 	for i in range(rows):
 		var y := 0.28 + (height - 0.5) * i / maxf(1.0, rows - 1.0) + random.randf_range(-0.05, 0.05)
 		var reach := random.randf_range(0.1, over)
@@ -6150,6 +6493,7 @@ func _planks(frame: Transform3D, width: float, height: float, rows: int, over: f
 	for tilt in [1.0, -1.0]:
 		var lean: float = tilt * rad_to_deg(atan2(height - 0.7, width))
 		_placed(frame, "siding", Vector3(0, height * 0.5, 0.036), Vector3(Vector2(width, height - 0.7).length() + 0.1, 0.16, 0.03), _vary(Color("4f4133"), 0.05), Vector3(0, 0, lean))
+	batch = rest
 
 ## Warning stripes that slant across a steel door; `face` is the side of the door they
 ## are painted on (-1 or 1 along the door's thickness), which lies along x or along z.
@@ -6269,8 +6613,9 @@ func _build_barriers() -> void:
 	glow_key = "glow"
 	_shared_dice()
 
-## Opens or closes the barriers of an area and switches their lamps.
-func _move_gates(area: String, shut: bool, instant: bool) -> void:
+## Opens or closes the barriers of an area and switches their lamps. `only`: just this one
+## of them (the others keep their place, but let go of who stands before them).
+func _move_gates(area: String, shut: bool, instant: bool, only: int = -1) -> void:
 	if gate_tweens.has(area) and (gate_tweens[area] as Tween).is_valid():
 		(gate_tweens[area] as Tween).kill()
 	gate_tweens.erase(area)
@@ -6281,9 +6626,12 @@ func _move_gates(area: String, shut: bool, instant: bool) -> void:
 		paint.emission = tint
 		(entry.light as OmniLight3D).light_color = tint
 	var tween: Tween = null
-	for gate in gates.get(area, []):
+	for index in range((gates.get(area, []) as Array).size()):
+		var gate: Dictionary = gates[area][index]
 		var node: Node3D = gate.node
 		(gate.body as StaticBody3D).collision_layer = 1 if shut else 0
+		if only >= 0 and index != only:
+			continue
 		var target: Transform3D = gate.shut if shut else gate.open
 		if shut or instant or not is_inside_tree():
 			node.transform = target
@@ -6341,6 +6689,17 @@ func unlock(area: String, instant: bool = false) -> void:
 	locked[area] = false
 	_move_gates(area, false, instant)
 	_apply_locks()
+
+## (v1.01) Opens an area by one of its barriers alone (its index in `gates`): the others
+## stay where they are, and FarmBoards keeps them shut from now on.
+func open_part(area: String, index: int) -> void:
+	locked[area] = false
+	_move_gates(area, false, false, index)
+	_apply_locks()
+
+## Drops one barrier of an area that is open already.
+func drop_gate(area: String, index: int) -> void:
+	_move_gates(area, false, false, index)
 
 func is_locked(area: String) -> bool:
 	return bool(locked.get(area, false))
@@ -6489,6 +6848,7 @@ func _build_forest() -> void:
 					many.set_instance_transform(i, (trees[i] as Transform3D) * (entry[1] as Transform3D))
 				var grove := MultiMeshInstance3D.new()
 				grove.name = "ModelTrees"
+				grove.set_meta("wind_grove", true)
 				grove.multimesh = many
 				grove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				# Out in the fog the stand-ins take over (except in the yard itself).
@@ -6678,6 +7038,7 @@ func _grass_clump_mesh(cards: int = 3, rows: int = 3) -> ArrayMesh:
 func _foliage_paint(texture: String, columns: float, params: Dictionary) -> ShaderMaterial:
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://scripts/foliage.gdshader")
+	wind_materials.append(paint)
 	paint.set_shader_parameter("cutout", load(texture))
 	paint.set_shader_parameter("columns", columns)
 	for key in params:
@@ -7092,11 +7453,13 @@ func is_toxic(pos: Vector3) -> bool:
 	var flat := Vector2(pos.x, pos.z)
 	if not YARD.grow(GAS_MARGIN).has_point(flat):
 		return true
+	if gas_zone == "lab":
+		return pos.y < CELLAR * 0.5 and LAB.has_point(flat)
 	return gas_zone != "" and (GAS_ZONES[gas_zone].rect as Rect2).has_point(flat) and not is_indoors(pos)
 
 ## Lets gas drift across one side of the yard, or clears it again with "".
 func set_gas(zone: String) -> void:
-	gas_zone = zone if GAS_ZONES.has(zone) else ""
+	gas_zone = zone if zone == "lab" or GAS_ZONES.has(zone) else ""
 	if gas_cloud == null:
 		var gas := GasField.haze(0.2, 0.15, false)
 		gas.set_shader_parameter("amount", 1.0)
@@ -7106,7 +7469,10 @@ func set_gas(zone: String) -> void:
 		gas_cloud.material = gas
 		add_child(gas_cloud)
 	gas_cloud.visible = gas_zone != ""
-	if gas_zone != "":
+	if gas_zone == "lab":
+		gas_cloud.size = Vector3(LAB.size.x, 3.2, LAB.size.y)
+		gas_cloud.position = Vector3(LAB.get_center().x, CELLAR + 1.5, LAB.get_center().y)
+	elif gas_zone != "":
 		# The cloud lies on the ground and does not reach into it: the basement stays clear.
 		var area: Rect2 = GAS_ZONES[gas_zone].rect
 		gas_cloud.size = Vector3(area.size.x, 3.6, area.size.y)
@@ -7206,6 +7572,11 @@ func _process(delta: float) -> void:
 		var flash := 1.0 if beat < 0.12 or (beat > 0.28 and beat < 0.4) else 0.12
 		beacon_light.light_energy = 4.0 * flash
 		(beacon_lamp.material_override as StandardMaterial3D).emission_energy_multiplier = 0.6 + 7.0 * flash
+	if night_cycle != null:
+		night_cycle.advance(delta, viewer)
+		if viewer != null:
+			rain.position = Vector3(viewer.global_position.x, 13, viewer.global_position.z)
+		return
 	# Distant lightning.
 	storm_left -= delta
 	if storm_left <= 0 and daylight:
@@ -7379,6 +7750,14 @@ func nearest_cell(pos: Vector3, level: int = -1) -> Vector2i:
 		return hidden
 	return HUBS[level]
 
+## (v1.02) True where somebody stands shut in: no way leads off from there (the hollow beside
+## a flight of stairs, for one). A horde that hunts him would queue up before the wall.
+func walled_in(pos: Vector3) -> bool:
+	if on_stairs(pos):
+		return false
+	var level := level_of(pos)
+	return not _reachable(pos, nearest_cell(pos, level), level)
+
 func _stair_height(stair: Dictionary, flat: Vector2) -> float:
 	var foot: Vector3 = stair.foot
 	var head: Vector3 = stair.head
@@ -7415,7 +7794,7 @@ func _locate(pos: Vector3) -> Dictionary:
 
 ## True while the barrier of a flight's area stands: nobody gets on or off it at that end.
 func _stair_shut(stair: Dictionary) -> bool:
-	return bool(locked.get(stair.area, false))
+	return bool(locked.get(stair.area, false)) or float(stair.get("bar", 0.0)) == INF
 
 ## Ways to leave (or reach) a located place: on a floor there is just its cell, on a
 ## flight one way down to the foot and one way up to the head, unless a barrier stands
@@ -7426,17 +7805,19 @@ func _approaches(place: Dictionary) -> Array:
 	var stair: Dictionary = stairs[place.stair]
 	var samples: PackedVector3Array = stair.points
 	var shut := _stair_shut(stair)
+	# (Boards across it: a way round of so many metres is taken rather than through them.)
+	var bar := float(stair.get("bar", 0.0))
 	var ways: Array = []
 	if not (shut and stair.gate in ["foot", "both"]):
 		var down := PackedVector3Array()
 		for i in range(place.index, -1, -1):
 			down.append(samples[i])
-		ways.append({"level": stair.low, "cell": stair.bottom, "cost": down.size() * CELL, "lead": down})
+		ways.append({"level": stair.low, "cell": stair.bottom, "cost": down.size() * CELL + (bar if stair.gate in ["foot", "both"] else 0.0), "lead": down})
 	if not (shut and stair.gate in ["head", "both"]):
 		var up := PackedVector3Array()
 		for i in range(place.index, samples.size()):
 			up.append(samples[i])
-		ways.append({"level": stair.high, "cell": stair.top, "cost": up.size() * CELL * 1.15, "lead": up})
+		ways.append({"level": stair.high, "cell": stair.top, "cost": up.size() * CELL * 1.15 + (bar if stair.gate in ["head", "both"] else 0.0), "lead": up})
 	return ways
 
 ## Chains of one or two flights that lead from one level to another, as lists of indices
@@ -7533,7 +7914,7 @@ func path_between(from: Vector3, to: Vector3) -> PackedVector3Array:
 						bound = INF
 						break
 					var up: bool = stair.low == level
-					bound += float(stair.length) + _gap(at, stair.bottom if up else stair.top)
+					bound += float(stair.length) + float(stair.get("bar", 0.0)) + _gap(at, stair.bottom if up else stair.top)
 					at = stair.top if up else stair.bottom
 					level = stair.high if up else stair.low
 				if bound < INF:
@@ -7550,7 +7931,7 @@ func path_between(from: Vector3, to: Vector3) -> PackedVector3Array:
 					var stair: Dictionary = stairs[index]
 					var up: bool = stair.low == level
 					var leg := _grid_path(level, at, stair.bottom if up else stair.top)
-					cost += _length(leg) + float(stair.length)
+					cost += _length(leg) + float(stair.length) + float(stair.get("bar", 0.0))
 					if leg.is_empty() or cost >= best_cost:
 						cost = INF
 						break

@@ -502,7 +502,7 @@ func _pour(count: int) -> void:
 	for i in range(count):
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var at := arena.origin + Vector3(side * (BossArena.RADIUS - 2.5), 0.1, randf_range(-2.0, 2.0))
-		var enemy: Infected = game.spawn_enemy(str(ADD_KINDS.pick_random()), "")
+		var enemy: Infected = game.spawn_enemy(HiveDirector.fewer_leeches(str(ADD_KINDS.pick_random())), "")
 		if enemy == null:
 			continue
 		enemy.position = at
@@ -579,9 +579,9 @@ func _begin_outro() -> void:
 	arena.add_child(door_leaf)
 	door_leaf.position = Vector3(8.05, BossArena.OBS_FLOOR + 1.25, -27.0)
 	# Who plays in it: the squad (whoever is in this night's squad) and Nadja.
-	var looks: Array = [str(game.profile.skin) if "skin" in game.profile else "viper"]
+	var looks: Array = [game.profile.outfit(game.profile.skin) if "skin" in game.profile else "viper"]
 	for mate in game.team:
-		looks.append(str(mate.look))
+		looks.append(str(mate.visual.look))
 	if game.net.active:
 		looks.append(str(game.net.partner_skin))
 	while looks.size() < 3:

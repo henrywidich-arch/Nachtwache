@@ -23,6 +23,108 @@ extends CharacterBody3D
 ## voice: growl when hunting. idle: sound while it has not noticed anyone. strike: sound
 ## of an attack. stagger: how it reacts to concentrated fire.
 const TYPES := {
+	# (v1.02, Henry) The mutants of the later rounds: what each can do is in Mutant.
+	"reisser": {
+		"label": "WANDREISSER", "visuals": ["reisser"], "slow": true,
+		"voice": "bio_growl", "idle": "gurgle", "strike": "bear_attack", "pain": "", "death": "bio_death", "roar": "roar",
+		"health": 1150.0, "health_per_round": 65.0, "speed": 2.15, "speed_per_round": 0.02,
+		"damage": 32.0, "reach": 3.2, "attack_time": 1.65, "attack_gap": 2.25, "strike_at": 0.88,
+		"radius": 0.57, "height": 5.2, "head": 4.65, "head_size": 0.33, "head_factor": 1.65,
+		"reward": 180, "score": 900, "stagger": ""
+	},
+	"boner": {
+		"label": "BONER", "visuals": ["boner"], "mutant": true, "slow": true,
+		"voice": "bio_growl", "idle": "bio_growl", "strike": "bear_attack", "pain": "", "death": "bio_death", "roar": "roar",
+		"health": 520.0, "health_per_round": 40.0, "speed": 1.35, "speed_per_round": 0.02,
+		"damage": 37.0, "reach": 2.2, "attack_time": 1.55, "attack_gap": 2.5, "strike_at": 0.85,
+		"radius": 0.42, "height": 1.95, "head": 1.62, "head_size": 0.21, "head_factor": 1.0, "reward": 130, "score": 700,
+		"stagger": ""
+	},
+	"aberration": {
+		"label": "ABERRATION", "visuals": ["aberration"], "mutant": true, "slow": true,
+		"voice": "gurgle", "idle": "gurgle", "strike": "charger_roar", "pain": "", "death": "",
+		"health": 620.0, "health_per_round": 45.0, "speed": 1.6, "speed_per_round": 0.02,
+		"damage": 30.0, "reach": 2.1, "attack_time": 1.5, "attack_gap": 2.3, "strike_at": 0.8,
+		"radius": 0.5, "height": 1.95, "head": 1.65, "head_size": 0.21, "head_factor": 0.9, "reward": 150, "score": 800,
+		"stagger": ""
+	},
+	"stitchborn": {
+		"label": "STITCHBORN", "visuals": ["stitchborn"], "mutant": true,
+		"voice": "striker_idle", "idle": "striker_idle", "strike": "striker_attack", "pain": "", "death": "death",
+		"health": 320.0, "health_per_round": 26.0, "speed": 4.5, "speed_per_round": 0.04,
+		"damage": 16.0, "reach": 1.6, "attack_time": 0.95, "attack_gap": 1.4, "strike_at": 0.42,
+		"radius": 0.32, "height": 1.8, "head": 1.48, "head_size": 0.19, "head_factor": 1.0, "reward": 90, "score": 480,
+		"stagger": "flinch"
+	},
+	"sporehost": {
+		"label": "SPOREHOST", "visuals": ["sporehost"], "mutant": true, "slow": true,
+		"voice": "gurgle", "idle": "moan", "strike": "attack", "pain": "", "death": "bio_death",
+		"health": 440.0, "health_per_round": 34.0, "speed": 1.7, "speed_per_round": 0.02,
+		"damage": 18.0, "reach": 1.8, "attack_time": 1.2, "attack_gap": 1.9, "strike_at": 0.55,
+		"radius": 0.38, "height": 1.9, "head": 1.58, "head_size": 0.21, "head_factor": 1.0, "reward": 130, "score": 700,
+		"stagger": ""
+	},
+	"amalgam": {
+		"label": "AMALGAM", "visuals": ["amalgam"], "mutant": true,
+		"voice": "bio_growl", "idle": "bio_growl", "strike": "bio_growl", "pain": "", "death": "bio_death", "roar": "bio_screech",
+		"health": 800.0, "health_per_round": 60.0, "speed": 3.1, "speed_per_round": 0.03,
+		"damage": 24.0, "reach": 2.3, "attack_time": 1.08, "attack_gap": 1.9, "strike_at": 0.46,
+		"radius": 0.46, "height": 2.2, "head": 1.95, "head_size": 0.23, "head_factor": 0.9, "reward": 190, "score": 1000,
+		"stagger": ""
+	},
+	"riplasher": {
+		"label": "RIPLASHER", "visuals": ["riplasher"], "mutant": true,
+		"voice": "bio_growl", "idle": "bio_growl", "strike": "bio_screech", "pain": "", "death": "bio_death", "roar": "bio_screech",
+		"health": 530.0, "health_per_round": 42.0, "speed": 4.1, "speed_per_round": 0.03,
+		"damage": 22.0, "reach": 2.0, "attack_time": 1.0, "attack_gap": 1.5, "strike_at": 0.42,
+		"radius": 0.4, "height": 2.05, "head": 1.75, "head_size": 0.21, "head_factor": 1.0, "reward": 170, "score": 900,
+		"stagger": ""
+	},
+	# (2026-12-13, Henry) The events of the farm (FarmEvents). The burning infected comes out of
+	# the fires: it runs, fire does it nothing, and whoever it strikes burns on for a moment.
+	"fire_zombie": {
+		"label": "FEUERZOMBIE", "visuals": ["fire_zombie"], "burning": true, "fire": 0.0,
+		"voice": "fire_zombie", "idle": "fire_zombie", "strike": "fire_zombie", "pain": "", "death": "death",
+		"health": 110.0, "health_per_round": 7.0, "speed": 4.5, "speed_per_round": 0.05,
+		"damage": 9.0, "reach": 1.35, "attack_time": 0.85, "attack_gap": 1.3, "strike_at": 0.4,
+		"radius": 0.3, "height": 1.75, "head": 1.42, "head_size": 0.18, "head_factor": 1.0, "reward": 40, "score": 200,
+		"stagger": "flinch"
+	},
+	# The bear: fast, big and dangerous. It pounces like the hound, only much heavier.
+	"bear": {
+		"label": "ZOMBIEBÄR", "visuals": ["zombie_bear"], "four_legs": true,
+		"voice": "bear_growl", "idle": "bear_growl", "strike": "bear_attack", "pain": "", "death": "bear_death", "roar": "bear_roar",
+		"health": 1150.0, "health_per_round": 85.0, "speed": 5.7, "speed_per_round": 0.04,
+		"damage": 30.0, "reach": 2.3, "attack_time": 1.15, "attack_gap": 1.7, "strike_at": 0.62,
+		"radius": 0.5, "height": 1.5, "head": 9.0, "head_size": 0.36, "head_factor": 0.8, "reward": 260, "score": 1400,
+		"stagger": "", "pounce_damage": 34.0, "pounce_reach": 1.75, "pounce_wait": Vector2(5.0, 8.0)
+	},
+	# The two bioweapons: one on four legs, one on two with long arms.
+	"bio_beast": {
+		"label": "BIOWAFFE", "visuals": ["bio_beast"], "four_legs": true,
+		"voice": "bio_growl", "idle": "bio_growl", "strike": "bio_screech", "pain": "", "death": "bio_death", "roar": "bio_screech",
+		"health": 520.0, "health_per_round": 45.0, "speed": 6.2, "speed_per_round": 0.04,
+		"damage": 18.0, "reach": 2.0, "attack_time": 1.0, "attack_gap": 1.4, "strike_at": 0.55,
+		"radius": 0.45, "height": 1.3, "head": 9.0, "head_size": 0.3, "head_factor": 0.9, "reward": 150, "score": 800,
+		"stagger": "", "pounce_damage": 22.0, "pounce_reach": 1.6, "pounce_wait": Vector2(3.5, 6.0)
+	},
+	"bio_brute": {
+		"label": "BIOWAFFE", "visuals": ["bio_brute"],
+		"voice": "bio_growl", "idle": "bio_growl", "strike": "bio_growl", "pain": "", "death": "bio_death", "roar": "bio_screech",
+		"health": 800.0, "health_per_round": 60.0, "speed": 3.5, "speed_per_round": 0.04,
+		"damage": 26.0, "reach": 2.2, "attack_time": 1.2, "attack_gap": 1.9, "strike_at": 0.55,
+		"radius": 0.45, "height": 2.15, "head": 1.85, "head_size": 0.22, "head_factor": 0.9, "reward": 180, "score": 950,
+		"stagger": ""
+	},
+	# The slow horde out of the forest: plain infected that never hurry.
+	"shambler": {
+		"label": "SCHLURFER", "visuals": ["mauler_hazmat", "mauler_female", "normalzombie", "normalzombie2", "zombiehelm"], "slow": true,
+		"voice": "moan", "idle": "moan", "strike": "attack", "pain": "pain", "death": "death",
+		"health": 80.0, "health_per_round": 6.0, "speed": 0.95, "speed_per_round": 0.02,
+		"damage": 9.0, "reach": 1.25, "attack_time": 0.9, "attack_gap": 1.5, "strike_at": 0.42,
+		"radius": 0.3, "height": 1.75, "head": 1.42, "head_size": 0.17, "head_factor": 1.0, "reward": 12, "score": 60,
+		"stagger": "stumble", "rare": {"zombie_soldier": 0.08}
+	},
 	# [harvester 2026-12-13] The combine harvester and its driver (Harvester, HarvesterVisual).
 	"harvester": {
 		"label": "MÄHDRESCHER", "visuals": ["harvester"], "harvester": true,
@@ -255,6 +357,14 @@ const TYPES := {
 		"radius": 0.32, "height": 1.8, "head": 1.52, "head_size": 0.16, "head_factor": 1.0, "reward": 70, "score": 320,
 		"stagger": ""
 	},
+	"cru_bastion": {
+		"label": "C.R.U. BASTION", "visuals": ["bastion"], "human": true, "role": "shield", "fire": 0.06,
+		"voice": "", "idle": "", "strike": "", "pain": "bot_hurt_male", "death": "bot_hurt_male",
+		"health": 280.0, "health_per_round": 8.0, "speed": 1.55, "speed_per_round": 0.02,
+		"damage": 14.0, "reach": 1.2, "attack_time": 0.5, "attack_gap": 1.0, "strike_at": 0.2,
+		"radius": 0.37, "height": 1.8, "head": 1.48, "head_size": 0.16, "head_factor": 1.0, "reward": 70, "score": 460,
+		"stagger": ""
+	},
 	# (v1.00, Henry) Helix's fire brigade: fire hardly touches him (`fire`: the share of it that
 	# does) and he never burns. More of them come the more the survivors burn (Counters).
 	"cru_fire": {
@@ -300,7 +410,13 @@ const BURSTER_HARM := 70.0
 const BOMBS := ["charger", "burster"]
 ## Infected that are fights of their own: what a difficulty does to the health of the horde
 ## (the rule "brood", see Profile) leaves them as they are.
-const BROOD_APART := ["crusher", "juggernaut", "stalker", "prowler", "shark", "boss", "harvester"]
+const BROOD_APART := ["crusher", "juggernaut", "stalker", "prowler", "shark", "boss", "harvester", "bear", "bio_beast", "bio_brute", "boner", "aberration", "stitchborn", "sporehost", "amalgam", "riplasher"]
+## The heavy ones of the farm's events go up and down with the level as the Crusher does.
+const EVENT_HEAVY := ["bear", "bio_beast", "bio_brute", "boner", "aberration", "stitchborn", "sporehost", "amalgam", "riplasher"]
+## Where a burning infected has struck a survivor he burns on: so many bites, each this hard.
+const AFTERBURN := Vector2i(3, 2)
+## How near its prey an infected with a roar of its own gives it, once.
+const ROAR_RANGE := 24.0
 ## Looks of the plain infected that are women: they get the female voices.
 const FEMALE_LOOKS := ["mauler_female", "hive_lab", "hive_office", "striker2"]
 ## How much tougher the heavier Striker (striker2) is than the plain one.
@@ -355,7 +471,7 @@ const THROW_LIFT := 0.12
 ## share of the throw, slowed by SLIDE_DRAG m/s². These are too heavy for that.
 const SLIDE_SHARE := 0.5
 const SLIDE_DRAG := 6.0
-const SLIDE_APART := ["prowler", "shark", "crusher"]
+const SLIDE_APART := ["prowler", "shark", "crusher", "bear"]
 ## A killing melee blow throws the body at this share of how hard it shoves, this much upwards.
 const MELEE_THROW := 0.7
 const MELEE_LIFT := 0.22
@@ -450,6 +566,9 @@ var speed := 2.0
 var dead := false
 var path := PackedVector3Array()
 var path_index := 0
+var loft_gate := -1
+var loft_approach := 0.0
+var loft_climb := -1.0
 var repath_left := 0.0
 ## The survivor this infected is after right now.
 var prey: Node3D
@@ -460,6 +579,8 @@ var quarry: Node3D = null
 var uncredited := false
 var cooldown := 0.5
 var attack_clock := -1.0
+## The boarded opening its blow is meant for (FarmBoards; -1: a survivor).
+var at_boards := -1
 var attack_length := 0.7
 var strike_time := 0.36
 var attack_reach := 1.25
@@ -623,10 +744,18 @@ static func pick_look(type: Dictionary) -> String:
 ## The body that shows a look: the hound, the Prowler (and its elite), a shark, a soldier
 ## or one of the two-legged infected.
 static func visual_for(look: String, human: bool = false) -> InfectedVisual:
+	if look == "bastion":
+		return preload("res://scripts/bastion_visual.gd").new()
+	if look == "reisser":
+		return preload("res://scripts/reisser_visual.gd").new()
 	if look == "boss":
 		return BossVisual.new()
 	if look == "harvester":
 		return HarvesterVisual.new()
+	if BeastVisual.LOOKS.has(look):
+		return BeastVisual.new()
+	if MutantVisual.knows(look):
+		return MutantVisual.new()
 	if look == "ripper":
 		return RipperVisual.new()
 	if look.begins_with("prowler"):
@@ -662,6 +791,8 @@ func _ready() -> void:
 		max_health *= float(game.rules.get("brood", 1.0))
 	# The Crusher keeps NORMAL's health as it is and goes up and down with the level as the
 	# horde does (on ALBTRAUM 2.6 / 1.8 of it).
+	if game.brood_on and kind in EVENT_HEAVY:
+		max_health *= float(game.rules.get("brood", 1.0)) / float(Profile.DIFFICULTIES.normal.get("brood", 1.0))
 	if game.brood_on and kind == "crusher":
 		toughened = float(game.rules.get("brood", 1.0)) / float(Profile.DIFFICULTIES.normal.get("brood", 1.0))
 		max_health *= toughened
@@ -685,6 +816,9 @@ func _ready() -> void:
 	model = visual_for(look, spec.get("human", false))
 	model.kind = look
 	add_child(model)
+	if spec.get("slow", false):
+		# It shuffles along, it never breaks into a run.
+		model.moves["run"] = model.moves["walk"]
 	if look == "striker2":
 		max_health *= HEAVY_STRIKER_HEALTH
 		health = max_health
@@ -707,7 +841,11 @@ func _ready() -> void:
 	skull_shape.shape = skull
 	head_box.add_child(skull_shape)
 	add_child(head_box)
-	head_box.position.y = float(spec.head) + 0.15
+	head_box.position.y = minf(float(spec.head), float(spec.height)) + 0.15
+	if spec.get("four_legs", false):
+		_build_flanks()
+	if spec.get("burning", false):
+		_show_flames(true)
 	repath_left = randf() * 0.4
 	growl_left = randf_range(1.0, 6.0)
 	# The hound leaps as soon as it is close enough; the Crusher holds its jump back a while.
@@ -718,6 +856,50 @@ func _ready() -> void:
 		lurk_left = randf_range(1.5, 4.0)
 	if kind == "healer":
 		_build_cloud()
+
+## Chest and haunches of a long body on four legs: hit zones of their own, since the capsule
+## it walks with only fills its middle. [bone-following place, radius]
+var flanks_hit: Array[StaticBody3D] = []
+
+func _build_flanks() -> void:
+	for radius: float in (model as BeastVisual).body_radii():
+		var box := StaticBody3D.new()
+		box.collision_layer = 8
+		box.collision_mask = 0
+		box.set_meta("infected", self)
+		var ball := SphereShape3D.new()
+		ball.radius = radius
+		var shape := CollisionShape3D.new()
+		shape.shape = ball
+		box.add_child(shape)
+		add_child(box)
+		flanks_hit.append(box)
+
+## Everything of this body a bullet can strike (for what is to fly on through it).
+func hit_rids() -> Array[RID]:
+	var out: Array[RID] = [get_rid(), head_box.get_rid()]
+	for box in flanks_hit:
+		out.append(box.get_rid())
+	return out
+
+## The roar of the heavy ones of the farm's events, once, as they come for somebody.
+var roared := false
+
+func _roar_at(target: Vector3, distance: float, same_floor: bool) -> bool:
+	if roared or not spec.has("roar") or held_left > 0.0 or attack_clock >= 0.0 or leap != "" or not same_floor or distance > ROAR_RANGE or not _clear_line(target):
+		return false
+	roared = true
+	cue("bellow")
+	held_left = model.busy_left
+	return true
+
+## A burning infected has struck: the survivor burns on for a moment.
+func _set_burning(victim: Node3D) -> void:
+	for i in range(AFTERBURN.x):
+		await get_tree().create_timer(0.6, false).timeout
+		if not is_instance_valid(self) or not is_instance_valid(victim) or not victim.is_targetable():
+			return
+		victim.receive_damage(AFTERBURN.y * harm(), Vector3.INF, "fire")
 
 ## The Medic's gas: low wisps that creep over the ground around it, each with a faint
 ## green stain under it. It stays below the chest, so the Medic itself is in plain view.
@@ -833,6 +1015,8 @@ func is_headshot(point: Vector3) -> bool:
 ## Whether a shot counts as one in the head: it struck the head's own zone (`zone`) or the
 ## body at `point`, high enough - and the Crusher does not hold its forearm before its face.
 func head_struck(zone: bool, point: Vector3) -> bool:
+	if not flanks_hit.is_empty():
+		return zone and point.distance_to(head_box.global_position) < float(spec.head_size) + 0.08
 	return (zone or is_headshot(point)) and not guarding()
 
 ## What of a bullet's harm gets through where it struck (asked after head_struck): all of it,
@@ -1032,6 +1216,14 @@ func show_cue(action: String, args: Array) -> void:
 				game.sounds.play_at(str(voices.idle), mouth(), -3.0, 0.75)
 		"wake":
 			model.wake()
+		"infest":
+			infested = true
+			Mycelium.overgrow(model)
+			game.sounds.play_at("squish", mouth(), -2.0, 0.8)
+		"spore_puff":
+			Mycelium.puff(game, global_position + Vector3(0, 0.9, 0), 2.2)
+			game.gas._add(global_position, 5.0, 0.3, 1.6, true)
+			game.sounds.play_at("pop", mouth(), -2.0, 0.7)
 		"dodge":
 			if model.has_method("dodge"):
 				model.dodge(float(args[0]))
@@ -1083,9 +1275,15 @@ func show_cue(action: String, args: Array) -> void:
 			game.player.shake_from(global_position, 0.8, 22.0)
 		"pounce":
 			model.pounce()
-			game.sounds.play_at("dog_bark", mouth())
+			game.sounds.play_at("dog_bark" if kind == "ripper" else str(voices.strike), mouth())
 		"bite":
-			game.sounds.play_at("dog_bite", mouth(), 1.0)
+			game.sounds.play_at("dog_bite", mouth(), 1.0, 1.0 if kind == "ripper" else 0.7)
+			if kind != "ripper":
+				game.player.shake_from(global_position, 0.8, 10.0)
+		"bellow":
+			model.scream("brt_roar" if kind == "bio_brute" else "roar")
+			game.sounds.play_at(str(spec.roar), mouth(), 3.0)
+			game.player.shake_from(global_position, 0.45, 20.0)
 		"die":
 			model.set_buffed(false)
 			model.die(str(args[0]))
@@ -1134,6 +1332,12 @@ func show_cue(action: String, args: Array) -> void:
 # ---------------------------------------------------------------- behaviour
 
 func _physics_process(delta: float) -> void:
+	if kind == "fire_zombie" and flames != null:
+		# The flames stay on the body, however it leans and lunges, and where it falls.
+		var bones: Skeleton3D = model.skeleton
+		var hips := bones.global_transform * bones.get_bone_global_pose(maxi(0, bones.find_bone("Hips"))).origin
+		flames.global_position = hips.lerp(model.head_position(), -0.35 if FireLook.on() else 0.2)
+		flame_lamp.global_position = flames.global_position
 	if entering != null and entering.carry(self, delta):
 		return
 	if dead:
@@ -1167,7 +1371,7 @@ func _physics_process(delta: float) -> void:
 		return
 	# Animate first: a clip that carries the body reports how far it moves this frame.
 	var moved := get_real_velocity()
-	_pose(delta, Vector2(moved.x, moved.z).length())
+	_pose(delta, 2.1 if loft_climb >= 0 else Vector2(moved.x, moved.z).length())
 	if loiter and _loiter(delta):
 		return
 	cooldown -= delta
@@ -1207,7 +1411,13 @@ func _physics_process(delta: float) -> void:
 			_notice(distance)
 	if kind == "leech" and _cling(delta, target, distance, same_floor):
 		return
-	if kind == "ripper" and _pounce(delta, target, distance, same_floor):
+	if kind == "mauler" and game.farm_events.siege.route(self, delta, target):
+		return
+	if _own(delta, target, distance, same_floor):
+		return
+	if _roar_at(target, distance, same_floor):
+		_ambient(delta, Vector3(offset.x, 0, offset.y).normalized(), true)
+	if spec.has("pounce_damage") and _pounce(delta, target, distance, same_floor):
 		_ambient(delta, Vector3(offset.x, 0, offset.y).normalized(), leap == "crouch")
 		return
 	if kind == "spiker" and _menace(delta, target, distance, same_floor):
@@ -1233,16 +1443,22 @@ func _physics_process(delta: float) -> void:
 		pace *= BUFF_PACE
 	if fresh > 0.0:
 		pace *= HiveEntries.FRESH_PACE
-	if alert and distance > HURRY_FROM:
+	if alert and distance > HURRY_FROM and not spec.get("slow", false):
 		pace = minf(pace * (1.0 + minf((distance - HURRY_FROM) / 18.0, 1.0) * HURRY_BOOST), maxf(pace, HURRY_TOP))
 	if enraged:
 		pace *= ENRAGE_PACE
 	if shell == "on":
 		pace *= SHELL_PACE_ENRAGED if enraged else SHELL_PACE
+	if kind == "amalgam":
+		pace *= (self as Mutant).rush_factor
+	elif kind == "riplasher":
+		pace *= (self as Mutant).stalk_pace
 	pace *= game.kit.drag(self)
 	if lost:
 		pace *= 0.5 if distance > 1.2 else 0.0
 	var reach: float = spec.reach
+	# Boards across the doorway its way leads through: it tears them down (FarmBoards).
+	var barred: int = game.boards.barring(global_position, path, path_index, 0.75 + float(spec.radius))
 	# The Medic leaves the fighting to the others: with its prey in sight it stops a good
 	# way off and lets its cloud work.
 	if kind == "healer" and same_floor and distance < CLOUD_KEEP and distance > reach * 1.6 and _clear_line(target):
@@ -1254,7 +1470,7 @@ func _physics_process(delta: float) -> void:
 		held_left -= delta
 		pace = 0.0
 	elif kind in BOMBS:
-		if fuse_left < 0.0 and distance < reach and same_floor and _clear_line(target):
+		if fuse_left < 0.0 and ((distance < reach and same_floor and _clear_line(target)) or barred >= 0):
 			fuse_left = spec.attack_time
 			cue("fuse")
 		if fuse_left >= 0.0:
@@ -1290,8 +1506,14 @@ func _physics_process(delta: float) -> void:
 		if not struck and attack_clock >= strike_time:
 			struck = true
 			var hit := distance < attack_reach * 1.25 and same_floor and _clear_line(target)
+			if at_boards >= 0:
+				game.boards.strike(at_boards, attack_damage, global_position, kind in FarmBoards.HEAVY)
+				hit = false
 			if hit:
 				prey.receive_damage(attack_damage * harm(), global_position, "", Skills.kind_of(self))
+				_landed(prey)
+				if spec.get("burning", false):
+					_set_burning(prey)
 			if kind == "crusher":
 				game.sounds.play_at("thud", global_position, 6.0 if jump != "" else 4.0)
 				game.player.shake_from(global_position, LEAP_SHAKE.x if jump != "" else 0.9, LEAP_SHAKE.y if jump != "" else 14.0)
@@ -1299,6 +1521,7 @@ func _physics_process(delta: float) -> void:
 					_quake(prey if hit else null)
 		if attack_clock >= attack_length:
 			attack_clock = -1.0
+			at_boards = -1
 			jump = ""
 			cooldown = (float(spec.attack_gap) - float(spec.attack_time)) / float(game.rules.pace)
 	elif kind == "crusher" and special_cooldown <= 0.0 and same_floor and distance > LEAP_RANGE.x and distance < LEAP_RANGE.y and _clear_line(target, true):
@@ -1306,10 +1529,16 @@ func _physics_process(delta: float) -> void:
 		special_cooldown = LEAP_WAIT
 		jump = "crouch"
 		_begin_attack("leap", LEAP_SECONDS, LEAP_STRIKE, reach * 1.2, float(spec.damage) * LEAP_BLOW)
-	elif distance < reach and same_floor:
+	elif distance < reach and same_floor and (path_index >= path.size() - 1 or _clear_line(target)):
+		# (With a wall between them a long arm does not stop there: it goes on round it.)
 		pace = 0.0
 		if cooldown <= 0.0 and _clear_line(target):
 			_begin_attack(model.pick_attack(), float(spec.attack_time), float(spec.strike_at), reach, float(spec.damage))
+	elif barred >= 0:
+		pace = 0.0
+		if cooldown <= 0.0:
+			_begin_attack(model.pick_attack(), float(spec.attack_time), float(spec.strike_at), reach, maxf(9.0, float(spec.damage)))
+			at_boards = barred
 	# An infected stuck behind another one steps around it instead of queueing.
 	if pace > 0.5 and Vector2(moved.x, moved.z).length() < pace * 0.25:
 		blocked_for += delta
@@ -1337,6 +1566,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0
 	move_and_slide()
 	var look := direction if pace > 0.1 and direction.length() > 0.1 else Vector3(offset.x, 0, offset.y).normalized()
+	if at_boards >= 0:
+		look = game.boards.facing(at_boards, global_position)
 	_ambient(delta, look, distance > 0.05 and held_left <= 0.0)
 
 ## (v0.93) Posing a body is the dearest part of an infected (a sixth of a millisecond each
@@ -1382,6 +1613,33 @@ func _pose_every() -> int:
 func _flinching() -> bool:
 	return model.flinch > 0.01
 
+## What a kind of its own (Mutant) does instead of hunting on: true while it is at it.
+func _own(_delta: float, _target: Vector3, _distance: float, _same_floor: bool) -> bool:
+	return false
+
+## One of its blows has struck somebody.
+func _landed(_victim: Node3D) -> void:
+	pass
+
+## (v1.02) What the spores of a Sporehost (Mutant) can take, and what it makes of it: it
+## stands more and is a little quicker, mushrooms grow out of it, and where it falls a puff
+## of spores hangs in the air that is bad to breathe.
+const INFESTS := ["mauler", "shambler", "striker", "spiker", "ripper"]
+const INFESTED := {"health": 0.6, "speed": 1.12}
+var infested := false
+
+func can_infest() -> bool:
+	return not dead and not infested and not loiter and kind in INFESTS
+
+func infest() -> void:
+	if not can_infest():
+		return
+	cue("infest")
+	var more := max_health * float(INFESTED.health)
+	max_health += more
+	health += more
+	speed *= float(INFESTED.speed)
+
 ## A quick step aside while charging (see JUKE_KINDS): the speed it adds this frame. The
 ## body leans into it by itself (InfectedVisual.lean).
 func _juke(delta: float, distance: float, pace: float, direction: Vector3, same_floor: bool) -> Vector3:
@@ -1407,7 +1665,7 @@ func _cling(delta: float, target: Vector3, distance: float, same_floor: bool) ->
 	cling_cooldown -= delta
 	if clung_to == null:
 		var human: bool = prey is Survivor or prey is RemoteSurvivor
-		if not human or cling_cooldown > 0.0 or held_left > 0.0 or distance > float(spec.reach) or not same_floor or prey.clung_by != null or not _clear_line(target):
+		if not human or cling_cooldown > 0.0 or held_left > 0.0 or distance > float(spec.reach) or not same_floor or prey.clung_by != null or not _clear_line(target) or game.boards.between(global_position, target):
 			return false
 		clung_to = prey
 		prey.clung_by = self
@@ -1496,6 +1754,8 @@ func _steer(to: Vector3, delta: float) -> Vector3:
 		if point.length() < 0.35:
 			path_index += 1
 		else:
+			if game.boards.shove(self, path, path_index, delta):
+				return Vector3.ZERO
 			return Vector3(point.x, 0, point.y).normalized()
 	var last := Vector2(to.x - global_position.x, to.z - global_position.z)
 	return Vector3(last.x, 0, last.y).normalized() if last.length() > 0.3 else Vector3.ZERO
@@ -1574,6 +1834,8 @@ func _ambient(delta: float, look: Vector3, turn: bool) -> void:
 	if turn and look.length() > 0.1:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(-look.x, -look.z), minf(delta * 8, 1))
 	head_box.global_position = model.skull_position()
+	for i in range(flanks_hit.size()):
+		flanks_hit[i].global_position = (model as BeastVisual).body_point(i)
 	growl_left -= delta
 	if growl_left <= 0.0:
 		growl_left = randf_range(3.5, 9.0)
@@ -1741,7 +2003,7 @@ func _pounce(delta: float, target: Vector3, distance: float, same_floor: bool) -
 			velocity.y -= delta * GRAVITY
 			move_and_slide()
 			var chest: Vector3 = prey.global_position + Vector3(0, 0.9, 0)
-			if not leap_hit and chest.distance_to(global_position + Vector3(0, 0.5, 0)) < 1.25:
+			if not leap_hit and chest.distance_to(global_position + Vector3(0, 0.5, 0)) < float(spec.get("pounce_reach", 1.25)):
 				leap_hit = true
 				prey.receive_damage(float(spec.pounce_damage) * harm(), global_position, "", Skills.kind_of(self))
 				cue("bite")
@@ -1758,7 +2020,8 @@ func _pounce(delta: float, target: Vector3, distance: float, same_floor: bool) -
 			move_and_slide()
 			if leap_left <= 0.0:
 				leap = ""
-				special_cooldown = randf_range(3.0, 5.0)
+				var wait: Vector2 = spec.get("pounce_wait", Vector2(3.0, 5.0))
+				special_cooldown = randf_range(wait.x, wait.y)
 				cooldown = 0.15
 				repath_left = 0.0
 	return true
@@ -2015,6 +2278,33 @@ func _show_flames(on: bool) -> void:
 		if not on:
 			return
 		flames = game.fx.body_flames(float(spec.height), float(spec.radius))
+		if FireLook.on():
+			# Embers fly off it; what is all flames also leaves some behind as it runs.
+			var sparks := FireLook.embers(6, float(spec.radius), float(spec.height) / 1.8)
+			flames.add_child(sparks)
+			if kind == "fire_zombie":
+				flames.amount = 15
+				flames.emission_box_extents = Vector3(0.2, float(spec.height) * 0.3, 0.2)
+				sparks.amount = 12
+				var behind := FireLook.flames(7, 0.4)
+				behind.lifetime = 0.32
+				behind.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+				behind.emission_box_extents = flames.emission_box_extents
+				flames.add_child(behind)
+		elif kind == "fire_zombie":
+			# It is all flames, close to the body.
+			flames.amount = 40
+			flames.lifetime = 0.42
+			flames.scale_amount_min = 0.4
+			flames.scale_amount_max = 0.75
+			flames.emission_box_extents = Vector3(0.22, float(spec.height) * 0.36, 0.22)
+			flames.position.y = float(spec.height) * 0.55
+			# Half of them stay with it however fast it runs, the others trail behind.
+			var close: CPUParticles3D = flames.duplicate()
+			close.local_coords = true
+			close.position = Vector3.ZERO
+			close.amount = 26
+			flames.add_child(close)
 		add_child(flames)
 		flame_lamp = OmniLight3D.new()
 		flame_lamp.light_color = Color(1.0, 0.55, 0.2)
@@ -2023,6 +2313,8 @@ func _show_flames(on: bool) -> void:
 		flame_lamp.position.y = float(spec.height) * 0.6
 		add_child(flame_lamp)
 	flames.emitting = on
+	for close in flames.get_children():
+		(close as CPUParticles3D).emitting = on
 	flame_lamp.visible = on
 	ember_left = 2.5
 
@@ -2060,6 +2352,8 @@ func _retire() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	head_box.collision_layer = 0
+	for box in flanks_hit:
+		box.collision_layer = 0
 	if is_in_group("infected"):
 		remove_from_group("infected")
 
@@ -2080,6 +2374,8 @@ func _die(direction: Vector3, headshot: bool, source: Node = null, overkill: boo
 				cue("shed", [4 if heavy_growths() else 3, burn_tame, heavy_growths()])
 			elif model.kind == "weedzombie":
 				cue("weed_burst")
+			if infested:
+				cue("spore_puff")
 
 ## The Charger reached its victim and blows itself up; nobody is credited.
 func detonate() -> void:

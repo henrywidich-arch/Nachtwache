@@ -8,11 +8,13 @@ extends Node
 ## that asks whether there is a story or a last round answers as it does there.
 
 ## What can be put on the field, in the order of the menu: [kind, name on the button].
-const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["burster", "PLATZER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["spiker", "STACHLER"], ["spiker2", "STACHLER 2"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["harvester", "MÄHDRESCHER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"], ["monkey", "AFFE"], ["monkey_thrower", "BRÜLLAFFE"], ["ape", "SILBERRÜCKEN"]]
+const INFECTED := [["mauler", "MAULER"], ["weedzombie", "WEED-ZOMBIE"], ["charger", "CHARGER"], ["burster", "PLATZER"], ["striker", "STRIKER"], ["ripper", "RIPPER"], ["spiker", "STACHLER"], ["spiker2", "STACHLER 2"], ["leech", "LEECH"], ["healer", "MEDIC"], ["stalker", "STALKER"], ["crusher", "CRUSHER"], ["harvester", "MÄHDRESCHER"], ["fire_zombie", "FEUERZOMBIE"], ["bear", "ZOMBIEBÄR"], ["bio_beast", "BIOWAFFE 4 BEINE"], ["bio_brute", "BIOWAFFE 2 BEINE"], ["reisser", "WANDREISSER"], ["boner", "BONER"], ["aberration", "ABERRATION"], ["stitchborn", "STITCHBORN"], ["sporehost", "SPOREHOST"], ["amalgam", "AMALGAM (SÄURE)"], ["riplasher", "RIPLASHER (TARNUNG)"], ["shambler", "SCHLURFER"], ["prowler", "PROWLER"], ["prowler_elite", "PROWLER (GEFRESSEN)"], ["boss", "SUBJEKT NULL (ENDBOSS)"], ["monkey", "AFFE"], ["monkey_thrower", "BRÜLLAFFE"], ["ape", "SILBERRÜCKEN"]]
 ## The sharks, which only live in water: a click takes the survivor to the test pool
 ## (SharkPool) and puts them into it. [look, name on the button]
 const SHARKS := [["shark1", "HAI (VERSEUCHT)"], ["shark2", "HAI (BLAU)"]]
-const SOLDIERS := [["cru_assault", "ASSAULT"], ["cru_shotgunner", "BREACHER"], ["cru_heavy", "HEAVY"], ["cru_marksman", "MARKSMAN"], ["cru_medic", "MEDIC"], ["cru_commander", "COMMANDER"], ["cru_shield", "SHIELD"], ["cru_elite", "ELITE"], ["cru_fire", "FEUERSCHUTZ"], ["juggernaut", "JUGGERNAUT"]]
+## The events of the farm (FarmEvents): [event, name on the button].
+const EVENTS := [["heli", "HUBSCHRAUBER-ABSTURZ"], ["barn", "SCHEUNENBRAND"], ["bear", "ZOMBIEBÄR KOMMT"], ["horde", "LANGSAME HORDE"], ["bio", "BIOWAFFEN"]]
+const SOLDIERS := [["cru_assault", "ASSAULT"], ["cru_shotgunner", "BREACHER"], ["cru_heavy", "HEAVY"], ["cru_marksman", "MARKSMAN"], ["cru_medic", "MEDIC"], ["cru_commander", "COMMANDER"], ["cru_shield", "SHIELD"], ["cru_bastion", "BASTION"], ["cru_elite", "ELITE"], ["cru_fire", "FEUERSCHUTZ"], ["juggernaut", "JUGGERNAUT"]]
 const OPERATORS := [["phantom", "PHANTOM"], ["havoc", "HAVOC"], ["ghost", "GHOST"]]
 ## A whole C.R.U. squad as a late round sends it.
 const SQUAD := ["cru_commander", "cru_shield", "cru_assault", "cru_assault", "cru_shotgunner", "cru_heavy", "cru_marksman", "cru_medic", "cru_elite"]
@@ -30,6 +32,8 @@ const SPEAKERS := [["phantom", "PHANTOM"], ["havoc", "HAVOC"], ["ghost", "GHOST"
 const PLACES := [["HOF", "yard_south"], ["HALLE", "hall"], ["OBERGESCHOSS", "gallery"], ["LABOR", "lab"], ["LANDEPLATZ", "landing"], ["SCHEUNE", "barn"]]
 ## (v0.96) The test room on the third map (Appenweier, game.start_run), and its places.
 const APPENWEIER_VISIT := "appenweier"
+const SURVEY_VISIT := "appenweier_terrain"
+const SURVEY_LABELS := {"schule":"SCHWARZWALDSCHULE","bahnhof":"BAHNHOF","b3":"B3 NACH OFFENBURG","kreisel":"KREISVERKEHR","sander":"SANDER STRASSE","haus13a":"HAUS 13A","torbau":"TORBAU","wache":"FEUERWEHR","drogerie":"DROGERIE"}
 const TOWN_PLACES := [["HOF VOR 13A", "yard_south"], ["HAUS 13A", "hall"], ["SANDER STRASSE", "street"], ["TORBAU", "works"], ["GARTEN", "garden"], ["FEUERWEHR", "fire_station"], ["MARKT", "market"], ["KREISVERKEHR", "roundabout"]]
 ## How far in front of the survivor enemies are put, and how far apart.
 const GAP := 8.0
@@ -83,6 +87,7 @@ func _ready() -> void:
 
 ## Called when a match starts as the test room: everything a first look needs.
 func begin() -> void:
+	flying = false
 	on = true
 	god = true
 	ammo = "reserve"
@@ -97,7 +102,7 @@ func begin() -> void:
 	game.credits = SUPPLY
 	game.preparation_left = 99999.0
 	game.skills.level = Skills.LEVELS
-	jump("yard_south")
+	jump("street" if visit_id == APPENWEIER_VISIT else "yard_south")
 	set_daylight(true)
 	set_slow(1.0)
 	if visit_id != "":
@@ -105,6 +110,9 @@ func begin() -> void:
 
 ## Called when the test room is left: the night comes back as it was.
 func end() -> void:
+	flying = false
+	if game.kit.trial != "":
+		WeaponView.wear(game.profile.outfit(game.profile.skin))
 	game.kit.trial = ""
 	if not on:
 		return
@@ -177,6 +185,8 @@ func _physics_process(delta: float) -> void:
 	if not on or not game.is_playing() or get_tree().paused:
 		return
 	var player: Survivor = game.player
+	if visit_id == SURVEY_VISIT and game.cabin.has_method("focus_on"):
+		game.cabin.focus_on(player.global_position)
 	# No round comes by itself, and the shop never runs out of what he may spend.
 	if game.phase == "preparing":
 		game.preparation_left = 99999.0
@@ -192,6 +202,9 @@ func _physics_process(delta: float) -> void:
 	for node in get_tree().get_nodes_in_group("infected"):
 		var enemy := node as Infected
 		if enemy.dead:
+			if enemy.has_meta("comparison_tag"):
+				enemy.get_meta("comparison_tag").hide()
+				enemy.remove_meta("comparison_tag")
 			continue
 		if enemy.is_physics_processing() == frozen:
 			enemy.set_physics_process(not frozen)
@@ -202,7 +215,7 @@ func _physics_process(delta: float) -> void:
 # ---------------------------------------------------------------- enemies
 
 ## Free places in front of the survivor, side by side: where he looks, on his storey.
-func spots(number: int) -> Array:
+func spots(number: int, paired := false) -> Array:
 	var player: Survivor = game.player
 	var cabin: CabinMap = game.cabin
 	var ahead := Vector3(-sin(player.rotation.y), 0, -cos(player.rotation.y))
@@ -217,15 +230,19 @@ func spots(number: int) -> Array:
 	var reach := GAP
 	while found.size() < number and reach > 1.5:
 		for row in range(4):
-			for column in range(5):
+			var before := found.size()
+			for column in range(2 if paired else 5):
 				if found.size() >= number:
 					break
 				var side := (column + 1) / 2 * (1 if column % 2 == 1 else -1)
-				var place := player.global_position + ahead * (reach + row * APART) + across * (side * APART)
+				var offset := (column - 0.5) * 2.1 if paired else side * APART
+				var place := player.global_position + ahead * (reach + row * APART) + across * offset
 				var cell := Vector2i(roundi(place.x / CabinMap.CELL), roundi(place.z / CabinMap.CELL))
 				if not grid.is_in_boundsv(cell) or grid.is_point_solid(cell):
 					continue
 				var spot := Vector3(cell.x * CabinMap.CELL, height, cell.y * CabinMap.CELL)
+				if cabin.has_method("terrain_height"):
+					spot.y = cabin.terrain_height(spot)
 				# Not behind a wall either: he wants to see what he asked for.
 				var query := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.2, 0), spot + Vector3(0, 1.2, 0), 1)
 				if not game.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
@@ -240,6 +257,8 @@ func spots(number: int) -> Array:
 						taken = true
 				if not taken:
 					found.append(spot)
+			if paired and found.size() - before == 1:
+				found.pop_back()
 		reach -= 2.5
 	return found
 
@@ -249,22 +268,53 @@ func spawn(kind: String) -> Array:
 	if kind.begins_with("shark"):
 		return spawn_sharks(kind)
 	var kinds: Array = []
-	if kind == "squad":
+	if kind == "boner_pair":
+		kinds = ["boner", "boner_b"]
+	elif kind == "squad":
 		kinds = SQUAD.duplicate()
 	else:
 		for i in range(count):
 			kinds.append(kind)
 	# The Stalker is one of a kind.
-	if kind == "stalker":
-		kinds = ["stalker"]
-	var places := spots(kinds.size())
+	if kind in ["stalker","reisser"]:
+		kinds = [kind]
+	var places := spots(kinds.size(), kind == "boner_pair")
+	if kind == "reisser":
+		places.clear()
+		places.append(game.player.global_position)
+	if kind == "boner_pair":
+		if places.size() < 2:
+			game.hud.announce("ZU WENIG PLATZ", "Schau für den Vergleich auf eine freie Fläche.", 2.5)
+			return []
+		var right: Vector3 = game.player.global_basis.x
+		if right.dot(places[1] - places[0]) < 0:
+			places.reverse()
 	var made: Array = []
 	game.wave = strength
 	for i in range(mini(kinds.size(), places.size())):
-		var enemy: Infected = _one(str(kinds[i]), places[i])
+		var variant: bool = kinds[i] == "boner_b"
+		var enemy: Infected = _one("boner" if variant else str(kinds[i]), places[i])
 		if enemy != null:
+			if variant:
+				(enemy.model as MutantVisual).comparison = preload("res://scripts/boner_motion.gd").new()
+			if kind == "boner_pair":
+				var tag := Label3D.new()
+				tag.text = "B   NEU" if variant else "A   ORIGINAL"
+				tag.modulate = Color("ffcd52") if variant else Color.WHITE
+				tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				tag.position.y = 2.35
+				tag.font_size = 34
+				tag.outline_size = 10
+				enemy.add_child(tag)
+				enemy.set_meta("comparison_tag", tag)
 			made.append(enemy)
-	if made.is_empty():
+	if kind == "reisser":
+		if made.is_empty():
+			game.hud.announce("WANDREISSER", "Setze die Gegner auf Hof 19 zurück, um den Angriff erneut zu starten.", 3.0)
+		else:
+			var side := "Westseite" if game.player.position.x < 0 else "Ostseite"
+			game.hud.announce("WANDREISSER", side + " des Bauernhauses", 2.5)
+	elif made.is_empty():
 		game.hud.announce("KEIN PLATZ", "Vor dir ist kein freier Boden. Dreh dich ins Freie.", 2.5)
 	return made
 
@@ -289,6 +339,22 @@ func _one(kind: String, at: Vector3) -> Infected:
 		# Each button brings its own look of the Spiker.
 		enemy = game.spawn_enemy("spiker", kind)
 		enemy.position = at + Vector3(0, 0.08, 0)
+	elif kind == "reisser":
+		if not game.farm_events.on_farm():
+			return null
+		for other in game.get_tree().get_nodes_in_group("infected"):
+			if other.kind == "reisser" and not other.dead:
+				return null
+		var siege = game.farm_events.siege
+		var index := 2 if player.position.x >= 0 else (0 if player.position.z < 0 else 1)
+		if not siege.broken.is_empty():
+			return null
+		var bay: Dictionary = game.cabin.upper_bays[index]
+		at = siege.origin(game, bay, false)
+		if at == Vector3.INF:
+			return null
+		enemy = game.spawn_enemy(kind, "", at)
+		enemy.set("side_index", index)
 	elif kind == "harvester":
 		# Only one at a time, and with a run-up: some way off, where there is room for it.
 		for node in get_tree().get_nodes_in_group("infected"):
@@ -363,6 +429,7 @@ func clear() -> void:
 	for node in game.ordnance.get_children():
 		node.queue_free()
 	game.alive_count = 0
+	game.farm_events.clear()
 	game.spawn_queue.clear()
 	game.boss = null
 	game.operators.clear()
@@ -428,9 +495,13 @@ func arsenal() -> void:
 
 ## (v1.00) Somebody else's kit, to be tried without buying him.
 func try_who(id: String) -> void:
+	if not on or not SurvivorKit.WHO.has(id):
+		return
 	var worn: Array = game.kit.gear.duplicate()
+	game.player.movement.dash_left = 0.0
 	game.kit.trial = id
 	game.kit.begin(worn)
+	WeaponView.wear(game.profile.outfit(id))
 
 ## A cloud of one of the gases where he looks.
 func puff(kind: String) -> void:
@@ -696,6 +767,10 @@ func visit_spot(def: String) -> Array:
 	return []
 
 func _place_visit() -> void:
+	if visit_id == SURVEY_VISIT:
+		jump("schule")
+		game.hud.announce("APPENWEIER  ·  GELÄNDE","F1 → Welt zum Ortswechsel und für die Grundrisse. F3 öffnet den Planer.",7)
+		return
 	if visit_id == APPENWEIER_VISIT:
 		game.hud.announce("TESTRAUM  ·  APPENWEIER", "Die dritte Karte, ohne Runde. F3: Planer – Punkte mit Text und Pfeile setzen, alles wird gespeichert. F1: Menü – auf der Seite WELT zu den Orten der Karte und zurück zum Hof.", 9)
 		return
@@ -775,16 +850,55 @@ func _place_visit() -> void:
 		label = str(HiveLayout.info(visit_id).get("name", visit_id))
 	game.hud.announce("TESTRAUM  ·  " + label.to_upper(), "Mission 2, Zufallsteil. F1: Menü – auf der Seite WELT geht es zu den anderen Arealen und zurück zum Hof.", 7)
 
+var flying := false
+
+func toggle_flight() -> void:
+	if not on or not game.is_playing() or game.overlay != "":
+		return
+	var pilot: Survivor = game.player
+	flying = not flying
+	pilot.movement.reset()
+	pilot.velocity = Vector3.ZERO
+	pilot.crouch_from_input = false
+	pilot.set_crouched(false)
+	if flying:
+		game.hud.announce("FLUGMODUS", "WASD bewegen · Leertaste hoch · C runter · Shift schnell · F6 beenden", 5)
+	else:
+		game.hud.announce("FLUGMODUS AUS", "Die Schwerkraft ist wieder aktiv.", 2)
+
+func fly_step(delta: float, stick: Vector2, blocked: bool) -> void:
+	var pilot: Survivor = game.player
+	if blocked:
+		pilot.velocity = Vector3.ZERO
+		return
+	var lift := Input.get_axis("crouch","jump")
+	var direction := pilot.camera.global_basis * Vector3(stick.x,0,stick.y) + Vector3.UP*lift
+	var pace := 65.0 if Input.is_action_pressed("sprint") else 12.0
+	pilot.velocity = direction.limit_length(1.0)*pace
+	pilot.move_and_slide()
+	if visit_id in [SURVEY_VISIT,APPENWEIER_VISIT]:
+		var bounds: Rect2 = game.cabin.map_bounds.grow(-1.0)
+		var pos := pilot.global_position
+		pos.x = clampf(pos.x,bounds.position.x,bounds.end.x)
+		pos.z = clampf(pos.z,bounds.position.y,bounds.end.y)
+		pos.y = minf(pos.y,220.0)
+		pilot.global_position = pos
+
 func jump(point: String) -> void:
 	var cabin: CabinMap = game.cabin
 	if not cabin.points.has(point):
 		return
 	var player: Survivor = game.player
 	var at: Vector3 = cabin.points[point]
-	player.global_position = at + Vector3(0, 0.08, 0)
+	if visit_id == SURVEY_VISIT and cabin.has_method("terrain_height"):
+		cabin.focus_on(at)
+		player.rotation.y = float({"schule":1.02,"sander":-1.94,"bahnhof":0.0,"b3":2.7,"kreisel":2.75,"haus13a":1.22,"torbau":-0.35,"wache":2.79,"drogerie":-0.35}.get(point,0.0))
+		player.camera.rotation.x = -0.07
+		game.hud.announce(str(SURVEY_LABELS.get(point,"APPENWEIER")),"Geländehöhe %.1f m" % (at.y+146.0),2.5)
+	player.global_position = at + Vector3(0, 0.18 if visit_id == SURVEY_VISIT else 0.08, 0)
 	player.velocity = Vector3.ZERO
 	# In the yard he looks at the house; elsewhere he keeps his heading.
-	if point == "yard_south":
+	if point == "yard_south" or (visit_id == APPENWEIER_VISIT and point == "street"):
 		player.rotation.y = 0.0
 		player.camera.rotation.x = 0.0
 

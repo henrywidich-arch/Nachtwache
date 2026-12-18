@@ -717,7 +717,7 @@ static func figures(id: String) -> Dictionary:
 	var data: Dictionary = Survivor.WEAPONS[id]
 	var harm := float(data.damage) * int(data.get("pellets", 1))
 	if data.has("grenade"):
-		harm = float(Throwable.BLAST[2])
+		harm = Throwable.SHELL_DAMAGE
 	elif data.has("flame"):
 		harm = float(data.damage) / float(data.interval)
 	var reload := float(data.reload_time)
@@ -771,6 +771,10 @@ func _detail_weapon(id: String) -> void:
 		badges += "|KLASSE  ·  " + str(Skills.CLASSES[Skills.class_of(id)].label)
 	_headline(str(data.label), str(state[0]), state[1], badges)
 	var note := str(SurvivalHUD.SHOP_NOTES.get(id, ""))
+	if Survivor.Ballistics.PROFILE.has(id):
+		var curve: Vector4 = Survivor.Ballistics.PROFILE[id]
+		var role := "Mehr Streuung danach" if Survivor.Ballistics.SCATTER.has(id) else "Ausbau +%d je Stufe" % int(curve.w)
+		note = "Voller Schaden bis %d m  ·  %s\n%s" % [int(curve.x), role, note]
 	if note != "":
 		_note(note)
 	# --- the numbers, beside those of the weapon it would take the place of
@@ -936,13 +940,16 @@ func line_effect(id: String, line: String) -> String:
 	var data: Dictionary = Survivor.WEAPONS[id]
 	var have: int = player.upgrade(id, line)
 	var full: bool = have >= (Survivor.UPGRADES[line].prices as Array).size()
-	var step := float(Survivor.UPGRADES[line].step)
+	var step := float(Survivor.UPGRADES[line].get("step", 0.0))
 	match line:
 		"damage":
 			var now: float = player.damage_of(id)
+			if id == "nitro":
+				var levels := ["Brand ab Stufe 2", "Brand ab Stufe 2", "2,5 s Brand", "4 s Brand"]
+				return "%s · %s" % [_plain(now), levels[have]] if full else "%s → %s · %s" % [_plain(now), _plain(player.damage_of(id, "damage")), levels[have+1]]
 			if data.has("grenade"):
 				return "Explosion  +%d %%" % int(round(Survivor.UPGRADE_SHARE * have * 100.0)) + ("" if full else "   →   +%d %%" % int(round(Survivor.UPGRADE_SHARE * (have + 1) * 100.0)))
-			var next: float = float(data.damage) * (1.0 + Survivor.UPGRADE_SHARE * (have + 1)) if data.has("flame") else float(data.damage) * (1.0 + player.rare(id, "damage")) + step * (have + 1) / int(data.get("pellets", 1))
+			var next := player.damage_of(id, "damage")
 			return ("Schaden  %s" % _plain(now)) + ("" if full else "   →   %s" % _plain(next))
 		"mags":
 			return "Magazin  %d" % player.magazine_of(id) + ("" if full else "   →   %d" % player.magazine_of(id, "mags"))
@@ -950,7 +957,7 @@ func line_effect(id: String, line: String) -> String:
 			var base: float = int(data.reserve_max) * (1.0 + game.skills.value("reserve") + player.rare(id, "reserve"))
 			return "Reserve  %d" % player.reserve_cap(id) + ("" if full else "   →   %d" % int(round(base + int(data.reserve_max) * step * (have + 1))))
 		"drill":
-			var quick: float = float(data.reload_time) * (1.0 - minf(0.6, step * (have + 1) + player.rare(id, "reload")))
+			var quick := player.reload_of(id, "drill")
 			if data.has("drum"):
 				return "Pro Granate  %s s" % _plain(player.reload_of(id)) + ("" if full else "   →   %s s" % _plain(quick))
 			return "Nachladen  %s s" % _plain(player.reload_of(id)) + ("" if full else "   →   %s s" % _plain(quick))
@@ -1092,14 +1099,12 @@ func live_figures(id: String, preview: String = "") -> Dictionary:
 	var data: Dictionary = player.data_for(id, preview)
 	var result := figures(id)
 	result.harm = player.damage_of(id, preview) * int(data.get("pellets", 1))
-	if data.has("grenade"):
-		result.harm = float(Throwable.BLAST[2]) * (1.0 + Survivor.UPGRADE_SHARE * (player.upgrade(id, "damage") + int(preview == "damage")))
-	elif data.has("flame"):
+	if data.has("flame"):
 		result.harm /= float(data.interval)
 	result.rate = 60.0 / float(data.interval) * (2.0 if bool(data.get("akimbo", false)) else 1.0)
 	result.magazine = player.magazine_of(id, preview)
 	result.reserve = player.reserve_cap(id, preview)
-	result.reload = player.reload_of(id, preview)
+	result.reload = float(result.reload) * player._quicker(id, preview)
 	result.tight = clampf(1.0 - float(data.spread) / 0.07, 0.0, 1.0)
 	result.steady = clampf(1.0 - float(data.kick) / 0.1, 0.0, 1.0)
 	return result

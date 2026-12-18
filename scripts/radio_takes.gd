@@ -102,6 +102,36 @@ const LINES := {
 		"Fireteam, the helicopter is on its way. Escort Nadja to the landing zone, and make sure she arrives alive.",
 		"Extraction has been approved and it is inbound. Bring Nadja to the landing zone, and whatever happens out there, keep her alive until the helicopter gets to you."
 	]],
+	"event_barn": ["coleman", [
+		"Lightning strike! The barn is on fire! Expect burning infected from that direction!",
+		"That bolt hit the barn. It is going up like a torch. Watch it, something is moving inside the flames!",
+		"The barn is burning, Fireteam! They are coming straight through the fire, and it does not stop them!"
+	]],
+	"event_bear": ["coleman", [
+		"Something big just broke through the tree line. Is that... a bear? Fireteam, it is infected, and it is fast!",
+		"Massive contact from the woods! An infected bear! Do not let it get close to you!",
+		"You have got a bear coming in. A dead one. It is quicker than it looks, so keep moving and keep shooting!"
+	]],
+	"event_bio": ["coleman", [
+		"Helix just opened two containers at the edge of the farm. Those are no infected. Those are weapons!",
+		"Bioweapons on the field! One on four legs, one on two. Helix wants to see what they can do to you!",
+		"They have released something new. Two of them. Aim for the glowing sacs, and stay away from those claws!"
+	]],
+	"event_heli": ["coleman", [
+		"Mayday on the open channel! There is a helicopter going down right over your position! Get your heads down!",
+		"Fireteam, a chopper has lost its tail rotor and it is dropping straight onto the farm! Take cover!",
+		"We are losing a supply bird above you! It is coming down! Stay clear of it!"
+	]],
+	"event_heli_down": ["coleman", [
+		"The bird is down. Whatever it was carrying is yours. But watch the fire, things are crawling out of it!",
+		"Crash site is burning. There are supplies in that wreck. And there are infected walking through the flames!",
+		"No survivors. Search the wreck if you can reach it. Careful, the ones coming out of that fire are still burning!"
+	]],
+	"event_horde": ["coleman", [
+		"I have dozens of contacts in the forest. They are slow, but they are all coming your way!",
+		"There is a whole horde walking out of the woods. No hurry in them at all. Thin them out before they reach you!",
+		"The tree line is moving, Fireteam. Slow ones, a lot of them. Do not let them box you in!"
+	]],
 	"gas_house": ["coleman", [
 		"Gas downstairs! Get upstairs!",
 		"The cellar is venting gas into the house. Climb the stairs or put your masks on.",

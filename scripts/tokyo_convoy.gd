@@ -36,6 +36,21 @@ const DOOR := "tk_breach"
 const DOOR_Z := -34.0
 ## The road of the launcher in the hall's own plan (x, z), its corners rounded (CORNER).
 const ROUTE := [Vector2(64.0, 0.0), Vector2(-34.0, 0.0), Vector2(-34.0, -34.0), Vector2(-46.0, -34.0)]
+const CENTRAL := [Vector2(64,0),Vector2(0,0),Vector2(0,-34),Vector2(-46,-34)]
+var central := false
+var incident := 0
+var serviced := false
+var equipment: Node3D
+var barrier: Node3D
+var lock_time := 60.0
+
+static func central_route(world: HiveCore) -> bool:
+	if not world is HiveMap:
+		return false
+	if world.night.has("tokyo_central"):
+		return bool(world.night.tokyo_central)
+	return not world.night.has("tokyo_job") and posmod(hash("s7-road%d"%int(world.night.get("seed",0))),2)==1
+
 const CORNER := 6.0
 const SPEED := 2.8
 const ACCEL := 1.1
@@ -118,7 +133,16 @@ func _init(the_game: Node3D, the_hall: TokyoHall, the_map: HiveCore, the_directo
 
 func setup() -> void:
 	clear()
+	incident = 0
+	serviced = false
+	lock_time = AIM_SECONDS
+	if map is HiveMap and not map.night.has("tokyo_job"):
+		var key := int(map.night.get("seed",0))
+		incident = posmod(hash("s7-incident%d"%key),3)
+		lock_time = [42.0,52.0,60.0][posmod(hash("s7-lock%d"%key),3)]
 	_lay_path()
+	if incident>0:
+		_roadside()
 	truck = RocketTruck.new()
 	truck.name = "RocketTruck"
 	truck.fx = game.get("fx")
@@ -130,18 +154,21 @@ func setup() -> void:
 	map.set_door("tk_breach_guard", false, true)
 
 ## The launcher's road as strips of the hall's plan, 7 m wide (TokyoHall.keep_clear).
-static func lanes() -> Array[Rect2]:
+static func lanes(shortcut := false) -> Array[Rect2]:
+	var route := CENTRAL if shortcut else ROUTE
 	var out: Array[Rect2] = []
-	for i in range(ROUTE.size() - 1):
-		var a: Vector2 = ROUTE[i]
-		var b: Vector2 = ROUTE[i + 1]
+	for i in range(route.size() - 1):
+		var a: Vector2 = route[i]
+		var b: Vector2 = route[i + 1]
 		out.append(Rect2(minf(a.x, b.x), minf(a.y, b.y), absf(b.x - a.x), absf(b.y - a.y)).grow(3.5))
 	return out
 
 func clear() -> void:
-	for node in [truck, door_node, wreck, rocket, ring]:
+	for node in [truck, door_node, wreck, rocket, ring, equipment, barrier]:
 		if is_instance_valid(node):
 			(node as Node3D).queue_free()
+	equipment = null
+	barrier = null
 	truck = null
 	door_node = null
 	wreck = null
@@ -167,17 +194,19 @@ func clear() -> void:
 	rocket_time = -1.0
 
 func _lay_path() -> void:
+	central = central_route(map)
+	var route := CENTRAL if central else ROUTE
 	path = PackedVector3Array()
 	var points: Array[Vector2] = []
-	points.append(ROUTE[0])
-	for i in range(1, ROUTE.size() - 1):
-		var corner: Vector2 = ROUTE[i]
-		var before: Vector2 = corner + ((ROUTE[i - 1] as Vector2) - corner).normalized() * CORNER
-		var after: Vector2 = corner + ((ROUTE[i + 1] as Vector2) - corner).normalized() * CORNER
+	points.append(route[0])
+	for i in range(1, route.size() - 1):
+		var corner: Vector2 = route[i]
+		var before: Vector2 = corner + ((route[i - 1] as Vector2) - corner).normalized() * CORNER
+		var after: Vector2 = corner + ((route[i + 1] as Vector2) - corner).normalized() * CORNER
 		for k in range(0, 11):
 			var t := k / 10.0
 			points.append(before.lerp(corner, t).lerp(corner.lerp(after, t), t))
-	points.append(ROUTE[ROUTE.size() - 1])
+	points.append(route[route.size() - 1])
 	var floor_y := hall.origin.y
 	along = PackedFloat32Array()
 	length = 0.0
@@ -353,6 +382,25 @@ func update(delta: float) -> void:
 			if who.global_position.x < hall.origin.x - TokyoHall.TK_HALL - 1.0:
 				through = true
 
+func _roadside() -> void:
+	equipment = Node3D.new()
+	game.add_child(equipment)
+	equipment.global_position = hall.origin+Vector3(17,0,-5.7)
+	var parts := MeshBatch.new()
+	parts.box(map.mats.plate,Vector3.UP*0.68,Vector3(0.82,1.36,0.65),Color("2a3640"))
+	parts.box(map.mats.softglow,Vector3(0,1.08,0.34),Vector3(0.62,0.36,0.03),Color("ffb955"))
+	for k in 5:
+		parts.box(map.mats.metal,Vector3(0,0.32+k*0.08,0.34),Vector3(0.62,0.036,0.04),Color("697580"))
+	parts.commit(equipment,"Locker",false)
+	if incident==1:
+		barrier=Node3D.new()
+		game.add_child(barrier)
+		barrier.global_position=hall.origin+Vector3(14,0,0)
+		for j in 3:
+			parts.box(map.mats.plate,Vector3(0,0.51,j*2.7-2.7),Vector3(0.48,1.02,2.52),Color("273642"))
+			parts.box(map.mats.neon,Vector3(0,0.89,j*2.7-2.7),Vector3(0.52,0.15,2.34),Color("ff6c17"))
+		parts.commit(barrier,"Bollard",false)
+
 func _drive(delta: float) -> void:
 	stalled = ""
 	if broken:
@@ -363,6 +411,26 @@ func _drive(delta: float) -> void:
 		var block := _in_front()
 		if block != "":
 			stalled = block
+	if incident>0 and not serviced and travelled>=40.0:
+		stalled = "road"
+		if not posted.has("road"):
+			posted.road=true
+			if incident==2:
+				broken=true
+			game.hud.announce("STRASSE GESPERRT" if incident==1 else "KÜHLPUMPE DEFEKT","Am nördlichen Straßenrand den Schaltkasten bedienen." if incident==1 else "Ersatzteil aus dem Schrank holen, dann am Werfer einbauen.",5)
+	if central and travelled>72 and not posted.has("bridge"):
+		posted.bridge=true
+		if director!=null and director.entries!=null:
+			var land := hall.origin+Vector3(2.6,0,-18.5)
+			var enemy: Infected = director._spawn("stalker",land)
+			if is_instance_valid(enemy):
+				var entry := {"at":hall.origin+Vector3(1.7,5.55,-21.9),"land":land,"out":Vector3.BACK,"kind":"drop","deep":0.0}
+				var jump: Dictionary = director.entries._plan(entry,enemy)
+				enemy.set_meta("way",jump)
+				enemy.entering = director.entries
+				enemy.alert = true
+				enemy.global_position = jump.from
+		_ambush(travelled+19,3)
 	var wanted := 0.0 if stalled != "" else SPEED
 	speed = move_toward(speed, wanted, ACCEL * delta * (3.0 if wanted < speed else 1.0))
 	travelled = minf(length, travelled + speed * delta)
@@ -378,7 +446,7 @@ func _drive(delta: float) -> void:
 		aim = 0.0
 		aim_time = 0.0
 		game.sounds.play_at("wave", truck.global_position, 2.0)
-		game.hud.announce("FEUERSTELLUNG", "Der Werfer richtet sich auf die Stahltür. Haltet ihn %d Sekunden – die Halle schickt alles, was sie hat." % int(AIM_SECONDS), 7)
+		game.hud.announce("FEUERSTELLUNG", "Der Werfer richtet sich auf die Stahltür. Haltet ihn %d Sekunden – die Halle schickt alles, was sie hat." % int(lock_time), 7)
 
 ## What stands before the bumper: the humans and the big ones stop it ("person", "heavy");
 ## the others it runs down.
@@ -445,7 +513,7 @@ func _wear(delta: float) -> void:
 func _aim(delta: float) -> void:
 	aim_time += delta
 	if not broken and _nearest_human() < ESCORT * 1.5 and aim_time > RAISE_SECONDS:
-		aim = minf(1.0, aim + delta / AIM_SECONDS)
+		aim = minf(1.0, aim + delta / lock_time)
 	for mark: float in [0.0, 0.35, 0.7]:
 		var key := "aim_%d" % int(mark * 100.0)
 		if aim >= mark and aim_time > 2.0 and not posted.has(key):
@@ -613,6 +681,7 @@ func _show_open() -> void:
 		var fire: CPUParticles3D = game.fx.body_flames(0.5, 0.7)
 		fire.position = Vector3(4.5, 0.1, 1.2)
 		wreck.add_child(fire)
+		fire.emitting = FireLook.on()
 
 # ---------------------------------------------------------------- both machines, each frame
 
@@ -708,6 +777,10 @@ func outside() -> bool:
 # ---------------------------------------------------------------- [E], the screen
 
 func near_use(at: Vector3) -> Dictionary:
+	if phase=="drive" and incident>0 and not serviced and at.distance_to(equipment.global_position)<2.6:
+		return {"key":"tk_road","at":equipment.global_position,"text":"[E]  Sperre versenken" if incident==1 else "[E]  Ersatzpumpe nehmen"}
+	if incident==2 and not serviced and travelled>=40.0:
+		return {}
 	if not is_instance_valid(truck) or _off_hull(at) > REACH:
 		return {}
 	if phase == "parked":
@@ -719,6 +792,15 @@ func near_use(at: Vector3) -> Dictionary:
 func use(who: Node3D, key: String) -> bool:
 	# (The guest's body on the host lags a little behind where he stands.)
 	var slack := 0.8 if who == game.player else 2.0
+	if key=="tk_road" and incident>0 and not serviced and phase=="drive" and who.global_position.distance_to(equipment.global_position)<3.3:
+		serviced=true
+		equipment.visible=false
+		if barrier!=null:
+			barrier.visible=false
+		game.sounds.play_sound("clear")
+		return true
+	if key=="tk_fix" and incident==2 and not serviced and travelled>=40.0:
+		return false
 	if not is_instance_valid(truck) or _off_hull(who.global_position) > REACH + slack:
 		return false
 	if key == "tk_truck" and phase == "parked":
@@ -752,6 +834,9 @@ func summary() -> Array[String]:
 			out.append("▸  TOKIO: Raketenwerfer zur Stahltür begleiten  ·  %d %%%s" % [int(travelled / maxf(1.0, length) * 100.0), state])
 		"aim", "fire":
 			out.append("▸  TOKIO: Feuerstellung halten  ·  Zielerfassung %d %%%s" % [int(aim * 100.0), state])
+	if phase=="drive" and incident>0 and not serviced and travelled>=30:
+		out.append("   Seitlich die Sperre senken" if incident==1 else "   Ersatzpumpe aus dem Schrank holen")
+		return out
 	if outside():
 		out.append("   ZURÜCK IN DEN LICHTKREIS!" + ("  ·  die Simulation brennt" if out_time > OUT_GRACE else "  ·  %d s" % int(ceil(OUT_GRACE - out_time))))
 	if broken:
@@ -776,6 +861,8 @@ func markers() -> Array:
 		if not through:
 			out.append({"pos": door_at() + Vector3(0, 1.4, 0), "text": "DURCHGANG"})
 		return out
+	if phase=="drive" and incident>0 and not serviced and travelled>=26:
+		out.append({"pos":equipment.global_position+Vector3.UP*1.6,"text":"SPERRE" if incident==1 else "PUMPE"})
 	if phase in ["parked", "drive"] or broken:
 		out.append({"pos": truck.global_position + Vector3(0, 4.2, 0), "text": "RAKETENWERFER"})
 	if phase in ["drive", "aim", "fire"]:
@@ -794,11 +881,16 @@ func pending() -> bool:
 # ---------------------------------------------------------------- co-op
 
 func export() -> Dictionary:
-	return {"ph": phase, "s": travelled, "ar": armour, "br": broken, "fx": fixing, "fp": fix, "aim": aim, "at": aim_time, "told": told, "st": stalled, "thr": through}
+	return {"serviced":serviced,"ph": phase, "s": travelled, "ar": armour, "br": broken, "fx": fixing, "fp": fix, "aim": aim, "at": aim_time, "told": told, "st": stalled, "thr": through}
 
 func adopt(state: Dictionary) -> void:
 	if state.is_empty():
 		return
+	serviced = bool(state.get("serviced",false))
+	if equipment!=null:
+		equipment.visible = not serviced
+	if barrier!=null:
+		barrier.visible = not serviced
 	phase = str(state.get("ph", phase))
 	travelled = float(state.get("s", travelled))
 	armour = float(state.get("ar", armour))

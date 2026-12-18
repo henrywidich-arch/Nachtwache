@@ -23,6 +23,10 @@ func _run() -> void:
 			# The arms as that skin wears them (Profile.SKINS).
 			WeaponView.wear(arg.trim_prefix("--skin="))
 	DirAccess.make_dir_recursive_absolute(folder)
+	if "--table" in OS.get_cmdline_user_args():
+		await _table(id,folder.path_join(prefix + "modell.png"))
+		quit()
+		return
 	# (--day: a bright field instead of the hall, as on the farm: size and place read better.)
 	if day:
 		var world := WorldEnvironment.new()
@@ -111,6 +115,53 @@ func _run() -> void:
 	camera.look_at(Vector3(-8.0, 1.33, 16.0))
 	await _save(folder.path_join(prefix + "seite_rechts.png"))
 	quit()
+
+# The exact handless cache mesh, including feed belt and sights, under grazing light.
+func _table(id: String, path: String) -> void:
+	var model := WeaponView.display(id)
+	root.add_child(model)
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	model.basis = Basis(Vector3.UP,1.26) * Basis(Vector3.BACK,-PI/2)
+	model.position.y = float(model.get_meta("size").x) * 0.5
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load("res://assets/surfaces/farm/fabric_albedo.jpg")
+	mat.normal_enabled = true
+	mat.normal_texture = load("res://assets/surfaces/farm/fabric_normal.jpg")
+	mat.normal_scale = 0.42
+	mat.albedo_color = Color("24303b")
+	mat.roughness = 0.95
+	mat.uv1_scale = Vector3(7,7,7)
+	var table := MeshInstance3D.new()
+	table.mesh = PlaneMesh.new()
+	table.material_override = mat
+	root.add_child(table)
+	var cam := Camera3D.new()
+	cam.environment = Environment.new()
+	cam.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	cam.environment.ambient_light_color = Color("b4c6de")
+	cam.environment.ambient_light_energy = 0.65
+	cam.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	cam.environment.ssao_enabled = true
+	cam.environment.ssao_radius = 0.13
+	cam.environment.ssao_intensity = 3.0
+	cam.fov = 29
+	root.add_child(cam)
+	cam.look_at_from_position(Vector3(-0.34,1.18,0.67),Vector3(0,0.038,0))
+	cam.current = true
+	for side in [-1,1]:
+		var light := OmniLight3D.new()
+		root.add_child(light)
+		light.position = Vector3(side*0.49,0.62,side*0.59)
+		light.light_color = Color("ffecd2") if side < 0 else Color("c6e1ff")
+		light.light_energy = 1.65 if side < 0 else 1.15
+		light.light_size = 0.12
+		light.omni_range = 2.1
+		light.shadow_enabled = true
+		light.shadow_bias = 0.035
+	for i in 12:
+		await process_frame
+	await _save(path)
 
 func _save(path: String) -> void:
 	for i in range(20):

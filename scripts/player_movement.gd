@@ -41,7 +41,39 @@ func queue_jump() -> void:
 		buffered = JUMP_BUFFER
 	jump_held = true
 
+const DASH_TIME := 0.26
+var dash_left := 0.0
+var dash_vector := Vector3.ZERO
+
+func start_dash(distance: float) -> bool:
+	if active() or dash_left > 0 or player.down or player.clung_by != null or not player.is_on_floor():
+		return false
+	if player.swim_surface != INF or player.hands_busy != "" or player.menu_open:
+		return false
+	if player.game.sandbox.on and player.game.sandbox.flying:
+		return false
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var dir := Vector3.FORWARD if input.is_zero_approx() else Vector3(input.x, 0, input.y).normalized()
+	dash_vector = player.global_basis * dir * distance * player.wade
+	dash_left = DASH_TIME
+	buffered = 0.0
+	return true
+
+func _dash_step(delta: float) -> void:
+	# Integrate the easing curve so diagonal and straight dashes travel equally far.
+	var before := dash_left / DASH_TIME
+	dash_left = maxf(0, dash_left - delta)
+	var after := dash_left / DASH_TIME
+	var travel := smoothstep(0, 1, before) - smoothstep(0, 1, after)
+	player.velocity = dash_vector * (travel / delta)
+	player.move_and_slide()
+	if player.is_on_wall() or not player.is_on_floor():
+		dash_left = 0.0
+	if dash_left <= 0:
+		player.velocity = Vector3.ZERO
+
 func reset() -> void:
+	dash_left = 0.0
 	buffered = 0.0
 	jump_held = false
 	coyote = 0.0
@@ -213,6 +245,14 @@ func step(delta: float, direction: Vector3, speed: float, blocked: bool) -> bool
 			reset()
 		else:
 			_advance(delta)
+			return true
+	if dash_left > 0:
+		buffered = 0.0
+		if blocked or player.clung_by != null or player.swim_surface != INF:
+			dash_left = 0.0
+			player.velocity = Vector3.ZERO
+		else:
+			_dash_step(delta)
 			return true
 	if player.swim_surface != INF and not player.down:
 		return _swim(delta, direction, speed, blocked)

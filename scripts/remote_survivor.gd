@@ -200,7 +200,7 @@ func set_down(now: bool) -> void:
 		rising_left = visual.rise()
 
 ## The partner fired: flash, tracer and the sound of their weapon from where they stand.
-func show_shot(to: Vector3, sound: String) -> void:
+func show_shot(to: Vector3, sound: String, burning := false) -> void:
 	firing_left = 0.2
 	shots_shown[sound] = int(shots_shown.get(sound, 0)) + 1
 	if sound == "flamer":
@@ -209,8 +209,7 @@ func show_shot(to: Vector3, sound: String) -> void:
 		flame_to = to
 		return
 	visual.shot()
-	if sound == "nitro":
-		# The double rifle's bullets burn.
+	if sound == "nitro" and burning:
 		game.fx.fire_trail(visual.muzzle_position(), to)
 		game.fx.fire_hit(to, (visual.muzzle_position() - to).normalized())
 	else:

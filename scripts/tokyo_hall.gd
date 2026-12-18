@@ -19,9 +19,7 @@ extends Node3D
 const TK_HALL := 72.0
 const TK_CITY := 62.0
 const TK_CEILING := 50.0
-## Half the width of the box the rain falls in (see _tk_rain).
-const RAIN_HALF := 28.0
-const RainFx := preload("res://scripts/rain_fx.gd")
+
 ## (v0.91) The detailed bus and cars (tools/blender_make_vehicles.py).
 const VehicleKit := preload("res://scripts/vehicle_kit.gd")
 const TK_DECK := 5.4
@@ -64,15 +62,15 @@ const KIT_SHARE := 0.55
 ## that high is far, and parts there would cost without being seen). Beyond the ranges the
 ## parts are not drawn at all.
 const KIT_TOP := 15.5
-const KIT_RANGE := 85.0
+const KIT_RANGE := 44.0
 const KIT_GLOW := 0.02
 const KIT_METAL := 0.3
 const KIT_WET := 0.8
-const KIT_RANGE_SHOP := 115.0
+const KIT_RANGE_SHOP := 64.0
 ## Free models (Poly Haven, CC0, see assets/tokyo/LICENSES.md): the name in the hall, the
 ## folder, whether its file holds several variants side by side, floor or wall.
 const CC0_MODELS := "res://assets/tokyo/cc0/models/"
-const CC0_RANGE := 45.0
+const CC0_RANGE := 28.0
 const CC0_PROPS := {
 	"cc_aircon": ["exterior_aircon_unit", true, "wall"],
 	"cc_bin": ["metal_trash_can", true, "floor"],
@@ -96,8 +94,8 @@ const SUPPLY_FRONT := Rect2(-12.5, 10.0, 3.0, 13.0)
 const USE_FILM := false
 const NEO_VIDEO := "res://assets/tokyo/neo_ad.ogv"
 const VIDEO_ASPECT := 16.0 / 9.0
-const VIDEO_SIZE := Vector2i(1280, 720)
-const VIDEO_FPS := 30.0
+const VIDEO_SIZE := Vector2i(768, 432)
+const VIDEO_FPS := 20.0
 ## The video wall: the picture of the film, a little brighter than white, with fine lines.
 const TK_VIDEO := """shader_type spatial;
 render_mode unshaded, cull_disabled;
@@ -113,6 +111,7 @@ void fragment() {
 ## Windows: storeys, bays and which of them burn come from the world position and a
 ## number per building (the alpha of its colour), so both players of a match see the same.
 const TK_FACADE := """shader_type spatial;
+uniform float fault = 0.0;
 render_mode cull_back;
 uniform float glitch = 0.0;
 uniform float wire = 0.0;
@@ -263,7 +262,10 @@ void fragment() {
 			glow = mix(glow, split * 1.6 * step(0.5, fract(u * 0.7 + TIME * 3.0)), hit);
 		}
 	}
-	if (wire > 0.5) {
+	float layer = floor(wpos.y / 3.2);
+	float loss = step(0.94-fault*0.17,h(vec2(layer, floor(seed*53.0))));
+	float scan = 1.0-smoothstep(0.0,0.12,abs(fract(wpos.y*0.063-TIME*0.17)-0.5));
+	if (wire > 0.5 || (fault>0.5 && loss>0.5 && (fault>1.5 || scan>0.3))) {
 		bool side_x = abs(wnrm.x) > abs(wnrm.z);
 		vec2 uv = abs(wnrm.y) > 0.5 ? wpos.xz : (side_x ? wpos.zy : wpos.xy);
 		vec2 g = abs(fract(uv / 1.5 - 0.5) - 0.5) * 1.5;
@@ -273,7 +275,10 @@ void fragment() {
 		glow = vec3(0.15, 0.95, 1.0) * line * pulse * 1.4;
 		ROUGHNESS = 0.4;
 	}
-	EMISSION = glow + street_light;
+	float grime = vn(wpos.xz*1.3+wpos.y*0.044);
+	ALBEDO *= 0.76+grime*0.35;
+	EMISSION = (glow + street_light) * (fault>2.5?0.035:(fault>1.5?0.35:0.84));
+	if(fault>1.5 && loss>0.5) EMISSION += vec3(0.46,0.016,0.004)*scan;
 }
 """
 
@@ -301,26 +306,6 @@ uniform float gain = 2.2;
 uniform float textured = 0.0;
 // (A pavement: slabs of 1 x 0.5 m in offset rows, their joints sunk and darker.)
 uniform float slabs = 0.0;
-// (v0.91) How hard it rains on the street: rings from the drops on the puddles.
-// (v0.94, Henry: no rain in the hall any more, only the wet street: no rings.)
-uniform float rain = 0.0;
-vec2 ripples(vec2 p, float t) {
-	vec2 slope = vec2(0.0);
-	for (int layer = 0; layer < 3; layer++) {
-		vec2 q = p * (2.7 + float(layer) * 1.35) + float(layer) * 17.3;
-		vec2 cell = floor(q);
-		vec2 local = fract(q) - 0.5;
-		float a = h(cell + float(layer) * 41.0);
-		float b = h(cell * 1.7 + 9.1 + float(layer));
-		vec2 centre = (vec2(a, b) - 0.5) * 0.45;
-		float phase = fract(t * (0.85 + a * 0.7) + b);
-		vec2 d = local - centre;
-		float ring = length(d) - phase * 0.45;
-		float wave = sin(ring * 62.0) * exp(-ring * ring * 170.0) * (1.0 - phase) * (1.0 - smoothstep(0.3, 0.5, length(d)));
-		slope += normalize(d + 1e-4) * wave;
-	}
-	return slope * 0.45;
-}
 void fragment() {
 	vec3 nmap = vec3(0.5, 0.5, 1.0);
 	vec3 tint = pow(COLOR.rgb, vec3(2.2));
@@ -356,12 +341,10 @@ void fragment() {
 			nmap = mix(nmap, vec3(0.5, 0.5, 0.8), joint * 0.6);
 		}
 	}
-	// Rings run over the puddles where the drops fall; the damp rest only stirs a little.
-	nmap.xy += ripples(wpos.xz, TIME) * mix(0.12, 0.75, puddle) * rain;
 	NORMAL_MAP = nmap;
 	ALBEDO = tint * look * 1.25 * (1.0 - 0.5 * puddle);
-	ROUGHNESS = mix(rough * 0.8, 0.045, puddle);
-	SPECULAR = 0.75;
+	ROUGHNESS = mix(rough * 0.8, 0.125, puddle);
+	SPECULAR = 0.54;
 	METALLIC = 0.0;
 }
 """
@@ -494,6 +477,7 @@ void fragment() {
 
 ## Neon and lit glass: shines by itself, far brighter than white, so that it blooms.
 const TK_NEON_SHADER := """shader_type spatial;
+uniform float fault = 0.0;
 render_mode unshaded, cull_disabled;
 uniform float energy = 4.5;
 uniform float buzz = 0.0;
@@ -515,13 +499,14 @@ void fragment() {
 		float drop = step(0.45, h(floor(TIME * 11.0) + id)) * 0.8 + 0.2;
 		f = mix(1.0, drop, burst * step(0.75, h(id)));
 	}
-	ALBEDO = c * energy * f;
+	ALBEDO = c * energy * f * (fault > 2.5 ? 0.045 : (fault > 1.5 ? 0.25 : 0.83));
 }
 """
 
 ## Lit shop windows, vending machines and the like: shelves with goods behind the glass,
 ## a bright strip under the ceiling, the frame of the pane. Its colour tints the light.
 const TK_SHOP := """shader_type spatial;
+uniform float fault = 0.0;
 render_mode cull_back;
 uniform float energy = 0.4;
 varying vec3 wpos;
@@ -605,12 +590,14 @@ void fragment() {
 		EMISSION = (seen * energy * 1.6 + tint * strip * 1.3) * (1.0 - frame);
 		ALBEDO = mix(vec3(0.015), vec3(0.05), frame);
 	}
+	EMISSION *= fault>2.5?0.03:(fault>1.5?0.28:0.92);
 }
 """
 
 ## The giant screens: slides of colour that change every few seconds, scan lines, and now
 ## and then a glitch.
 const TK_SCREEN := """shader_type spatial;
+uniform float fault = 0.0;
 render_mode unshaded;
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -634,7 +621,11 @@ void fragment() {
 	float g = step(0.965, h(vec2(floor(TIME * 9.0), seed)));
 	float bars = step(0.5, fract(uv.y * 3.0 + TIME * 4.0));
 	col = mix(col, vec3(0.2, 1.0, 1.0) * bars, g * 0.8);
-	ALBEDO = col * 2.0;
+	if (fault > 0.5) {
+		bars = step(0.78,fract(uv.y*7.0+TIME*0.22));
+		col = mix(col,vec3(0.78,0.034,0.012),bars*0.65);
+	}
+	ALBEDO = col * (fault>2.5?0.035:1.28);
 }
 """
 
@@ -796,12 +787,12 @@ var tk_gates: Array[Vector3] = []
 ## "walk": out of the dark of a back door, out of the black face of a gate (SCHLEUSE).
 var tk_ways: Array[Dictionary] = []
 var places: Dictionary = {}
-var rain: GPUParticles3D
 var inside := -1
 var video_view: SubViewport
 var video: VideoStreamPlayer
 var ad_spot: NeoAd
 var video_on := false
+var billboard: MeshInstance3D
 var video_wait := 0.0
 var video_since := 0.0
 ## (v10, Henry) The tower takes turns: his film TOWER_LOOPS times, then the NEO KICK! spot
@@ -815,7 +806,7 @@ var video_centre := Vector3.ZERO
 ## The spots of the LED walls of the landmark houses (TokyoAds): one viewport each, shared
 ## by every wall that shows it: [{view, spot}]. Drawn AD_FPS times a second, and only while
 ## the hall is.
-const AD_FPS := 10.0
+const AD_FPS := 8.0
 ## The pictures of each form of wall, and where Henry's films for them lie.
 const AD_FORMS := {"hoch": Vector2i(216, 384), "quadrat": Vector2i(320, 320), "breit": Vector2i(384, 216), "band": Vector2i(384, 176)}
 const AD_FILMS := "res://assets/tokyo/ads/"
@@ -845,7 +836,7 @@ static func build(into: HiveCore, at: Vector3, ground_level: int, deck_level: in
 	var hall := TokyoHall.new()
 	hall.breach_z = breach_at
 	if is_finite(breach_at):
-		hall.keep_clear = TokyoConvoy.lanes()
+		hall.keep_clear = TokyoConvoy.lanes(TokyoConvoy.central_route(into))
 	hall.name = "TokyoHall"
 	hall.map = into
 	hall.origin = at
@@ -899,7 +890,7 @@ func _build() -> void:
 	_tk_streets()
 	_tk_supply()
 	_tk_gates()
-	_tk_rain()
+	night_fx.build(self)
 	_tk_kit_commit()
 	_tk_pools_commit()
 	_tk_glints_commit()
@@ -925,7 +916,7 @@ func _build() -> void:
 		"tokyo_tower": Vector3(0, 0, -40), "tokyo_park": Vector3(-46, 0, 19), "tokyo_yokocho": Vector3(20.6, 0, 19),
 		"tokyo_bridge": Vector3(0, TK_DECK, -24), "tokyo_bridge_foot": Vector3(-9.75, 0, -12.5), "tokyo_neo": Vector3(10, 0, -10),
 		"tokyo_station": Vector3(-19, 0, 34), "tokyo_ring_south": Vector3(0, 0, 66), "tokyo_ring_north": Vector3(-20, 0, -66),
-		"tokyo_lock": Vector3(-68.0, 0, 0), "tokyo_start": Vector3(-4.0, 0.05, 17.0), "tokyo_izakaya": Vector3(15.3, 0.05, 5.5)
+		"tokyo_lock": Vector3(-68.0, 0, 0), "tokyo_start": Vector3(-0.5, 0.05, 17.0), "tokyo_izakaya": Vector3(15.3, 0.05, 5.5)
 	}
 	# Where each landmark house is looked at from, and where its objective stands.
 	for id: String in landmarks.views:
@@ -947,8 +938,7 @@ func on_road(at: Vector3, reach: float = 0.0) -> bool:
 func _tk_round(base: Vector3, radius: float, height: float) -> void:
 	map._solid(base + Vector3(0, height * 0.5, 0), Vector3(radius * 1.6, height, radius * 1.6))
 
-## The rain follows the viewer while he is in the hall; the hall is only drawn while he is
-## in it or in the passage to it (in a map that has other zones).
+## Only draw the hall while the viewer is inside or in the connecting passage.
 func _process(_delta: float) -> void:
 	var viewer := get_viewport().get_camera_3d()
 	if viewer == null:
@@ -965,24 +955,16 @@ func _process(_delta: float) -> void:
 	if state != inside and door:
 		inside = state
 		map.force_zone(ZONE, "show" if near else "hide")
-	_run_video((near or not door) and _tower_seen(), _delta)
-	_run_ads(near or not door, _delta)
+	near = near or not door
+	var powered := not night_fx.outage and night_fx.phase<2
+	_run_video(near and powered and _tower_seen(), _delta)
+	_run_ads(near and powered, _delta)
 	if near or not door:
 		_run_faulty(_delta)
 	# The hall's own look (LOOK) while the eye is in it; the facility's again outside.
 	var in_hall := plan.has_point(Vector2(at.x, at.z)) and at.y > origin.y - 4.0 and at.y < origin.y + TK_CEILING
 	_look(in_hall or not door)
-	# (v0.86) It rains only in the hall itself, not in the passage before its lock: the
-	# drops fall in a box around the eye that is kept inside the hall's walls.
-	if rain != null:
-		rain.visible = in_hall or not door
-		if rain.visible:
-			var spot := at
-			if door:
-				var inner := plan.grow(-RAIN_HALF)
-				spot.x = clampf(spot.x, inner.position.x, inner.end.x)
-				spot.z = clampf(spot.z, inner.position.y, inner.end.y)
-			rain.global_position = spot + Vector3(0, 13, 0)
+	night_fx.tick(_delta, at - origin, in_hall)
 
 ## The look of the hall: strong bloom on neon and screens, the haze lit magenta and cyan,
 ## deeper darks between the islands of light, colours pushed. Laid over the facility's
@@ -992,13 +974,14 @@ func _process(_delta: float) -> void:
 ## Now: a tight glow of the small levels only, so that a tube stays a tube; no volumetric
 ## haze in the hall, only a thin plain fog; black stays black.)
 const LOOK := {
-	"glow_intensity": 0.55, "glow_strength": 0.9, "glow_bloom": 0.0, "glow_hdr_threshold": 1.05, "glow_hdr_scale": 1.6,
+	"glow_intensity": 0.39, "glow_strength": 0.9, "glow_bloom": 0.0, "glow_hdr_threshold": 1.05, "glow_hdr_scale": 1.6,
 	"glow_levels/1": 1.0, "glow_levels/2": 0.65, "glow_levels/3": 0.25, "glow_levels/4": 0.0, "glow_levels/5": 0.0, "glow_levels/6": 0.0, "glow_levels/7": 0.0,
-	"adjustment_saturation": 1.1, "adjustment_contrast": 1.12, "adjustment_brightness": 1.0,
+	"adjustment_saturation": 1.035, "adjustment_contrast": 1.025, "adjustment_brightness": 1.0,
 	"tonemap_exposure": 1.0, "tonemap_white": 6.0,
-	"volumetric_fog_enabled": false, "fog_density": 0.0035,
-	"ssr_max_steps": 96, "ssr_fade_in": 0.2, "ssr_fade_out": 3.0, "ssr_depth_tolerance": 0.25,
+	"volumetric_fog_enabled": false, "fog_enabled": true, "fog_light_color": Color("665b82"), "fog_light_energy": 0.52, "fog_density": 0.009,
+	"ssao_enabled": false, "ssr_max_steps": 20, "ssr_fade_in": 0.2, "ssr_fade_out": 3.0, "ssr_depth_tolerance": 0.25,
 }
+var night_fx := preload("res://scripts/tokyo_night.gd").new()
 var look_kept := {}
 var look_on := false
 
@@ -1011,10 +994,19 @@ const LOOK_V9 := {
 	"ssr_max_steps": 64, "ssr_fade_out": 2.4,
 }
 
+var previous_occlusion := false
+
+func _exit_tree() -> void:
+	if look_on:
+		get_viewport().use_occlusion_culling = previous_occlusion
+
 func _look(on: bool) -> void:
 	if on == look_on or map.environment == null or "--no-look" in OS.get_cmdline_user_args():
 		return
 	look_on = on
+	if on:
+		previous_occlusion = get_viewport().use_occlusion_culling
+	get_viewport().use_occlusion_culling = on or previous_occlusion
 	var env: Environment = map.environment
 	if on:
 		var look: Dictionary = LOOK_V9 if "--v9-look" in OS.get_cmdline_user_args() else LOOK
@@ -1109,6 +1101,8 @@ func _tk_glow(material: String, center: Vector3, size: Vector3, color: Color, or
 func _tk_text(text: String, pos: Vector3, yaw: float, tall: float, color: Color, strength: float = 2.2) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
+	label.visibility_range_end = clampf(175.0 * tall, 23.0, 108.0)
+	label.visibility_range_end_margin = 3.0
 	label.font = tk_fonts
 	label.font_size = 96
 	label.pixel_size = tall / 96.0
@@ -1130,14 +1124,14 @@ func _tk_text(text: String, pos: Vector3, yaw: float, tall: float, color: Color,
 const LAMP_GAIN := 1.45
 const LAMP_REACH := 1.3
 ## (v0.95, Henry: some lamps gave no real light) More of the signs' and lanes' lamps are kept.
-const OPTIONAL_LAMPS := 165
+const OPTIONAL_LAMPS := 106
 func _tk_light(pos: Vector3, color: Color, energy: float, reach: float, optional: bool = false) -> OmniLight3D:
 	if optional:
 		if tk_lights >= OPTIONAL_LAMPS:
 			return null
 		tk_lights += 1
-	var lamp := map._light(pos, color, energy * LAMP_GAIN, reach * LAMP_REACH, false, 0.0, 0.8, 52.0)
-	lamp.distance_fade_length = 12.0
+	var lamp := map._light(pos, color, energy * LAMP_GAIN, reach * LAMP_REACH, false, 0.0, 0.8, 16.0 if optional else 31.0)
+	lamp.distance_fade_length = 9.0
 	return lamp
 
 ## (v0.95, Henry: lamps could flicker, or go out and on again) Street lamps with a bad
@@ -1270,22 +1264,20 @@ func _tk_control_room() -> void:
 	map._part("plate", Vector3(0, high + 0.4, h - 3.0), Vector3(34, 0.8, 6.0), Color("22262b"))
 	for x in [-17.0, 17.0]:
 		map._part("plate", Vector3(x, (low + high) * 0.5, h - 3.0), Vector3(0.6, high - low, 6.0), Color("22262b"))
-	map._part("plate", Vector3(0, low + 0.6, front + 0.2), Vector3(34, 1.2, 0.4), Color("1a1d21"))
+	for span in [[-17.0,-4.5],[-1.5,17.0]]:
+		var cx: float = (span[0]+span[1])*0.5
+		var width: float = span[1]-span[0]
+		map._part("plate", Vector3(cx,low+0.6,front+0.2),Vector3(width,1.2,0.4),Color("1a1d21"))
+		map._part("pane", Vector3(cx,20.6,front-0.05),Vector3(width,6.8,0.05),Color.WHITE)
 	for x in range(-15, 16, 5):
 		map._part("plate", Vector3(x, (low + high) * 0.5 + 0.6, front), Vector3(0.25, high - low - 1.2, 0.3), Color("15181b"))
 	# Inside: a wall of screens, consoles, and the people who run the simulation.
 	_tk_glow("softglow", Vector3(0, 20.5, h - 0.4), Vector3(32, 6.0, 0.1), Color("1c4a6e"))
 	for x in range(-14, 15, 4):
 		_tk_glow("adscreen", Vector3(x, 21.5, h - 0.5), Vector3(3.4, 2.0, 0.05), Color(0.1, 0.4, 0.7, fposmod(x * 0.13, 1.0)))
-	for x in range(-13, 14, 6):
+	for x in [-13,-7,5,11]:
 		map._part("plate", Vector3(x, low + 0.55, front + 2.2), Vector3(4.0, 1.1, 1.0), Color("1b1f24"))
 		_tk_glow("neon", Vector3(x, low + 1.12, front + 2.0), Vector3(3.6, 0.03, 0.5), Color("2ff3ff"))
-	for x in [-9.5, -3.0, 4.2, 10.5]:
-		var at := Vector3(x, low, front + 3.2)
-		map._part("plain", at + Vector3(0, 0.95, 0), Vector3(0.55, 1.1, 0.32), Color("0b0c0e"))
-		map.batch.ellipsoid(map.mats["plain"], at + Vector3(0, 1.72, 0), Vector3(0.14, 0.17, 0.15), Color("0b0c0e"))
-		map._part("plain", at + Vector3(0, 0.25, 0), Vector3(0.4, 0.5, 0.3), Color("0b0c0e"))
-	map._part("pane", Vector3(0, (low + high) * 0.5 + 0.6, front - 0.05), Vector3(34, high - low - 1.2, 0.05), Color.WHITE)
 	_tk_light(Vector3(0, 20, h - 2.5), Color("8fd4ff"), 1.6, 12.0)
 	var lamp := map._spot(Vector3(0, low - 1.0, front - 0.5), Vector3(0, -0.45, -1), Color("cfe6ff"), 3.0, 70.0, 22.0, 0.0, 0.6, 120.0)
 	lamp.shadow_enabled = false
@@ -1601,6 +1593,33 @@ func _iz_text(text: String, u: float, y: float, v: float, tall: float, color: Co
 	# The front looks toward -z; the right flank toward -x.
 	_tk_text(text, _iz_p(u, y, v), PI if not side else -PI * 0.5, tall, color, strength)
 
+func _iz_interior() -> void:
+	for wall in [[0.08,1.9,0.16,3.8],[0.08,7.1,0.16,1.8],[7.5,4,0.2,8],[3.8,7.9,7.6,0.2],[0.7,0.42,1.4,0.84],[5.55,0.42,4.1,0.84]]:
+		var c := _iz_p(wall[0],2.1,wall[1])
+		var dims := Vector3(wall[2],4.2,wall[3])
+		map._part("panelwood",c,dims,Color("683e25"))
+		map._solid(c,dims)
+	_iz_box("panelwood",0,IZ_W,0.0,0.05,0,IZ_D,Color("794c34"))
+	for p in [[5.9,2.4,2.4,0.85],[5.9,6.65,2.4,0.86],[5.6,4.48,3.6,0.64],[1.0,2.3,1.25,0.85]]:
+		var c := _iz_p(p[0],0.46,p[1])
+		var dims := Vector3(p[2],0.92,p[3])
+		map._part("panelwood",c,dims,Color("6b3321"))
+		map._solid(c,dims)
+		map._part("lacquer",c+Vector3.UP*0.49,Vector3(dims.x+0.12,0.08,dims.z+0.1),Color("b27349"))
+		for k in [-0.32,0.32]:
+			var tray := c+Vector3(k,0.54,0)
+			map.batch.cylinder(map.mats["plain"],tray,0.08,0.15,0.11,Color("f4d8bf"),14)
+			map.batch.cylinder(map.mats["plain"],tray+Vector3.UP*0.112,0.123,0.123,0.008,Color("c25b18"),14)
+			map._part("panelwood",tray+Vector3.UP*0.13,Vector3(0.35,0.013,0.016),Color("432319"))
+	for u in [1.65,4.3,6.65]:
+		for v in [2.4,6.5]:
+			var p := _iz_p(u,3.0,v)
+			map._part("metal",p+Vector3.UP*0.6,Vector3(0.028,1.2,0.028),Color("271518"))
+			map.batch.ellipsoid(map.mats.lantern,p,Vector3(0.19,0.31,0.19),Color("ff7338"),Basis.IDENTITY,12,8)
+			_tk_light(p-Vector3.UP*0.24,Color("ffaf61"),1.9,5.6)
+	_iz_text("出口  →",1.3,2.1,7.76,0.38,Color("ffd491"))
+	places["tokyo_kitchen"]=origin+_iz_p(2.42,0,4.8)
+
 func _tk_izakaya(lot: Rect2) -> void:
 	iz_at = Vector2(lot.end.x, lot.position.y)
 	kit_house += 1
@@ -1615,7 +1634,7 @@ func _tk_izakaya(lot: Rect2) -> void:
 	# --- the body: dark panels on the ground floor, concrete above, a slab between.
 	# (Round 1 drew the body as two whole boxes: their fronts hid the entrance and the dining
 	# room. It is built round them instead.)
-	_iz_box("plate", 0.0, IZ_W, 0.0, 4.2, 0.85, IZ_D, steel)
+	_iz_interior()
 	_iz_box("plate", 0.0, 0.7, 0.0, 4.2, 0.0, 0.85, steel)
 	_iz_box("plate", 4.4, IZ_W, 0.0, 4.2, 0.0, 0.85, steel)
 	_iz_box("plate", 0.7, 4.4, 3.2, 4.2, 0.0, 0.85, steel)
@@ -1625,7 +1644,7 @@ func _tk_izakaya(lot: Rect2) -> void:
 	_iz_box("formwork", 0.6, 5.4, 7.45, top, 0.0, 3.25, concrete)
 	_iz_box("metal", -0.12, IZ_W + 0.12, 4.2, 4.5, -0.2, IZ_D, black)
 	_iz_box("metal", -0.08, IZ_W + 0.08, top, top + 0.35, -0.08, IZ_D + 0.08, black)
-	map._solid(_iz_p(IZ_W * 0.5, top * 0.5, IZ_D * 0.5), Vector3(IZ_W, top, IZ_D))
+	map._solid(_iz_p(IZ_W * 0.5, 6.1, IZ_D * 0.5), Vector3(IZ_W, 3.8, IZ_D))
 	tk_lots.append(lot)
 	# The left corner: vertical wooden slats over both storeys.
 	for k in range(6):
@@ -1637,10 +1656,8 @@ func _tk_izakaya(lot: Rect2) -> void:
 		var h := 0.1 * (k + 1)
 		_iz_box("concrete_steps" if map.mats.has("concrete_steps") else "formwork", 0.55, 4.6, 0.0, h, v0, 0.0, Color("3a3b3e"))
 		_tk_glow("softglow", _iz_p(2.575, h - 0.015, v0 - 0.005), Vector3(4.05, 0.02, 0.02), Color("ffd8a0"))
-	# The double glass door, the warm room behind it.
-	_iz_box("roomglow", 1.5, 3.4, 0.3, 2.75, 0.83, 0.85, warm)
-	_iz_box("glass", 1.5, 3.4, 0.3, 2.75, 0.8, 0.82, Color(1, 1, 1, 0.1))
-	for u in [1.5, 2.45, 3.4]:
+	# The sliding doors are parked behind the slatted walls.
+	for u in [1.5,3.4]:
 		_iz_box("metal", u - 0.035, u + 0.035, 0.3, 2.75, 0.76, 0.84, black)
 	_iz_box("metal", 1.5, 3.4, 2.72, 2.8, 0.76, 0.84, black)
 	# The noren over the door: four red cloths, a white ring with 麺 across them.
@@ -1964,6 +1981,14 @@ func _tk_building(lot: Rect2, inner: Rect2, edge: bool, centre: bool) -> void:
 	else:
 		map._part(paint, Vector3(mid.x, tall * 0.5, mid.y), Vector3(lot.size.x, tall, lot.size.y), tint)
 	map._solid(Vector3(mid.x, tall * 0.5, mid.y), Vector3(lot.size.x, tall, lot.size.y))
+	# Opaque buildings only. Keep the occlusion box inside the facade.
+	if paint != "wire":
+		var blocker := OccluderInstance3D.new()
+		var box := BoxOccluder3D.new()
+		box.size = Vector3(lot.size.x-0.4,tall-0.4,lot.size.y-0.4)
+		blocker.occluder = box
+		blocker.position = Vector3(mid.x,tall*0.5,mid.y)
+		map.add_child(blocker)
 	tk_lots.append(lot)
 	# (From v9) neon down a corner or two of many houses, and along the edge of the roof.
 	if paint != "wire" and map.random.randf() < 0.55:
@@ -2522,6 +2547,7 @@ func _tk_kit_commit() -> void:
 		for i in range(frames.size()):
 			many.set_instance_transform(i, frames[i])
 		var node := MultiMeshInstance3D.new()
+		node.lod_bias = 0.45
 		node.name = "Kit_" + str(key).replace("|", "_")
 		node.multimesh = many
 		node.visibility_range_end = KIT_RANGE_SHOP if name.begins_with("shop") else (CC0_RANGE if name.begins_with("cc_") else KIT_RANGE)
@@ -2788,6 +2814,7 @@ func _tk_video_screen(centre: Vector3, radius: float, low: float, tall: float, t
 			tool.set_uv(Vector2(u, 1.0 - float(k[1])))
 			tool.add_vertex(centre + out * radius + Vector3(0, low + float(k[1]) * tall, 0))
 	var wall := MeshInstance3D.new()
+	billboard = wall
 	wall.name = "NeoVideoWall"
 	video_centre = centre + Vector3(0, low + tall * 0.5, 0)
 	wall.mesh = tool.commit()
@@ -2817,6 +2844,7 @@ func _tk_video_screen(centre: Vector3, radius: float, low: float, tall: float, t
 		video_view.add_child(video)
 	# The spot over the film; with a film it only shows in its turn (_run_video).
 	ad_spot = NeoAd.new()
+	ad_spot.scale = Vector2(VIDEO_SIZE) / Vector2(NeoAd.WIDE, NeoAd.HIGH)
 	ad_spot.process_mode = Node.PROCESS_MODE_DISABLED
 	if video != null:
 		ad_spot.visible = false
@@ -2911,8 +2939,7 @@ func _tk_ads() -> void:
 				if film == "" and ResourceLoader.exists(AD_FILMS + name + ".ogv") and not "--no-films" in OS.get_cmdline_user_args():
 					film = AD_FILMS + name + ".ogv"
 			if film != "":
-				# (A film keeps its own sharpness: twice the picture of a drawn spot.)
-				px *= 2
+				# Match the display surface to its projected size at the crossing.
 				view.size = px
 				var player := VideoStreamPlayer.new()
 				player.stream = load(film)
@@ -2993,8 +3020,8 @@ func _tk_glints_commit() -> void:
 		lamp.shadow_enabled = false
 		lamp.light_volumetric_fog_energy = 0.0
 		lamp.distance_fade_enabled = true
-		lamp.distance_fade_begin = 40.0
-		lamp.distance_fade_length = 14.0
+		lamp.distance_fade_begin = 19.0
+		lamp.distance_fade_length = 9.0
 		map.add_child(lamp)
 	tk_glints.clear()
 
@@ -3125,7 +3152,7 @@ func _run_ads(on: bool, delta: float) -> void:
 		var entry: Dictionary = ad_views[ad_turn]
 		var last: float = entry.get("last", 0.0)
 		# (A film is shown at its own 30 pictures a second; a drawn spot at AD_FPS.)
-		if now - last >= 1.0 / (30.0 if entry.has("film") else AD_FPS) and _ad_seen(entry):
+		if now - last >= 1.0 / (18.0 if entry.has("film") else AD_FPS) and _ad_seen(entry):
 			if entry.has("spot"):
 				(entry.spot as TokyoAds).step(minf(now - last, 0.5) if last > 0.0 else 0.0)
 			(entry.view as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -3217,7 +3244,7 @@ func _tk_streets() -> void:
 		if absf(s) < 12.0:
 			continue
 		for way in [-1.0, 1.0]:
-			if s > -40.0:
+			if s > -40.0 and not (way>0 and s>10.0):
 				_tk_street_lamp(Vector3(way * 8.6, 0, s), Vector3(-way, 0, 0))
 			_tk_street_lamp(Vector3(s, 0, way * 8.6), Vector3(0, 0, -way))
 	# Cars: some parked, some crashed, a bus that will not leave.
@@ -3776,11 +3803,7 @@ func _tk_rail() -> void:
 	_tk_text("渋谷 SIM  ·  BAHNHOF", Vector3(-19, top + 5.4, 40.1), 0.0, 1.0, Color("2ff3ff"), 2.0)
 	map._part("plate", Vector3(-19, top + 5.4, 28.1), Vector3(12, 2.0, 0.3), Color("121418"))
 	_tk_text("渋谷 SIM  ·  BAHNHOF", Vector3(-19, top + 5.4, 27.9), PI, 1.0, Color("2ff3ff"), 2.0)
-	for k in range(3):
-		var x := -30.0 + k * 11.0
-		map._part("lacquer", Vector3(x, top + 1.9, 34), Vector3(10.6, 3.2, 2.9), Color("dcdcd8"))
-		_tk_glow("neon", Vector3(x, top + 1.0, 34), Vector3(10.62, 0.18, 2.92), Color("a64dff"))
-		_tk_glow("shopglow", Vector3(x, top + 2.3, 34), Vector3(10.0, 0.9, 2.94), Color("e8f0ff"))
+	preload("res://scripts/tokyo_heights.gd").new(self).build()
 	# The tunnels the line leaves through: black holes in the walls of the hall.
 	map._chunk("Hall", false)
 	map._part("plain", Vector3(-TK_HALL + 0.05, top + 2.5, 34), Vector3(0.1, 7.0, 7.5), Color("020202"))
@@ -3965,18 +3988,3 @@ func _tk_gates() -> void:
 					tk_ways.append({"kind": "walk", "look": "gate", "at": mouth, "path": [mouth - inward * 0.6, mouth + inward * 0.6], "land": mouth + inward * 4.0, "out": inward})
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		tk_gates.append(Vector3(corner.x * 66.0, 0, corner.y * 66.0))
-
-# ---------------------------------------------------------------- the rain of the simulation
-
-func _tk_rain() -> void:
-	# (v0.94, Henry: it no longer rains in the hall - the street stays wet. --tokyo-rain
-	# brings the rain back for pictures before and after.)
-	if not "--tokyo-rain" in OS.get_cmdline_user_args():
-		return
-	# (v0.91) RainFx: the drops lit by the neon they fall past, splashes and rings on the
-	# street, the roofs, the cars and the infected, a far layer, spray low over the street.
-	rain = RainFx.make({"name": "SimRain", "amount": 5000, "lifetime": 1.3, "half": RAIN_HALF, "height": 1.0,
-		"speed": [20.0, 24.0], "gravity": 0.0, "fall": Vector3(0.05, -1, 0.02), "width": 0.015, "length": 0.6,
-		"colour": Color(0.7, 0.78, 1.0, 0.26), "glow": 1.1, "far_amount": 1100, "splash_amount": 1500,
-		"mist_amount": 30, "mist_colour": Color(0.55, 0.52, 0.72, 0.045), "ground_y": origin.y, "top": 20.0, "fixed_fps": 60})
-	add_child(rain)

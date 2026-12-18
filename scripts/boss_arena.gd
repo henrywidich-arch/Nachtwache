@@ -319,8 +319,9 @@ func _hatch(cell: Vector2) -> void:
 		cube.size = Vector3(CELL * 0.5, 0.3, CELL)
 		shape.shape = cube
 		body.add_child(shape)
-		body.position = origin + c + Vector3(way * CELL * 0.25, -0.15, 0)
-		map.body.add_child.call_deferred(body)
+		# Own both halves immediately, even when a checkpoint replaces the map this frame.
+		body.position = c + Vector3(way * CELL * 0.25, -0.15, 0)
+		add_child(body)
 		bodies.append(shape)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.42, 0.1)

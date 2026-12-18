@@ -6,13 +6,13 @@ const BASE_FOV := 74.0
 ## slot: number key, the one of the weapon's kind (KINDS). price: cost in the weapon shop.
 ## flash: size of the muzzle flash.
 const WEAPONS := {
-	"rifle": {"label": "M4A4", "slot": 1, "price": 0, "sound": "shot", "magazine": 30, "reserve_max": 180, "reload_time": 1.75, "interval": 0.115, "damage": 28.0, "head_multiplier": 2.7, "spread": 0.011, "kick": 0.011, "flash": 1.0, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
+	"rifle": {"label": "M4A4", "slot": 1, "price": 0, "sound": "shot", "magazine": 30, "reserve_max": 180, "reload_time": 1.75, "interval": 0.115, "damage": 30.0, "head_multiplier": 2.7, "spread": 0.011, "kick": 0.011, "flash": 1.0, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
 	# The AK-47: harder hits, more kick. Parts: see ATTACHMENTS. cycle: its bolt carrier runs
 	# back with every shot and throws a rifle case from the port on the right (casing).
 	"ak": {"label": "AK-47", "slot": 1, "price": 300, "sound": "ak", "magazine": 30, "reserve_max": 180, "reload_time": 2.5, "interval": 0.1, "casing": "rifle", "cycle": true, "damage": 36.0, "head_multiplier": 2.6, "spread": 0.014, "kick": 0.014, "flash": 1.1, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
 	# The G36: the quickest and steadiest of the rifles, with a reload that sounds like no
 	# other's. Parts: see ATTACHMENTS. casing: a rifle case flies from its port on the right.
-	"g36": {"label": "G36", "slot": 1, "price": 450, "sound": "g36", "magazine": 30, "reserve_max": 240, "reload_time": 2.2, "interval": 0.08, "casing": "rifle", "damage": 35.0, "head_multiplier": 2.7, "spread": 0.0085, "kick": 0.009, "flash": 1.0, "cues": [[0.15, "g36_mag_out"], [0.62, "g36_mag_in"], [0.85, "g36_bolt"]]},
+	"g36": {"label": "G36", "slot": 1, "price": 450, "sound": "g36", "magazine": 30, "reserve_max": 240, "reload_time": 2.2, "interval": 0.08, "casing": "rifle", "damage": 33.0, "head_multiplier": 2.7, "spread": 0.0085, "kick": 0.009, "flash": 1.0, "cues": [[0.15, "g36_mag_out"], [0.62, "g36_mag_in"], [0.85, "g36_bolt"]]},
 	# The WIRBEL (tools/blender_make_wirbel.py): a rifle whose magazine is a drum of 45 rounds
 	# lying along the barrel on top; it turns on by one of its eight flutes with every shot
 	# (rotor: steps to a turn, see _rotor). In its numbers it lies between the AK and the
@@ -25,22 +25,22 @@ const WEAPONS := {
 	# twenty and kicks harder, and its reload is slow. Sold from round three. cycle: its
 	# charging handle runs back with the bolt at every shot and its trigger moves (as on the
 	# WIRBEL, without a drum). Parts: see ATTACHMENTS.
-	"falke": {"label": "FALKE SK-17", "slot": 1, "price": 650, "sound": "falke", "magazine": 20, "reserve_max": 160, "reload_time": 2.6, "interval": 0.1, "casing": "rifle", "damage": 46.0, "head_multiplier": 2.5, "spread": 0.0105, "kick": 0.0165, "flash": 1.25, "punch": 1.15, "settle": 0.55, "cycle": true, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
+	"falke": {"label": "FALKE SK-17", "slot": 1, "price": 650, "sound": "falke", "magazine": 20, "reserve_max": 160, "reload_time": 2.6, "interval": 0.1, "casing": "rifle", "damage": 45.0, "head_multiplier": 2.5, "spread": 0.0105, "kick": 0.0165, "flash": 1.25, "punch": 1.15, "settle": 0.55, "cycle": true, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
 	# (v0.95) The KOBALT (tools/blender_make_kobalt.py): the service carbine of the blue C.R.U.
 	# soldiers on the FALKE's frame, cobalt blue, a fine line of blue light laid into it, and a blue muzzle
 	# flash (flash_color). Fine-tuned between the G36 and the FALKE: quick (770 a minute) and
 	# steady, 32 rounds; its hits do less than the FALKE's, but it barely climbs, and its
 	# reload is the quickest of the rifles sold from round three. glow: the
 	# light in it glows up a little with every shot (WeaponView.glow_shot).
-	"kobalt": {"label": "KOBALT K-9", "slot": 1, "price": 560, "sound": "g36", "magazine": 32, "reserve_max": 224, "reload_time": 2.05, "interval": 0.078, "casing": "rifle", "damage": 33.0, "head_multiplier": 2.8, "spread": 0.0078, "kick": 0.0078, "flash": 0.9, "flash_color": "6fb8ff", "glow": true, "settle": 0.62, "cycle": true, "cues": [[0.15, "g36_mag_out"], [0.62, "g36_mag_in"], [0.85, "g36_bolt"]]},
-	"p90": {"label": "P90", "slot": 1, "price": 100, "sound": "p90", "magazine": 50, "reserve_max": 250, "reload_time": 2.15, "interval": 0.075, "damage": 23.0, "head_multiplier": 3.0, "spread": 0.016, "kick": 0.0072, "flash": 0.85},
+	"kobalt": {"label": "KOBALT K-9", "slot": 1, "price": 560, "sound": "g36", "magazine": 32, "reserve_max": 224, "reload_time": 2.05, "interval": 0.078, "casing": "rifle", "damage": 29.0, "head_multiplier": 2.8, "spread": 0.0078, "kick": 0.0078, "flash": 0.9, "flash_color": "6fb8ff", "glow": true, "settle": 0.62, "cycle": true, "cues": [[0.15, "g36_mag_out"], [0.62, "g36_mag_in"], [0.85, "g36_bolt"]]},
+	"p90": {"label": "P90", "slot": 1, "price": 100, "sound": "p90", "magazine": 50, "reserve_max": 250, "reload_time": 2.15, "interval": 0.075, "damage": 27.0, "head_multiplier": 3.0, "spread": 0.016, "kick": 0.0072, "flash": 0.85},
 	# cues: when in its reload each step is heard. Parts for it: see ATTACHMENTS.
-	"ump": {"label": "UMP45", "slot": 1, "price": 220, "sound": "ump", "magazine": 25, "reserve_max": 200, "reload_time": 2.3, "interval": 0.1, "damage": 31.0, "head_multiplier": 2.8, "spread": 0.013, "kick": 0.0095, "flash": 0.9, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
+	"ump": {"label": "UMP45", "slot": 1, "price": 220, "sound": "ump", "magazine": 25, "reserve_max": 200, "reload_time": 2.3, "interval": 0.1, "damage": 36.0, "head_multiplier": 2.8, "spread": 0.013, "kick": 0.0095, "flash": 0.9, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
 	# The MP7: small and very quick, its magazine in the pistol grip. It has no iron sights,
 	# only the rail on top: it is aimed along that, or through a sight (see ATTACHMENTS).
-	"mp7": {"label": "MP7", "slot": 1, "price": 280, "sound": "mp7", "magazine": 30, "reserve_max": 240, "reload_time": 2.0, "interval": 0.063, "damage": 24.0, "head_multiplier": 2.9, "spread": 0.012, "kick": 0.0068, "flash": 0.75, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
+	"mp7": {"label": "MP7", "slot": 1, "price": 280, "sound": "mp7", "magazine": 30, "reserve_max": 240, "reload_time": 2.0, "interval": 0.063, "damage": 25.0, "head_multiplier": 2.9, "spread": 0.012, "kick": 0.0068, "flash": 0.75, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
 	# quiet: a suppressed shot gives nobody the direction it came from.
-	"badger": {"label": "HONEY BADGER", "slot": 1, "price": 350, "quiet": true, "sound": "badger", "magazine": 30, "reserve_max": 210, "reload_time": 1.9, "interval": 0.082, "damage": 34.0, "head_multiplier": 2.6, "spread": 0.008, "kick": 0.0085, "flash": 0.4},
+	"badger": {"label": "HONEY BADGER", "slot": 1, "price": 350, "quiet": true, "sound": "badger", "magazine": 30, "reserve_max": 210, "reload_time": 1.9, "interval": 0.082, "damage": 32.0, "head_multiplier": 2.6, "spread": 0.008, "kick": 0.0085, "flash": 0.4},
 	# pellets: shots per blast, each doing `damage`. shells: loaded one at a time, `reload_time`
 	# each. punch: how hard the weapon slams back. settle: share of the muzzle climb that
 	# comes back down by itself. push: how fast a blast from close by throws back whoever
@@ -63,10 +63,10 @@ const WEAPONS := {
 	# 320 a second while it fires, 480 a magazine (the G18: 360 and 432).
 	"hornet": {"label": "HORNISSE MP-9", "slot": 2, "price": 380, "group": "sidearms", "sound": "hornet", "magazine": 30, "reserve_max": 180, "reload_time": 1.7, "interval": 0.049, "damage": 16.0, "head_multiplier": 2.4, "spread": 0.022, "kick": 0.0075, "flash": 0.7, "casing": "9mm", "buzz": 1.0, "cues": [[0.15, "mag_out"], [0.62, "mag_in"], [0.85, "bolt"]]},
 	"revolver": {"label": ".44 MAGNUM", "slot": 2, "price": 220, "group": "sidearms", "sound": "revolver", "magazine": 6, "reserve_max": 60, "reload_time": 2.4, "interval": 0.5, "damage": 110.0, "head_multiplier": 2.4, "spread": 0.006, "kick": 0.05, "flash": 1.5, "punch": 2.0, "settle": 0.8},
-	"autoshotgun": {"label": "AUTO-SCHROTFLINTE", "slot": 3, "price": 500, "group": "heavy", "sound": "autoshotgun", "magazine": 12, "reserve_max": 72, "reload_time": 2.0, "interval": 0.3, "damage": 17.0, "head_multiplier": 1.5, "spread": 0.085, "kick": 0.038, "flash": 2.0, "pellets": 10, "carry": [0.65, 0.4], "punch": 3.4, "settle": 0.7, "push": 4.5, "slam": 1.0},
+	"autoshotgun": {"label": "AUTO-SCHROTFLINTE", "slot": 3, "price": 500, "group": "heavy", "sound": "autoshotgun", "magazine": 12, "reserve_max": 72, "reload_time": 2.0, "interval": 0.3, "damage": 16.0, "head_multiplier": 1.5, "spread": 0.085, "kick": 0.038, "flash": 2.0, "pellets": 10, "carry": [0.65, 0.4], "punch": 3.4, "settle": 0.7, "push": 4.5, "slam": 1.0},
 	# scope: field of view through the sight. pierce: how many more bodies a bullet goes
 	# through. bolt: the action is worked by hand after every shot.
-	"sniper": {"label": "SCHARFSCHÜTZENGEWEHR", "slot": 3, "price": 450, "group": "heavy", "sound": "sniper", "magazine": 5, "reserve_max": 40, "reload_time": 2.6, "interval": 1.2, "damage": 260.0, "head_multiplier": 2.5, "spread": 0.03, "kick": 0.06, "flash": 1.6, "punch": 2.4, "settle": 0.85, "scope": 13.0, "pierce": 3, "bolt": true},
+	"sniper": {"label": "SCHARFSCHÜTZENGEWEHR", "slot": 3, "price": 450, "group": "heavy", "sound": "sniper", "magazine": 5, "reserve_max": 40, "reload_time": 2.6, "interval": 1.2, "damage": 260.0, "head_multiplier": 2.5, "spread": 0.03, "kick": 0.06, "flash": 1.6, "punch": 2.4, "settle": 0.85, "aim_spread": 0.18, "scope": 13.0, "pierce": 3, "bolt": true},
 	# grenade: fires 40 mm shells that go off where they land. The launcher is the M32 of
 	# Combat Arms: one shell a second (its shot takes as long), six in a revolving drum
 	# that is loaded shell by shell (drum: see DRUM; reload_time is one shell). draw:
@@ -75,15 +75,16 @@ const WEAPONS := {
 	# spin: seconds the barrels need to come up to speed before the first shot.
 	# The machine gun: a hundred rounds in the box and four boxes more. Shares its key with
 	# the minigun.
-	"mg": {"label": "MASCHINENGEWEHR", "slot": 3, "price": 800, "group": "heavy", "sound": "mg", "magazine": 100, "reserve_max": 400, "reload_time": 4.2, "interval": 0.085, "damage": 30.0, "head_multiplier": 2.2, "spread": 0.022, "kick": 0.0085, "flash": 1.2, "cues": [[0.14, "mag_out"], [0.6, "mag_in"], [0.86, "bolt"]]},
+	"mg": {"label": "MASCHINENGEWEHR", "slot": 3, "price": 800, "group": "heavy", "sound": "mg", "magazine": 100, "reserve_max": 400, "reload_time": 4.2, "interval": 0.085, "damage": 31.0, "head_multiplier": 2.2, "spread": 0.022, "kick": 0.0085, "flash": 1.2, "cues": [[0.14, "mag_out"], [0.6, "mag_in"], [0.86, "bolt"]]},
 	# The M21E (its id is mg2), the second machine gun: heavier rounds from a drum of 75 that
 	# hangs under it on the left and comes off whole. Shares its key with the machine gun and
 	# the minigun.
+	"adler": {"label": "ADLER MG 125", "slot": 3, "price": 1450, "group": "heavy", "sound": "mg2", "magazine": 125, "reserve_max": 250, "reload_time": 4.85, "interval": 0.08, "damage": 43.0, "head_multiplier": 2.2, "spread": 0.018, "kick": 0.012, "flash": 1.35, "cues": [[0.14, "mag_out"], [0.6, "mag_in"], [0.86, "bolt"]]},
 	"mg2": {"label": "M21E", "slot": 3, "price": 950, "group": "heavy", "sound": "mg2", "magazine": 75, "reserve_max": 300, "reload_time": 4.0, "interval": 0.09, "damage": 38.0, "head_multiplier": 2.2, "spread": 0.02, "kick": 0.011, "flash": 1.3, "cues": [[0.14, "mag_out"], [0.6, "mag_in"], [0.86, "bolt"]]},
 	"minigun": {"label": "MINIGUN", "slot": 3, "price": 1500, "group": "class", "sound": "minigun", "magazine": 200, "reserve_max": 600, "reload_time": 4.5, "interval": 0.045, "damage": 21.0, "head_multiplier": 1.8, "spread": 0.03, "kick": 0.0035, "flash": 1.1, "spin": 0.55},
 	# semi: one shot for every pull of the trigger. zoom and aim_spread: see ATTACHMENTS.
-	"m14": {"label": "M14", "slot": 1, "price": 320, "sound": "m14", "semi": true, "magazine": 20, "reserve_max": 140, "reload_time": 2.3, "interval": 0.2, "damage": 100.0, "head_multiplier": 2.6, "spread": 0.006, "kick": 0.028, "flash": 1.3, "punch": 1.6, "settle": 0.6, "zoom": 38.0, "aim_spread": 0.3, "pierce": 1},
-	"svd": {"label": "SVD DRAGUNOW", "slot": 3, "price": 650, "group": "heavy", "sound": "svd", "semi": true, "magazine": 10, "reserve_max": 60, "reload_time": 2.7, "interval": 0.38, "damage": 165.0, "head_multiplier": 2.4, "spread": 0.02, "kick": 0.04, "flash": 1.4, "punch": 1.8, "settle": 0.85, "scope": 15.0, "pierce": 1},
+	"m14": {"label": "M14", "slot": 1, "price": 320, "sound": "m14", "semi": true, "magazine": 20, "reserve_max": 140, "reload_time": 2.3, "interval": 0.2, "damage": 93.0, "head_multiplier": 2.6, "spread": 0.006, "kick": 0.028, "flash": 1.3, "punch": 1.6, "settle": 0.6, "zoom": 38.0, "aim_spread": 0.3, "pierce": 1},
+	"svd": {"label": "SVD DRAGUNOW", "slot": 3, "price": 650, "group": "heavy", "sound": "svd", "semi": true, "magazine": 10, "reserve_max": 60, "reload_time": 2.7, "interval": 0.38, "damage": 165.0, "head_multiplier": 2.4, "spread": 0.02, "kick": 0.04, "flash": 1.4, "punch": 1.8, "settle": 0.85, "aim_spread": 0.32, "scope": 15.0, "pierce": 1},
 	# The weapons of the group "class" are the special weapons of the classes
 	# (Skills.CLASSES): neither sold nor found.
 	# flame: no bullets but a stream of fire (see _flame); its magazine is its tank.
@@ -93,14 +94,14 @@ const WEAPONS := {
 	# a second a bullet throws back whoever is still standing after it, at any distance.
 	# ricochet: how often a bullet glances off walls, floors and shields, looking for the
 	# next body (see _ricochet). Two shots and a long reload have to be worth it.
-	"nitro": {"label": "DOPPELBÜCHSE .600", "slot": 3, "price": 650, "group": "heavy", "sound": "nitro", "semi": true, "magazine": 2, "reserve_max": 36, "reload_time": 2.0, "interval": 0.25, "damage": 600.0, "head_multiplier": 1.8, "spread": 0.012, "kick": 0.085, "flash": 1.9, "punch": 3.0, "settle": 0.85, "zoom": 42.0, "aim_spread": 0.3, "special": 1.5, "pierce": 3, "burning": 5.0, "blow": 8.0, "ricochet": 2},
+	"nitro": {"label": "DOPPELBÜCHSE .600", "slot": 3, "price": 650, "group": "heavy", "sound": "nitro", "semi": true, "magazine": 2, "reserve_max": 36, "reload_time": 2.0, "interval": 0.25, "damage": 475.0, "head_multiplier": 1.8, "spread": 0.012, "kick": 0.085, "flash": 1.9, "punch": 3.0, "settle": 0.85, "zoom": 42.0, "aim_spread": 0.3, "special": 1.5, "pierce": 2, "blow": 8.0, "ricochet": 1},
 	# shield: share of its damage that goes through a shield. armour: share of what a
 	# soldier's armour stops that it still stops against this weapon.
-	"fifty": {"label": "M107 KALIBER .50", "slot": 3, "price": 900, "group": "class", "sound": "fifty", "semi": true, "magazine": 5, "reserve_max": 30, "reload_time": 3.4, "interval": 0.7, "damage": 520.0, "head_multiplier": 2.0, "spread": 0.03, "kick": 0.075, "flash": 2.0, "punch": 3.0, "settle": 0.9, "scope": 11.0, "pierce": 4, "shield": 1.0, "armour": 0.0}
+	"fifty": {"label": "M107 KALIBER .50", "slot": 3, "price": 900, "group": "class", "sound": "fifty", "semi": true, "magazine": 5, "reserve_max": 30, "reload_time": 3.4, "interval": 0.7, "damage": 520.0, "head_multiplier": 2.0, "spread": 0.03, "kick": 0.075, "flash": 2.0, "punch": 3.0, "settle": 0.9, "aim_spread": 0.22, "scope": 11.0, "pierce": 4, "shield": 1.0, "armour": 0.0}
 }
 ## Shots with these sounds are suppressed (what a co-op guest's shot is known by).
 const QUIET_SOUNDS := ["badger", "ump_sil", "ak_sil", "g36_sil", "mp7_sil", "hornet_sil", "wirbel_sil", "falke_sil"]
-const ORDER := ["rifle", "ak", "g36", "wirbel", "falke", "kobalt", "p90", "ump", "mp7", "badger", "m14", "shotgun", "pistol", "usp", "g18", "hornet", "revolver", "deagle", "autoshotgun", "sniper", "svd", "launcher", "mg", "mg2", "minigun", "flamer", "nitro", "fifty"]
+const ORDER := ["rifle", "ak", "g36", "wirbel", "falke", "kobalt", "p90", "ump", "mp7", "badger", "m14", "shotgun", "pistol", "usp", "g18", "hornet", "revolver", "deagle", "autoshotgun", "sniper", "svd", "launcher", "mg", "mg2", "minigun", "flamer", "nitro", "fifty", "adler"]
 ## The three kinds of weapon: the key that takes one in hand, what the interface calls
 ## it, and the shop lists whose weapons are of that kind. Two primary slots come issued;
 ## a single sling adds a third. Heavy weapons and purchased sidearms keep one slot each.
@@ -112,6 +113,7 @@ const KINDS := {
 	# neither bought nor found and takes no ammunition; what it holds is its charge.
 	"special": {"key": 5, "label": "SPEZIALWAFFE", "groups": ["class"]}
 }
+const Ballistics := preload("res://scripts/weapon_balance.gd")
 ## The rifles whose bullets go on through the first body with the ability for it.
 const RIFLES := ["rifle", "ak", "g36", "wirbel", "falke", "kobalt", "badger"]
 ## What charges the special weapon, as a share of a full load: a kill by the kind of enemy
@@ -131,10 +133,9 @@ const THROW_GROUP_KEY := 4
 const THROWABLES := ["grenade", "flashbang", "molotov", "heal", "claymore", "medpack"]
 ## What the workbench does to a weapon, line by line. key: where the weapon's record keeps
 ## the level of the line ("level" is the damage, as it always was). prices: one for each
-## level, before the difficulty's factor. step: what one level gives (damage: per shot;
-## the others: a share).
+## level, before the difficulty's factor. Damage steps depend on the weapon profile.
 const UPGRADES := {
-	"damage": {"label": "SCHADEN", "key": "level", "prices": [250, 250, 250], "step": 10.0},
+	"damage": {"label": "SCHADEN", "key": "level", "prices": [250, 250, 250]},
 	"mags": {"label": "MAGAZIN", "key": "mags", "prices": [200], "step": 0.5},
 	"pouch": {"label": "MUNITION", "key": "pouch", "prices": [150, 220], "step": 0.25},
 	"drill": {"label": "NACHLADEN", "key": "drill", "prices": [180, 260], "step": 0.12},
@@ -263,13 +264,9 @@ const DRUM := {"open": [2.1, 0.134, "m32_open"], "load": [1.0, 0.4, "m32_shell"]
 ## Seconds after a shot until the drum has turned on to the next chamber.
 const DRUM_TURN := 0.16
 ## A blast of shot: SHOT_CORE of its pellets fly in an inner ring that reaches SHOT_CORE_REACH
-## of the cone, the rest in an outer ring up to its edge. Shot has its full force up to
-## SHOT_FULL metres and loses it over the next SHOT_FADE, down to SHOT_LEAST of it.
+## of the cone, the rest in an outer ring up to its edge.
 const SHOT_CORE := 0.4
 const SHOT_CORE_REACH := 0.45
-const SHOT_FULL := 8.0
-const SHOT_FADE := 18.0
-const SHOT_LEAST := 0.33
 ## Scripted checks fire dead centre. A bot night that is to judge weapons against each
 ## other lets them scatter as a player's shots do (--bot-scatter sets this).
 static var scatter_in_checks := false
@@ -290,6 +287,7 @@ var view_light: ViewLight
 var left_flash: Node3D
 var left_flash_left := 0.0
 var flashlight: SpotLight3D
+var last_harm := ""
 var health := 100.0
 ## Health comes back by itself: REGEN_DELAY seconds after the last hit, REGEN_RATE a
 ## second, up to REGEN_CAP - no further, so that the dressings, the medkits and the heal
@@ -477,6 +475,7 @@ var throw_pose := 0.0
 ## The Leech that is hanging on to this survivor, if any.
 var clung_by: Infected
 var reload_left := 0.0
+var reload_span := 0.0
 var reload_cue := 0
 var shot_cooldown := 0.0
 ## The trigger has not been let go since the last shot: a weapon that fires single shots
@@ -562,6 +561,8 @@ var jolt := 0.0
 var reload_pose := 0.0
 var hurt_amount := 0.0
 var acid_amount := 0.0
+var breath_time := 0.0
+var rest_mix := 0.0
 var bob_time := 0.0
 var step_time := 0.0
 var flash_left := 0.0
@@ -630,7 +631,7 @@ func toggle_flashlight() -> void:
 func _ready() -> void:
 	collision_layer = 2
 	# World, infected and railings.
-	collision_mask = 1 | 4 | 16
+	collision_mask = 1 | 4 | 16 | Mycelium.WALL
 	floor_snap_length = 0.25
 	shake_noise.frequency = 1.6
 	var capsule := CapsuleShape3D.new()
@@ -684,6 +685,7 @@ func _ready() -> void:
 func _build_weapon() -> void:
 	weapon_models["rifle"] = WeaponView.build_gun("rifle")
 	weapon_models["mg"] = WeaponView.build_gun("mg")
+	weapon_models["adler"] = WeaponView.build_gun("adler")
 	weapon_models["mg2"] = WeaponView.build_gun("mg2")
 	weapon_models["g36"] = WeaponView.build_gun("g36")
 	weapon_models["p90"] = WeaponView.build_p90()
@@ -823,9 +825,11 @@ func raise(id: String, line: String) -> void:
 func damage_of(id: String, preview: String = "") -> float:
 	var data: Dictionary = WEAPONS[id]
 	var level := upgrade(id, "damage") + int(preview == "damage")
-	if data.has("flame") or data.has("grenade"):
+	if data.has("grenade"):
+		return Throwable.SHELL_DAMAGE * (1.0 + UPGRADE_SHARE * level)
+	if data.has("flame"):
 		return float(data.damage) * (1.0 + UPGRADE_SHARE * level)
-	return float(data.damage) * (1.0 + rare(id, "damage")) + float(UPGRADES.damage.step) * level / int(data.get("pellets", 1))
+	return Ballistics.per_round(id, data_for(id, preview), level)
 
 ## Seconds a reload of a weapon takes: quicker with the sweeper's hands and the workbench.
 func reload_of(id: String, preview: String = "") -> float:
@@ -1012,7 +1016,7 @@ func throw(kind: String) -> void:
 	body.global_position = _throw_origin()
 	body.linear_velocity = -camera.global_basis.z * 14.0 + Vector3.UP * 3.2 + velocity * 0.5
 	body.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
-	game.sounds.play_sound("swipe", -3.0, 1.5)
+	game.sounds.play_sound("push_swing", -5.0, 1.4)
 
 ## A blow with the weapon: whoever stands right in front is hurt a little, thrown back a
 ## step and reels for a moment. In a co-op match the host works out what it does.
@@ -1041,8 +1045,15 @@ func melee() -> void:
 	shot_cooldown = maxf(shot_cooldown, 0.35)
 	# A light weapon whips out at once; a heavy one is heard when it comes round.
 	if float(motion.windup) < 0.1:
-		game.sounds.play_sound("swipe", -1.0, 0.85)
+		game.sounds.play_sound("push_swing")
+	# (2026-12-13, Henry: the blow used to sound like an infected's.) The effort in the voice
+	# of whoever the player is, not every time.
+	if randf() < PUSH_VOICE:
+		var look: Dictionary = SoldierVisual.LOOKS.get(game.kit.who(), {})
+		game.sounds.play_sound("push_female" if str(look.get("voice", "")).ends_with("female") else "push_male")
 	_advance_melee(0.0)
+
+const PUSH_VOICE := 0.75
 
 ## Seconds from the key to the moment the blow lands.
 func melee_windup(id: String) -> float:
@@ -1069,7 +1080,7 @@ func _advance_melee(delta: float) -> void:
 	var windup := float(motion.windup)
 	if windup >= 0.1 and before < windup and melee_time >= windup:
 		# Coming round: the rush of air of a heavy weapon.
-		game.sounds.play_sound("swing_heavy" if float(motion.weight) >= 0.7 else "swipe", -1.0, 0.95)
+		game.sounds.play_sound("swing_heavy" if float(motion.weight) >= 0.7 else "push_swing", -1.0, 0.95)
 	if melee_pending and melee_time >= melee_windup(melee_kind):
 		melee_pending = false
 		_melee_strike(MELEE_WEAPONS[melee_kind])
@@ -1112,8 +1123,9 @@ func _melee_strike(blade: Dictionary) -> void:
 			break
 	# The gnomes of the Weed high, which only this machine sees.
 	struck += WeedVisions.melee(game, global_position, ahead, float(blade.reach), float(blade.damage))
+	struck += game.mycelium.struck(global_position, ahead, float(blade.reach), float(blade.damage))
 	if struck > 0:
-		game.sounds.play_sound("melee_blade" if bool(motion.edged) else ("melee_heavy" if weight >= 0.7 else "melee"), 0.0, randf_range(0.94, 1.04))
+		game.sounds.play_sound("melee_blade" if bool(motion.edged) else ("melee_heavy" if weight >= 0.7 else ("push_hit" if melee_kind == "bash" else "melee")), 0.0, randf_range(0.94, 1.04))
 		game.hud.hit_marker(false)
 		trauma = minf(1.0, trauma + 0.16 + 0.34 * weight)
 		# The weapon sticks in the blow for a moment.
@@ -1239,10 +1251,13 @@ func data_for(id: String, preview: String = "") -> Dictionary:
 	var record: Dictionary = inventory[id]
 	var on: Dictionary = record.get("fitted", {})
 	var steadied := upgrade(id, "brace") + int(preview == "brace")
-	if on.is_empty() and steadied == 0 and not record.has("rare") and not _skinned(id):
+	var heat := upgrade(id, "damage") + int(preview == "damage") if id == "nitro" else 0
+	if heat < 2 and on.is_empty() and steadied == 0 and not record.has("rare") and not _skinned(id):
 		return WEAPONS[id]
 	if preview != "" or not record.has("tuned"):
 		var data: Dictionary = (WEAPONS[id] as Dictionary).duplicate()
+		if heat >= 2:
+			data["burning"] = 4.0 if heat >= 3 else 2.5
 		data["kick"] = float(data.kick) * (1.0 - float(UPGRADES.brace.step) * steadied) * (1.0 - rare(id, "steady"))
 		# (What a rare weapon has of its own: see rare.)
 		data["spread"] = float(data.spread) * (1.0 - rare(id, "steady"))
@@ -1627,6 +1642,7 @@ func equip_weapon(id: String, silent: bool = false) -> bool:
 		before_special = current_weapon
 	# Cancelling a reload never transfers rounds; each weapon owns its ammo.
 	reload_left = 0
+	reload_pose = 0.0
 	loading_shells = false
 	drum_phase = ""
 	drum_shot = -1.0
@@ -1770,6 +1786,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("reload"):
 			start_reload()
 		return
+	if game.sandbox.on:
+		if event.is_action_pressed("test_flight") and not event.is_echo():
+			game.sandbox.toggle_flight()
+			return
+		if game.sandbox.flying and (event.is_action("jump") or event.is_action("crouch")):
+			return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var factor := 1.0
 		if Input.is_action_pressed("aim"):
@@ -1829,8 +1851,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		ready_throw("claymore")
 	if event.is_action_pressed("place_medpack") and not event.is_echo():
 		ready_throw("medpack")
-	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		_cycle(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+	if event.is_action_pressed("cycle_prev"):
+		_cycle(-1)
+	elif event.is_action_pressed("cycle_next"):
+		_cycle(1)
 
 func _physics_process(delta: float) -> void:
 	buff_left = maxf(0.0, buff_left - delta)
@@ -1923,7 +1947,7 @@ func _physics_process(delta: float) -> void:
 			game.sounds.play_sound("shell_in")
 			if ammo < magazine_size() and reserve > 0:
 				# The workbench's drill makes every shell quicker.
-				reload_left = float(WEAPONS[current_weapon].reload_time) * (1.0 - float(UPGRADES.drill.step) * upgrade(current_weapon, "drill"))
+				reload_left = reload_of(current_weapon)
 			else:
 				loading_shells = false
 				if chamber_empty:
@@ -1933,7 +1957,7 @@ func _physics_process(delta: float) -> void:
 	elif reload_left > 0:
 		reload_left = maxf(0, reload_left - delta)
 		# Magazine out, magazine in, bolt: each step is heard and nudges the weapon.
-		var done := 1.0 - reload_left / float(WEAPONS[current_weapon].reload_time)
+		var done := reload_progress()
 		var cues: Array = WEAPONS[current_weapon].get("cues", RELOAD_CUES)
 		while reload_cue < cues.size() and done >= float(cues[reload_cue][0]):
 			game.sounds.play_sound(cues[reload_cue][1])
@@ -1975,12 +1999,16 @@ func _physics_process(delta: float) -> void:
 	if game.skills.has("guardian_speed") and _mate_down():
 		speed *= 1.0 + game.skills.value("guardian_speed")
 	# Deep water (HiveAreale.run_waters): every step a struggle as well.
-	speed *= wade * game.kit.pace()
+	speed *= wade * game.kit.pace() * game.mycelium.hold(global_position)
 	if clung_by != null:
 		# With a Leech hanging on, every step is a struggle (lost in v0.68's new movement).
 		speed *= 0.55
 		trauma = maxf(trauma, 0.28)
-	var traversing: bool = movement.step(delta, direction, speed, blocked)
+	var traversing := false
+	if game.sandbox.on and game.sandbox.flying and not down:
+		game.sandbox.fly_step(delta,input,blocked)
+	else:
+		traversing = movement.step(delta, direction, speed, blocked)
 	if traversing:
 		aiming = false
 	_update_mist(delta)
@@ -2005,6 +2033,8 @@ func _physics_process(delta: float) -> void:
 	if scoped > 0.6:
 		weapon.hide()
 	var zoom := float(sights.get("scope", sights.get("zoom", 50.0))) if aiming else (BASE_FOV + 5.0 if sprint and moving else BASE_FOV)
+	if movement.dash_left > 0.0:
+		zoom = BASE_FOV + 9.0 * sin(PI * movement.dash_left / movement.DASH_TIME)
 	camera.fov = lerpf(camera.fov, zoom, minf(1, delta * 11))
 
 ## The pointer gate is supplied by locomotion; both triggers share the same input path.
@@ -2067,7 +2097,7 @@ func _spin(delta: float, firing: bool) -> void:
 ## follows the finger.
 func _rotor(delta: float) -> void:
 	var data: Dictionary = WEAPONS[current_weapon]
-	var done := 1.0 - reload_left / float(data.reload_time) if reload_left > 0.0 and not loading_shells else 1.0
+	var done := reload_progress() if reload_left > 0.0 and not loading_shells else 1.0
 	if done < 1.0:
 		rotor_speed = 0.0
 		# The full drum goes in with its index mark at the top of its window.
@@ -2158,6 +2188,7 @@ func _flame(data: Dictionary) -> void:
 		else:
 			game.counters.burnt(damage)
 			game.scorch(enemy, damage, to.normalized(), null, 2.5, game.skills.value("fire_tame") > 0.0)
+	game.mycelium.burn(origin, ahead, FLAME_REACH, damage_of(current_weapon))
 	if (touched or wasted) and flame_mark <= 0.0:
 		flame_mark = 0.3
 		game.hud.hit_marker(false, not touched, not touched)
@@ -2191,7 +2222,7 @@ func _show_flame(on: bool) -> void:
 	if on:
 		flame_stream.global_position = _visible_muzzle()
 		flame_stream.global_basis = camera.global_basis
-		flame_light.light_energy = 2.2 + randf() * 0.9
+		flame_light.light_energy = 2.65 * FireLook.flicker(0.0) if FireLook.on() else 2.2 + randf() * 0.9
 	flame_stream.emitting = on
 	flame_light.visible = on
 	if on and not flame_voice.playing and not game.sounds.hush:
@@ -2236,14 +2267,10 @@ static func shot_pattern(pellets: int, spread: float) -> Array[Vector2]:
 			out.append(Vector2.from_angle(angle) * spread * float(ring[1]) * randf_range(0.55, 1.0))
 	return out
 
-## The share of its force shot still has at a distance.
-static func shot_force(distance: float) -> float:
-	return clampf(1.0 - (distance - SHOT_FULL) / SHOT_FADE, SHOT_LEAST, 1.0)
-
 ## Whether shot goes on through a body: through the soft ones. A soldier's armour stops it,
 ## and so do the Crusher, the Stalker and the Prowler - too much of them, shell or no shell.
 static func lets_shot_through(enemy: Infected) -> bool:
-	return not enemy.spec.get("human", false) and not enemy.kind in ["crusher", "stalker", "prowler"] and not enemy.hardened()
+	return not enemy.spec.get("human", false) and not enemy.kind in ["crusher", "stalker", "prowler", "bear", "bio_beast"] and not enemy.hardened()
 
 ## Shot goes on through a soft body: each pellet carries a share of its force into the
 ## next body behind, and a smaller one into the one behind that (the weapon's `carry`).
@@ -2251,8 +2278,8 @@ static func lets_shot_through(enemy: Infected) -> bool:
 ## stops it, and a body that lets nothing through is the last one it reaches. Returns
 ## where the pellet finally stops.
 func _carry(data: Dictionary, direction: Vector3, first: Infected, struck: Dictionary, origin: Vector3, from: Vector3) -> Vector3:
-	var through: Array[RID] = [get_rid(), first.get_rid(), first.head_box.get_rid()]
-	var pellets := int(data.pellets)
+	var through: Array[RID] = [get_rid()]
+	through.append_array(first.hit_rids())
 	var stop := from
 	for share: float in data.carry:
 		var query := PhysicsRayQueryParameters3D.create(from, from + direction * 40.0, 1 | 4 | 8, through)
@@ -2270,7 +2297,7 @@ func _carry(data: Dictionary, direction: Vector3, first: Infected, struck: Dicti
 		if enemy.blocks(direction):
 			return stop
 		var headshot := enemy.head_struck(head_zone, stop)
-		var damage: float = (float(data.damage) + weapon_level * (10.0 / pellets)) * share * shot_force(origin.distance_to(stop))
+		var damage: float = Ballistics.at_distance(current_weapon, data, weapon_level, origin.distance_to(stop)) * share
 		if headshot:
 			damage *= maxf(1.0, float(data.head_multiplier) * float(enemy.spec.head_factor))
 		damage *= enemy.hide_share(stop) * _bonus(data, enemy, headshot)
@@ -2281,15 +2308,15 @@ func _carry(data: Dictionary, direction: Vector3, first: Infected, struck: Dicti
 		struck[enemy] = entry
 		if not lets_shot_through(enemy):
 			return stop
-		through.append(enemy.get_rid())
-		through.append(enemy.head_box.get_rid())
+		through.append_array(enemy.hit_rids())
 	return stop
 
 ## A heavy bullet goes on through the body it hit: whoever stands behind is struck too,
 ## a little less hard each time. Returns where the bullet finally stops.
 func _pierce(data: Dictionary, passes: int, direction: Vector3, first: Infected, struck: Dictionary, from: Vector3) -> Vector3:
 	pierce_wall = {}
-	var through: Array[RID] = [get_rid(), first.get_rid(), first.head_box.get_rid()]
+	var through: Array[RID] = [get_rid()]
+	through.append_array(first.hit_rids())
 	var force := 0.75
 	var stop := from
 	for i in range(passes):
@@ -2309,7 +2336,7 @@ func _pierce(data: Dictionary, passes: int, direction: Vector3, first: Infected,
 			return stop
 		var enemy := target as Infected
 		var headshot := enemy.head_struck(head_zone, stop)
-		var damage: float = float(data.damage) * force
+		var damage := Ballistics.at_distance(current_weapon, data, weapon_level, camera.global_position.distance_to(stop)) * force
 		if headshot:
 			damage *= maxf(1.0, float(data.head_multiplier) * float(enemy.spec.head_factor))
 		damage *= enemy.hide_share(stop) * _bonus(data, enemy, headshot)
@@ -2318,8 +2345,7 @@ func _pierce(data: Dictionary, passes: int, direction: Vector3, first: Infected,
 		entry.headshot = entry.headshot or headshot
 		struck[enemy] = entry
 		game.fx.blood(stop, direction, true)
-		through.append(enemy.get_rid())
-		through.append(enemy.head_box.get_rid())
+		through.append_array(enemy.hit_rids())
 		force *= 0.75
 	return stop
 
@@ -2329,8 +2355,8 @@ func _pierce(data: Dictionary, passes: int, direction: Vector3, first: Infected,
 func _ricochet(data: Dictionary, hit: Dictionary, direction: Vector3, struck: Dictionary) -> void:
 	var skip: Array[RID] = [get_rid()]
 	for enemy: Infected in struck:
-		skip.append(enemy.get_rid())
-		skip.append(enemy.head_box.get_rid())
+		skip.append_array(enemy.hit_rids())
+	var travelled := camera.global_position.distance_to(hit.position)
 	var force := BOUNCE_FORCE
 	var way := direction
 	for i in range(int(data.ricochet)):
@@ -2339,8 +2365,7 @@ func _ricochet(data: Dictionary, hit: Dictionary, direction: Vector3, struck: Di
 		if stopper.has_meta("infected"):
 			stopper = stopper.get_meta("infected")
 		if stopper is Infected:
-			skip.append((stopper as Infected).get_rid())
-			skip.append((stopper as Infected).head_box.get_rid())
+			skip.append_array((stopper as Infected).hit_rids())
 		var normal: Vector3 = hit.normal
 		if normal.length() < 0.5:
 			return
@@ -2349,11 +2374,16 @@ func _ricochet(data: Dictionary, hit: Dictionary, direction: Vector3, struck: Di
 		game.sounds.play_at("bolt", from, -2.0, randf_range(1.2, 1.5))
 		hit = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * BOUNCE_REACH, 1 | 4 | 8, skip))
 		var stop: Vector3 = from + way * BOUNCE_REACH if hit.is_empty() else hit.position
-		game.fx.fire_trail(from, stop)
-		game.net.send_fire_trail(from, stop)
+		travelled += from.distance_to(stop)
+		if data.has("burning"):
+			game.fx.fire_trail(from, stop)
+			game.net.send_fire_trail(from, stop)
+		else:
+			game.fx.tracer(from, stop)
 		if hit.is_empty():
 			return
-		game.fx.fire_hit(stop, hit.normal)
+		if data.has("burning"):
+			game.fx.fire_hit(stop, hit.normal)
 		var target: Object = hit.collider
 		var head_zone: bool = target.has_meta("infected")
 		if head_zone:
@@ -2361,7 +2391,7 @@ func _ricochet(data: Dictionary, hit: Dictionary, direction: Vector3, struck: Di
 		if target is Infected and not (target as Infected).blocks(way):
 			var enemy := target as Infected
 			var headshot := enemy.head_struck(head_zone, stop)
-			var damage: float = (float(data.damage) + weapon_level * 10.0) * force
+			var damage := Ballistics.at_distance(current_weapon, data, weapon_level, travelled) * force
 			if headshot:
 				damage *= maxf(1.0, float(data.head_multiplier) * float(enemy.spec.head_factor))
 			struck[enemy] = {"damage": damage * enemy.hide_share(stop) * _bonus(data, enemy, headshot), "headshot": headshot, "direction": way, "through": false}
@@ -2419,6 +2449,12 @@ func _animate_weapon(delta: float, aiming: bool, sprinting: bool, moving: bool) 
 	var angles: Vector3 = (view.hip_angles as Vector3) * (PI / 180.0) * (1.0 - aimed)
 	if not inventory[current_weapon].get("fitted", {}).has("sight"):
 		angles += (view.get("aim_angles", Vector3.ZERO) as Vector3) * (PI / 180.0) * aimed
+	# A slight rise through the wrist while idle. Keep sights and action poses stable.
+	breath_time = fmod(breath_time + delta * 1.68, TAU)
+	rest_mix = lerpf(rest_mix, 1.0 if not moving and not sprinting and reload_left <= 0.0 and is_on_floor() else 0.0, 1.0 - exp(-delta * 6.0))
+	var rest := rest_mix * (1.0 - aimed)
+	target += Vector3(0.0016 * sin(breath_time - 0.7), 0.0026 * sin(breath_time), 0.0014 * cos(breath_time)) * rest
+	angles.z += 0.004 * sin(breath_time + 0.6) * rest
 	target += Vector3(0.012, -0.04, 0.035) * sprint_blend
 	angles += Vector3(-0.22, 0.45, -0.14) * sprint_blend
 	if moving:
@@ -2445,12 +2481,15 @@ func _animate_weapon(delta: float, aiming: bool, sprinting: bool, moving: bool) 
 		# Held low and tilted while the shells go in, one nudge per shell.
 		reload_pose = move_toward(reload_pose, 1.0, delta * 5.0)
 	elif reload_left > 0:
-		reload_pose = sin((1.0 - reload_left / float(WEAPONS[current_weapon].reload_time)) * PI)
+		reload_pose = sin(reload_progress() * PI)
 	else:
 		reload_pose = move_toward(reload_pose, 0.0, delta * 5.0)
 	if reload_pose > 0.0:
 		var low := Vector3(0.02, -0.075, 0.02) if loading_shells or WEAPONS[current_weapon].has("shells") else Vector3(0.025, -0.12, 0.03)
 		var turn := Vector3(0.3, 0.2, -0.75) if loading_shells or WEAPONS[current_weapon].has("shells") else Vector3(0.55, 0.25, -0.6)
+		if kind_of(current_weapon) == "secondary" and not is_akimbo():
+			low = Vector3(-0.035, 0.045, -0.035)
+			turn = Vector3(0.26, 0.32, -0.48)
 		var lift: Vector3 = view.get("reload_low", low)
 		var roll: Vector3 = view.get("reload_turn", turn)
 		if drum_phase != "" and view.has("load_low"):
@@ -2458,6 +2497,9 @@ func _animate_weapon(delta: float, aiming: bool, sprinting: bool, moving: bool) 
 			var filling := smoothstep(0.5, 0.95, drum_done()) if drum_phase == "open" else 1.0
 			lift = lift.lerp(view.load_low, filling)
 			roll = roll.lerp(view.load_turn, filling)
+		# Bring the receiver into view, away from the near plane.
+		if current_weapon in RIFLES or current_weapon in ["ump", "mg", "mg2", "adler"]:
+			lift += Vector3(-0.012, 0.025, -0.055)
 		target += lift * reload_pose
 		angles += roll * reload_pose
 	# A magazine that really leaves the weapon, and the hand that changes it.
@@ -2465,13 +2507,21 @@ func _animate_weapon(delta: float, aiming: bool, sprinting: bool, moving: bool) 
 	if clip != null:
 		var done := 1.0
 		if reload_left > 0.0 and not loading_shells:
-			done = 1.0 - reload_left / float(WEAPONS[current_weapon].reload_time)
-		var step: Dictionary = WeaponView.reload_step(current_weapon, done)
+			done = reload_progress()
+		var belted := current_weapon in ["mg", "adler"]
+		var refill := mini(magazine_size(), ammo + reserve) if belted and done < 1.0 else ammo
+		var step: Dictionary = WeaponView.reload_step(current_weapon, done, refill)
 		clip.position = step.magazine
-		(weapon.get_node("Support") as Node3D).position = step.hand
+		var support := weapon.get_node("Support") as Node3D
+		WeaponView.pose_support(support, step)
 		# A belt-fed gun: the rounds of its belt move on with the shots, fewer as the box empties.
 		belt_clock += delta
-		WeaponView.pose_belt(weapon, ammo, belt_clock, done)
+		if belted:
+			var drive := Vector2(-sway.x, sway.y) * 0.42
+			if moving:
+				drive += Vector2(sin(bob_time), 0.55 * cos(bob_time * 2.0)) * (0.008 if sprinting else 0.004) * loose
+			drive += Vector2(0.009, -0.005) * landing
+			WeaponView.pose_belt(weapon, ammo, belt_clock, done, delta, drive, refill)
 	# The WIRBEL: its drum turns, its bolt runs back, its trigger is pulled. The FALKE (cycle):
 	# its charging handle and its trigger.
 	if WEAPONS[current_weapon].has("rotor") or WEAPONS[current_weapon].has("cycle"):
@@ -2484,7 +2534,7 @@ func _animate_weapon(delta: float, aiming: bool, sprinting: bool, moving: bool) 
 	if WeaponView.MODELS.has(current_weapon) and WeaponView.MODELS[current_weapon].has("open"):
 		var barrels := weapon.find_child("Barrels", true, false) as Node3D
 		if barrels != null:
-			var done := 1.0 - reload_left / float(WEAPONS[current_weapon].reload_time) if reload_left > 0.0 else 1.0
+			var done := reload_progress() if reload_left > 0.0 else 1.0
 			barrels.rotation.x = deg_to_rad(float(WeaponView.MODELS[current_weapon].open)) * smoothstep(0.08, 0.24, done) * (1.0 - smoothstep(0.72, 0.9, done))
 	# The pump hand drags the forend back and shoves it forward again.
 	var slide := weapon.get_node_or_null("Slide") as Node3D
@@ -2505,9 +2555,9 @@ func _animate_weapon(delta: float, aiming: bool, sprinting: bool, moving: bool) 
 		if ammo == 0:
 			back = 1.0
 			if reload_left > 0.0:
-				var through := 1.0 - reload_left / reload_of(current_weapon)
+				var through := reload_progress()
 				if through >= SLIDE_DROP:
-					back = maxf(0.0, 1.0 - (through - SLIDE_DROP) * reload_of(current_weapon) / SLIDE_HOME)
+					back = maxf(0.0, 1.0 - (through - SLIDE_DROP) * reload_span / SLIDE_HOME)
 		breech.position.z = travel * back
 	# A blow with the weapon: it is thrust forward and across, and comes back.
 	if melee_pose > 0.0 and melee_kind == "bash":
@@ -2544,6 +2594,7 @@ func _animate_weapon(delta: float, aiming: bool, sprinting: bool, moving: bool) 
 			if hands != null:
 				var below := melee_model.basis.inverse() * Vector3(0.35, -0.75, 0.55)
 				hands.rotation.y = lerp_angle(hands.rotation.y, atan2(below.x, below.z) - MELEE_VIEW.reach_angle(melee_kind), minf(1.0, delta * 30.0))
+	game.boards.pose(self, weapon, delta)
 
 ## (v0.95, Henry: "wenn man da reinfliegt, ist einfach nichts") Under water the picture
 ## turns green-blue, darkens with depth and wavers, bubbles rise before the eye; going in
@@ -2707,11 +2758,12 @@ func _update_laser() -> void:
 func current_spread(aiming: bool = false) -> float:
 	var data := gun()
 	var aim_factor := (0.6 if data.has("pellets") else 0.25) * float(data.get("aim_spread", 1.0)) if aiming else float(data.get("hip_spread", 1.0))
-	var motion_spread := 1.0 + clampf(Vector2(velocity.x, velocity.z).length() / 6.6, 0.0, 1.0) * 0.4
+	var moving_penalty := 0.16 if Ballistics.SCATTER.has(current_weapon) else 0.4
+	var motion_spread := 1.0 + clampf(Vector2(velocity.x, velocity.z).length() / 6.6, 0.0, 1.0) * moving_penalty
 	return float(data.spread) * aim_factor * motion_spread * (CROUCH_STEADY if crouched else 1.0)
 
 func shoot(hand: int = 1) -> void:
-	if throw_recover > 0.0 or melee_left > 0.0 or movement.active():
+	if throw_recover > 0.0 or melee_left > 0.0 or movement.active() or game.boards.at_work():
 		return
 	if down and kind_of(current_weapon) != "secondary":
 		return
@@ -2854,15 +2906,63 @@ func shoot(hand: int = 1) -> void:
 	# A shot at the Crusher's head that struck the forearm before it.
 	var blocked := false
 	# A bullet scatters anywhere inside its square; shot has a pattern.
+	var visors := get_tree().get_nodes_in_group("bastion_visors")
+	var chips := {}
+	var bypass_visor := current_weapon in ["sniper","svd","fifty"]
 	var scatter: Array[Vector2] = []
+	var extra := float(Ballistics.SCATTER.get(current_weapon, 0.0)) if spread > 0.0 else 0.0
+	var split := float(Ballistics.PROFILE[current_weapon].x) if extra > 0.0 else 90.0
 	if pellets > 1:
 		scatter = shot_pattern(pellets, spread)
 	for pellet in range(pellets):
 		var off: Vector2 = scatter[pellet] if pellets > 1 else Vector2(randf_range(-spread, spread), randf_range(-spread, spread))
 		var direction := (-camera.global_basis.z + camera.global_basis.x * off.x + camera.global_basis.y * off.y).normalized()
-		endpoint = origin + direction * 90
-		var query := PhysicsRayQueryParameters3D.create(origin, endpoint, 1 | 4 | 8 | WeedVisions.LAYER, [get_rid()])
-		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		# The close segment always resolves first, including cover and shield glass.
+		var start := origin
+		var hit: Dictionary
+		var stopped := false
+		var opening: CruSoldier = null
+		for segment in (2 if extra > 0.0 else 1):
+			var segment_length := split if segment == 0 else 90.0 - split
+			if segment == 1:
+				start = endpoint
+				var fan := Ballistics.scatter(extra, aiming)
+				direction = (direction + camera.global_basis.x * fan.x + camera.global_basis.y * fan.y).normalized()
+			endpoint = start + direction * segment_length
+			var query := PhysicsRayQueryParameters3D.create(start, endpoint, 1 | 4 | 8 | WeedVisions.LAYER, [get_rid()])
+			hit = get_world_3d().direct_space_state.intersect_ray(query)
+			if not visors.is_empty():
+				var limit := start.distance_to(hit.position) if not hit.is_empty() else segment_length
+				var glass_at := Vector2.INF
+				var nearest: CruSoldier = null
+				for node in visors:
+					var guard := node as CruSoldier
+					if guard.game != game:
+						continue
+					var point := guard.visor_intersection(start,direction,limit)
+					if point == Vector2.INF:
+						continue
+					if guard.visor_marks.size() == CruSoldier.VISOR_HITS:
+						if hit.get("collider") == guard or hit.get("collider") == guard.head_box:
+							opening = guard
+						continue
+					var spot := guard.body.shield.to_global(CruSoldier.VISOR_CENTER+Vector3(point.x,point.y,0))
+					limit = start.distance_to(spot)
+					glass_at = point
+					nearest = guard
+				if nearest != null:
+					chips[nearest] = glass_at
+				if nearest != null and not bypass_visor:
+					endpoint = start + direction * limit
+					if pellet < 8:
+						game.fx.tracer(muzzle,endpoint)
+					stopped = true
+			if stopped or not hit.is_empty():
+				break
+		if stopped:
+			continue
+		var impact: Vector3 = hit.get("position", endpoint)
+		game.mycelium.shot(origin, impact, Ballistics.at_distance(current_weapon, data, weapon_level, origin.distance_to(impact)))
 		# What a bullet that glances off does so from (empty: nothing).
 		var glance: Dictionary = {}
 		if not hit.is_empty():
@@ -2874,6 +2974,8 @@ func shoot(hand: int = 1) -> void:
 			var shielded: bool = target is Infected and (target as Infected).blocks(direction)
 			# A shield stops a bullet; a few weapons shoot through it.
 			var share: float = float(data.get("shield", 0.0)) if shielded else 1.0
+			if shielded and (target as Infected).kind == Counters.BASTION and (target == opening or bypass_visor):
+				share = 1.0
 			if shielded and share <= 0.0:
 				glance = hit
 				# It rings off a shield: no blood, no harm, and the bullet stops there.
@@ -2884,10 +2986,7 @@ func shoot(hand: int = 1) -> void:
 				var enemy := target as Infected
 				# (Not behind the Crusher's forearm: there it is a shot at the body.)
 				var headshot := enemy.head_struck(head_zone, hit.position)
-				var damage: float = float(data.damage) + weapon_level * (10.0 / pellets)
-				if pellets > 1:
-					# Shot spreads and slows: full force up close, a third of it at long range.
-					damage *= shot_force(origin.distance_to(endpoint))
+				var damage := Ballistics.at_distance(current_weapon, data, weapon_level, origin.distance_to(endpoint))
 				if headshot:
 					damage *= maxf(1.0, float(data.head_multiplier) * float(enemy.spec.head_factor))
 				damage *= share * enemy.hide_share(hit.position) * _bonus(data, enemy, headshot)
@@ -2914,9 +3013,7 @@ func shoot(hand: int = 1) -> void:
 						game.fx.blood(endpoint, direction, headshot or pellets > 1 or enemy is CruSoldier)
 			elif target is WeedVisions.Gnome:
 				# One of the gnomes of the Weed high, which only this machine sees.
-				var harm: float = float(data.damage) + weapon_level * (10.0 / pellets)
-				if pellets > 1:
-					harm *= shot_force(origin.distance_to(endpoint))
+				var harm := Ballistics.at_distance(current_weapon, data, weapon_level, origin.distance_to(endpoint))
 				WeedVisions.shot(game, target, harm, direction, endpoint)
 			else:
 				# A wall, a floor, a prop: it keeps the hole (a limited number of them).
@@ -2938,13 +3035,15 @@ func shoot(hand: int = 1) -> void:
 			game.fx.fire_trail(muzzle, endpoint)
 			if not hit.is_empty():
 				game.fx.fire_hit(hit.position, hit.normal)
-			if not glance.is_empty():
-				if endpoint.distance_to(hit.position) > 0.5:
-					game.fx.fire_hit(endpoint, glance.normal)
-				if data.has("ricochet"):
-					_ricochet(data, glance, direction, struck)
+			if not glance.is_empty() and endpoint.distance_to(hit.position) > 0.5:
+				game.fx.fire_hit(endpoint, glance.normal)
 		elif pellet < 8:
 			game.fx.tracer(muzzle, endpoint)
+		if not glance.is_empty() and data.has("ricochet"):
+			_ricochet(data, glance, direction, struck)
+	# Apply once per trigger after all pellets, so the breaking shot cannot hit twice.
+	for guard: CruSoldier in chips:
+		guard.chip_visor(chips[guard])
 	# (Counted before the hits land: a body only gives what it had left.)
 	Tally.shot(game.tally, struck)
 	var any_head := false
@@ -3015,11 +3114,15 @@ func shoot(hand: int = 1) -> void:
 	if not data.get("quiet", false):
 		game.alarm(origin, -camera.global_basis.z)
 	if game.net.active:
-		game.net.send_shot(origin, endpoint, str(data.sound))
+		game.net.send_shot(origin, endpoint, str(data.sound), data.has("burning"))
 	var kick: float = float(data.kick) * (0.55 if aiming and pellets == 1 else 1.0) * (CROUCH_RECOIL if crouched else 1.0)
 	camera.rotation.x = minf(1.35, camera.rotation.x + kick)
 	climb += kick * float(data.get("settle", 0.0))
 	rotate_y(randf_range(-kick, kick) * 0.35)
+
+# Keep sound, slide, magazine and arms on the same clock even when a buff expires.
+func reload_progress() -> float:
+	return clampf(1.0 - reload_left / maxf(0.001, reload_span), 0.0, 1.0)
 
 func start_reload() -> void:
 	if reload_left <= 0 and ammo < magazine_size() and reserve > 0 and WEAPONS[current_weapon].has("drum"):
@@ -3027,7 +3130,8 @@ func start_reload() -> void:
 		_drum_step("open")
 		return
 	if reload_left <= 0 and ammo < magazine_size() and reserve > 0:
-		reload_left = reload_of(current_weapon)
+		reload_span = reload_of(current_weapon)
+		reload_left = reload_span
 		reload_cue = 0
 		loading_shells = WEAPONS[current_weapon].has("shells")
 		chamber_empty = ammo == 0
@@ -3099,6 +3203,7 @@ func receive_damage(amount: float, from: Vector3 = Vector3.INF, kind: String = "
 		game.hud.dodged()
 		game.sounds.play_sound("equip", -6.0, 1.7)
 		return
+	var source_kind := kind
 	amount *= game.skills.harm_factor(kind) * _class_ward() * game.kit.harm_factor(kind, by)
 	if kind == "" and by != "":
 		_keep_off(from)
@@ -3119,6 +3224,8 @@ func receive_damage(amount: float, from: Vector3 = Vector3.INF, kind: String = "
 		# (A grenadier's vest takes the same share of a hit and wears more slowly.)
 		armor -= absorbed / (1.0 + game.skills.value("armour_hold"))
 		amount -= absorbed
+	if not spared and amount > 0.0:
+		last_harm = str({"acid":"Säure", "fire":"Feuer", "water":"Wasser", "gas":"Gift", "bullet":"Beschuss", "blast":"Explosion", "frag":"Explosion", "burst":"Explosion"}.get(source_kind, "Nahkampf" if by != "" else "Treffer"))
 	health = maxf(0, health - (0.0 if spared else amount))
 	if amount > 0.0:
 		regen_wait = REGEN_DELAY
@@ -3207,9 +3314,10 @@ func shake_from(source: Vector3, strength: float, reach: float) -> void:
 ## been changed in the menu since.
 func dress_arms() -> void:
 	if game != null and "profile" in game:
-		WeaponView.wear(str(game.profile.skin))
+		WeaponView.wear(game.profile.outfit(game.profile.skin))
 
 func reset_survivor() -> void:
+	last_harm = ""
 	dress_arms()
 	movement.reset()
 	ward_left = 0.0
@@ -3242,6 +3350,7 @@ func reset_survivor() -> void:
 	reserve_used = false
 	_show_parts()
 	reload_left = 0
+	reload_pose = 0.0
 	loading_shells = false
 	drum_phase = ""
 	drum_turn = 0

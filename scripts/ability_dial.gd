@@ -57,7 +57,9 @@ func _draw() -> void:
 	if not is_ready and not running:
 		draw_string(font, middle + Vector2(-30, 5), str(ceili(kit.wait_left)), HORIZONTAL_ALIGNMENT_CENTER, 60, 15, SurvivalHUD.IVORY)
 	# The key itself, drawn as one.
-	var key := Rect2(middle + Vector2(-9, RADIUS + 5.0), Vector2(18, 16))
+	var caption := str(hud.game.keys_of("ability", 1))
+	var width := maxf(18, font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8)
+	var key := Rect2(middle + Vector2(-width * 0.5, RADIUS + 5.0), Vector2(width, 16))
 	draw_rect(key, Color(0.02, 0.035, 0.05, 0.75))
 	draw_rect(key, Color(tint.r, tint.g, tint.b, 0.9 if is_ready else 0.4), false, 1.5)
-	draw_string(font, key.position + Vector2(0, 12.5), str(hud.game.keys_of("ability", 1)), HORIZONTAL_ALIGNMENT_CENTER, key.size.x, 12, SurvivalHUD.IVORY if is_ready else SurvivalHUD.MUTED)
+	draw_string(font, key.position + Vector2(0, 12.5), caption, HORIZONTAL_ALIGNMENT_CENTER, key.size.x, 12, SurvivalHUD.IVORY if is_ready else SurvivalHUD.MUTED)

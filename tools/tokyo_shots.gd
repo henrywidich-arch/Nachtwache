@@ -5,6 +5,16 @@ extends SceneTree
 ## --fps prints the frame rate at a few busy viewpoints (vsync off).
 
 const VIEWS := {
+	"ramen_inside": [Vector3(16.6,1.65,13.2),Vector3(13.2,1.3,17.4)],
+	"roof": [Vector3(16,11.65,16),Vector3(-3,4,-9)],
+	"access": [Vector3(-1,1.65,7),Vector3(-4,4,22)],
+	"platform": [Vector3(-5,11.65,31),Vector3(-23,11.5,34)],
+	"carriage": [Vector3(-12,11.65,34),Vector3(-28,11.3,34)],
+	"skyway": [Vector3(-3,11.65,51),Vector3(-3,16,67)],
+	"ops": [Vector3(10,17.65,70),Vector3(-3,17.3,66)],
+	"server": [Vector3(47,1.65,-13),Vector3(48.5,1.4,-22)],
+	"failure": [Vector3(-2,1.7,24),Vector3(0,6,-30)],
+	"outage": [Vector3(-2,1.7,24),Vector3(0,6,-30)],
 	"overview": [Vector3(58, 40, 66), Vector3(0, 0, -8)],
 	"crossing": [Vector3(-2, 1.7, 24), Vector3(0, 6, -30)],
 	"crossing_neo": [Vector3(-6, 1.7, 5), Vector3(14, 9, -15)],
@@ -48,7 +58,7 @@ const VIEWS := {
 	# (v0.94) The night sky on the ceiling, and the black walls.
 	"sky": [Vector3(-2, 1.7, 24), Vector3(-6, 40, -24)],
 	"wall_west": [Vector3(-40, 1.7, 30), Vector3(-72, 14, 10)],
-	# (v0.91) The rain on the street: splashes, rings in the puddles, spray.
+	# Keep the old camera IDs to compare the reflective street before and after rain removal.
 	"rain_puddle": [Vector3(-3, 1.7, 21), Vector3(-1, 0, 14)],
 	"rain_neon": [Vector3(20.6, 1.7, 26.5), Vector3(20.6, 2.0, 12)],
 	# (v0.91) The detailed vehicles (VehicleKit): the bus, the coupes, saloons, taxi and wrecks.
@@ -96,7 +106,8 @@ func _run() -> void:
 			print("unknown view ", name)
 			continue
 		_aim(camera, name)
-		for i in range(40):
+		map.get("hall").night_fx.set_fault(2 if name=="failure" else 0,name=="outage")
+		for i in range(9):
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(folder.path_join(name + ".png"))

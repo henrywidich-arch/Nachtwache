@@ -397,6 +397,59 @@ const KINDS := {
 		"metallic": 0.1, "idle": "spk2_idle",
 		"moves": {"run": ["spk2_run"], "walk": ["spk2_walk"], "attacks": ["spk2_slash", "spk2_slash_left", "spk2_lunge"], "pace": [0.6, 1.6]},
 		"deaths": ["spk2_death_forward", "spk2_death_side"], "own_falls": true
+	},
+	# (2026-12-13) The figures of the farm's events, made with Meshy after Henry's pictures and
+	# with motions of their own (tools/blender_make_event_figures.py). No glowing beads for
+	# eyes: what glows on them is painted into their glow texture.
+	"fire_zombie": {
+		"scene": preload("res://assets/models/fire_zombie.glb"), "source_height": 1.8, "height": 1.8, "set": "zombie",
+		"maps": "res://assets/models/fire_zombie_", "glow": 2.2, "bundled": "fz_", "metallic": 0.0, "idle": "fz_idle",
+		"moves": {"run": ["fz_run"], "walk": ["fz_walk"], "attacks": ["fz_attack"], "pace": [0.6, 1.5]},
+		"deaths": ["fz_death_forward"], "own_falls": true
+	},
+	"bio_brute": {
+		"scene": preload("res://assets/models/bio_brute.glb"), "source_height": 2.2, "height": 2.35, "set": "zombie",
+		"maps": "res://assets/models/bio_brute_", "glow": 2.0, "bundled": "brt_", "metallic": 0.1, "idle": "brt_idle",
+		"moves": {"run": ["brt_run"], "walk": ["brt_walk"], "attacks": ["brt_slash", "brt_smash"], "pace": [0.6, 1.5]},
+		"deaths": ["brt_death_forward"], "own_falls": true
+	},
+	# (v1.02) The six mutants of the later rounds (Mutant, MutantVisual), made the same way:
+	# tools/blender_make_mutants.py.
+	"boner": {
+		"scene": preload("res://assets/models/boner.glb"), "source_height": 1.95, "height": 2.05, "set": "zombie",
+		"maps": "res://assets/models/boner_", "bundled": "bon_", "metallic": 0.1, "idle": "bon_idle",
+		"moves": {"run": ["bon_walk"], "walk": ["bon_walk"], "attacks": ["bon_slash", "bon_cleave"], "pace": [0.6, 2.6]},
+		"deaths": ["bon_death_forward", "bon_death_side"], "own_falls": true
+	},
+	"aberration": {
+		"scene": preload("res://assets/models/aberration.glb"), "source_height": 2.0, "height": 2.05, "set": "zombie",
+		"maps": "res://assets/models/aberration_", "bundled": "abr_", "metallic": 0.1, "idle": "abr_idle",
+		"moves": {"run": ["abr_walk"], "walk": ["abr_walk"], "attacks": ["abr_smash"], "pace": [0.6, 2.6]},
+		"deaths": ["abr_death_forward"], "own_falls": true
+	},
+	"stitchborn": {
+		"scene": preload("res://assets/models/stitchborn.glb"), "source_height": 1.85, "height": 1.85, "set": "zombie",
+		"maps": "res://assets/models/stitchborn_", "bundled": "sti_", "metallic": 0.1, "idle": "sti_idle",
+		"moves": {"run": ["sti_run"], "walk": ["sti_walk"], "attacks": ["sti_slash", "sti_grab"], "pace": [0.6, 1.5]},
+		"deaths": ["sti_death_forward", "sti_death_side"], "own_falls": true
+	},
+	"sporehost": {
+		"scene": preload("res://assets/models/sporehost.glb"), "source_height": 1.95, "height": 2.0, "set": "zombie",
+		"maps": "res://assets/models/sporehost_", "glow": 1.6, "bundled": "spo_", "metallic": 0.1, "idle": "spo_idle",
+		"moves": {"run": ["spo_walk"], "walk": ["spo_walk"], "attacks": ["spo_slash"], "pace": [0.6, 2.6]},
+		"deaths": ["spo_death_forward", "spo_death_side"], "own_falls": true
+	},
+	"amalgam": {
+		"scene": preload("res://assets/models/amalgam.glb"), "source_height": 2.4, "height": 2.4, "set": "zombie",
+		"maps": "res://assets/models/amalgam_", "glow": 2, "bundled": "ama_", "metallic": 0.1, "idle": "ama_idle",
+		"moves": {"run": ["ama_walk"], "walk": ["ama_walk"], "attacks": ["ama_slash", "ama_smash", "punch"], "pace": [0.6, 2.3]},
+		"deaths": ["ama_death_forward"], "own_falls": true
+	},
+	"riplasher": {
+		"scene": preload("res://assets/models/riplasher.glb"), "source_height": 2.2, "height": 2.25, "set": "zombie",
+		"maps": "res://assets/models/riplasher_", "bundled": "rip_", "metallic": 0.1, "idle": "rip_idle",
+		"moves": {"run": ["rip_run"], "walk": ["rip_walk"], "attacks": ["rip_slash"], "pace": [0.6, 1.9]},
+		"deaths": ["rip_death_forward"], "own_falls": true
 	}
 }
 ## The clips in the Spiker's file, under their names in the game ("spk_" + the name in the file). speed: ground
@@ -409,7 +462,16 @@ const SPIKER_CLIPS := {
 	"spk2_idle": {"loop": true}, "spk2_walk": {"loop": true, "speed": 0.68}, "spk2_run": {"loop": true, "speed": 3.15},
 	"spk2_slash": {"strike": 0.42}, "spk2_slash_left": {"strike": 0.42}, "spk2_lunge": {"strike": 0.52}, "spk2_flinch": {},
 	"spk2_threat": {}, "spk2_watch": {"loop": true},
-	"spk2_death_forward": {"fall": true}, "spk2_death_side": {"fall": true}
+	"spk2_death_forward": {"fall": true}, "spk2_death_side": {"fall": true},
+	"fz_idle": {"loop": true}, "fz_walk": {"loop": true, "speed": 0.85}, "fz_run": {"loop": true, "speed": 5.32}, "fz_attack": {"strike": 0.52}, "fz_death_forward": {"fall": true},
+	"brt_idle": {"loop": true}, "brt_walk": {"loop": true, "speed": 1.07}, "brt_run": {"loop": true, "speed": 2.54},
+	"brt_slash": {"strike": 0.45}, "brt_smash": {"strike": 0.95}, "brt_roar": {}, "brt_death_forward": {"fall": true},
+	"bon_idle": {"loop": true}, "bon_walk": {"loop": true, "speed": 0.35}, "bon_slash": {"strike": 0.85}, "bon_cleave": {"strike": 1.2}, "bon_roar": {}, "bon_death_forward": {"fall": true}, "bon_death_side": {"fall": true},
+	"abr_idle": {"loop": true}, "abr_walk": {"loop": true, "speed": 0.39}, "abr_lash": {}, "abr_smash": {"strike": 1.0}, "abr_death_forward": {"fall": true},
+	"sti_idle": {"loop": true}, "sti_walk": {"loop": true, "speed": 0.88}, "sti_run": {"loop": true, "speed": 5.55}, "sti_slash": {"strike": 0.6}, "sti_grab": {"strike": 0.5}, "sti_climb": {"loop": true}, "sti_death_forward": {"fall": true}, "sti_death_side": {"fall": true},
+	"spo_idle": {"loop": true}, "spo_walk": {"loop": true, "speed": 0.42}, "spo_slash": {"strike": 0.65}, "spo_cast": {}, "spo_death_forward": {"fall": true}, "spo_death_side": {"fall": true},
+	"ama_idle": {"loop": true}, "ama_walk": {"loop": true, "speed": 1.39}, "ama_slash": {"strike": 0.95}, "ama_smash": {"strike": 0.75}, "ama_spit": {}, "ama_roar": {}, "ama_death_forward": {"fall": true},
+	"rip_idle": {"loop": true}, "rip_walk": {"loop": true, "speed": 0.72}, "rip_run": {"loop": true, "speed": 2.56}, "rip_slash": {"strike": 0.45}, "rip_roar": {}, "rip_death_forward": {"fall": true}
 }
 ## Clips that came in a model's own file: name -> what _clip says about it.
 static var bundled_clips: Dictionary = {}
@@ -742,6 +804,11 @@ func _material() -> BaseMaterial3D:
 		mapped.roughness_texture = load(prefix + "roughness.png")
 		mapped.metallic = float(config.metallic)
 		mapped.metallic_texture = load(prefix + "metallic.png")
+		if config.has("glow"):
+			mapped.emission_enabled = true
+			mapped.emission = Color.BLACK
+			mapped.emission_texture = load(prefix + "glow.jpg")
+			mapped.emission_energy_multiplier = float(config.glow)
 		return mapped
 	if config.has("textures"):
 		# The Mixamo export carries no textures; the mesh keeps the UVs of the original model.
@@ -1320,6 +1387,10 @@ func _build_charger() -> void:
 # ---------------------------------------------------------------- glowing eyes
 
 func _build_eyes() -> void:
+	if not config.has("eye_height"):
+		eyes = Node3D.new()
+		add_child(eyes)
+		return
 	if not eye_offsets.has(kind):
 		# Find where the face surface is at eye level so the glow sits just in front of it.
 		var vertices: PackedVector3Array = mesh_instance.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -1643,6 +1714,7 @@ func animate(delta: float, speed: float) -> void:
 		return
 	if state == "move" and not dying:
 		_stride(speed, delta)
+	_unnudge()
 	player.advance(delta)
 	if falling:
 		_fall_on(delta)
@@ -1726,8 +1798,21 @@ func _life() -> void:
 			_nudge(bone.index, Vector3(0.12 * absf(lean), 0, lean * 0.42) / n)
 		_nudge(rig.head.index, Vector3(0, 0, -lean * 0.2))
 
+## How the clip itself had posed the bones that were nudged since the last _unnudge().
+var posed: Dictionary = {}
+
+## Takes all nudges back, before the clip moves on: a clip does not write every bone (those it
+## never moves have no track, and none is written once it has ended), and there the nudges of
+## every frame would add up and wring the body out of shape.
+func _unnudge() -> void:
+	for index: int in posed:
+		skeleton.set_bone_pose_rotation(index, posed[index])
+	posed.clear()
+
 ## Rotates a bone in model space on top of whatever the clip just posed.
 func _nudge(index: int, euler: Vector3) -> void:
+	if not posed.has(index):
+		posed[index] = skeleton.get_bone_pose_rotation(index)
 	var global := skeleton.get_bone_global_pose(index).basis.get_rotation_quaternion()
 	skeleton.set_bone_pose_rotation(index, skeleton.get_bone_pose_rotation(index) * (global.inverse() * Quaternion.from_euler(euler) * global))
 
@@ -1935,6 +2020,7 @@ func scream(clip_name: String = "scream") -> float:
 		return 0.0
 	match clip_name:
 		"roar": _begin(clip_name, 0.2, 1.25, 0.0, 2.2, "scream")
+		"brt_roar": _begin(clip_name, 0.2, 1.2, 0.0, 2.3, "scream")
 		"writhe": _begin(clip_name, 0.2, 1.3, 0.0, 1.7, "scream")
 		_: _begin(clip_name, 0.15, 1.3, 0.35, 1.25, "scream")
 	return busy_left

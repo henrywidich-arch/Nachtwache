@@ -223,6 +223,11 @@ func _fire(parent: Node3D, size: Vector3) -> CPUParticles3D:
 	ramp.set_color(0, Color(1.0, 0.8, 0.3, 1.0))
 	ramp.set_color(1, Color(0.6, 0.1, 0.0, 0.0))
 	flames.color_ramp = ramp
+	if FireLook.on():
+		flames.free()
+		flames = FireLook.flames(int(clampf(size.x * size.y * 2.5, 8.0, 26.0)), 0.6)
+		flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		flames.emission_box_extents = Vector3(size.x * 0.45, size.y * 0.45, 0.2)
 	parent.add_child(flames)
 	var light := lamp(flames, Vector3(0, 0, 0.4), Color("ff8a2a"), 0.0, 6.0)
 	light.name = "Glut"

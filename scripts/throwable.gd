@@ -16,6 +16,9 @@ const KINDS := {
 }
 ## Blast of the grenade: radius, damage to survivors at the centre, damage to infected.
 const BLAST := [6.5, 45.0, 280.0]
+## (v1.02, Henry: the grenadier was the strongest class) What a shell of the M32 does of that.
+const SHELL_SHARE := 0.8
+const SHELL_DAMAGE: float = BLAST[2] * SHELL_SHARE
 ## A shell from the launcher: its share of gravity and the drag of the air on it.
 const SHELL_PULL := 0.548
 const SHELL_DAMP := 0.074
@@ -25,6 +28,7 @@ var kind := "grenade"
 var fuse := 2.3
 ## Thrown by the C.R.U.: meant for the survivors, and it glows so that they can see it.
 var hostile := false
+var havoc_frag := false
 ## Fired from the launcher: goes off at the first thing it touches, once it is armed.
 var impact := false
 ## Factor on what its blast does to the infected (the launcher's shell, by the workbench).
@@ -237,9 +241,9 @@ func _physics_process(delta: float) -> void:
 	elif kind == "heal":
 		game.heal_burst(global_position, level)
 	elif kind == "grenade" and hostile:
-		game.blast(global_position + Vector3(0, 0.15, 0), 6.0, 70.0, 110.0, "frag")
+		game.blast(global_position + Vector3(0, 0.15, 0), 5.0 if havoc_frag else 6.0, 52.0 if havoc_frag else 70.0, 110.0, "frag")
 	elif kind == "grenade" and impact and shooter != null:
-		game.shell_blast(global_position + Vector3(0, 0.15, 0), shooter, BLAST[0], float(BLAST[1]), BLAST[2] * boost)
+		game.shell_blast(global_position + Vector3(0, 0.15, 0), shooter, BLAST[0], float(BLAST[1]), SHELL_DAMAGE * boost)
 		if game.skills.has("special_fire"):
 			game.fire_burst(global_position, null, true)
 	elif kind == "grenade":

@@ -19,6 +19,7 @@ func _run() -> void:
 	game.profile.mission = 2
 	game.hive.resume_at = "terminal"
 	game.hive.tokyo_wanted = 1
+	game.hive.tokyo_job_wanted = TokyoTasks.STABLE
 	game.start_run()
 	for i in range(60):
 		await physics_frame

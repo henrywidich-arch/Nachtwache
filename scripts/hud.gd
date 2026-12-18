@@ -16,9 +16,9 @@ const RADIO_INK := Color("e9dfa3")
 const SHOP_NOTES := {
 	"ak": "Kaliber 7,62: schlägt hart zu, tritt kräftig", "p90": "Kompakt und sehr schnell", "ump": "Schwere MP, Kaliber .45", "kobalt": "Dienstkarabiner der C.R.U., kobaltblau mit blauen Lichtlinien: schnell, ruhig, kaum Rückstoß, 32 Schuss, flinkes Nachladen", "falke": "Kampfgewehr im Kaliber 7,62, graublau: schlägt von allen Sturmgewehren am härtesten zu, 20 Schuss im Kastenmagazin, tritt kräftig", "wirbel": "Sturmgewehr mit 45-Schuss-Trommel obenauf, die sich bei jedem Schuss weiterdreht – schlägt fast wie die AK zu, schießt aber anderthalbmal so lange", "mp7": "Kompakte MP, 950 Schuss in der Minute, das Magazin im Griff – ohne Kimme und Korn, nimmt Aufsätze", "badger": "Schallgedämpft, präzise, stark", "shotgun": "Pump-Action: breiter Schrotkegel, der durch zwei Körper weitergeht – für das Rudel in der Tür, wirft Getroffene zurück",
 	"pistol": "Leicht, schnell gezogen", "hornet": "Maschinenpistole im Pistolenformat: 1200 Schuss in der Minute, das lange Magazin ist in anderthalb Sekunden leer – stark auf kurze Distanz", "revolver": "Sechs Schuss, jeder ein Hammer", "autoshotgun": "Halbautomatisch, Kastenmagazin: drei Ladungen in der Sekunde, der Schrot geht durch Körper weiter",
-	"sniper": "Zielfernrohr, durchschlägt mehrere Körper", "launcher": "Sechs 40-mm-Granaten in der Trommel, zünden beim Aufschlag", "mg": "100 Schuss im Kasten und vier Kästen Reserve", "mg2": "Maschinengewehr im Kaliber 7,62 mit 75-Schuss-Trommel: trifft härter als das MG, tritt kräftiger", "minigun": "Läuft an, dann mäht sie alles nieder",
+	"sniper": "Zielfernrohr, durchschlägt mehrere Körper", "launcher": "Sechs 40-mm-Granaten in der Trommel, zünden beim Aufschlag", "adler": "Seltener Militärfund mit 125 Schuss am Gurt, hoher Feuerkraft und langem Gurtwechsel", "mg": "100 Schuss im Kasten und vier Kästen Reserve", "mg2": "Maschinengewehr im Kaliber 7,62 mit 75-Schuss-Trommel: trifft härter als das MG, tritt kräftiger", "minigun": "Läuft an, dann mäht sie alles nieder",
 	"g36": "750 Schuss in der Minute, genau und ruhig im Rückstoß: eines der besten Sturmgewehre", "m14": "Ein Schuss pro Abzug: schlägt hart ein, geht durch einen Körper, sehr genau", "svd": "Halbautomatisches Scharfschützengewehr mit Zielfernrohr",
-	"flamer": "Feuerstrahl bis zehn Meter: wen er trifft, der brennt weiter", "nitro": "Zwei Läufe, Brandgeschosse: durchschlagen, zünden an, prallen ab – anderthalbfach gegen Spezial-Infizierte",
+	"flamer": "Feuerstrahl bis zehn Meter: wen er trifft, der brennt weiter", "nitro": "Bonus gegen Spezial-Infizierte. Brand erst ab Schaden II (2,5 s), mit Schaden III für 4 s.",
 	"fifty": "Schießt durch Schilde und Panzerung und durchschlägt vier Körper"
 }
 ## The lists of the shop.
@@ -33,18 +33,19 @@ const TILES := [["syringe", "syringe", "SPRITZE"], ["grenade", "throw_grenade", 
 ## stands in exactly one line (a check holds that).
 const KEY_HELP := [
 	[["scoreboard"], "Scoreboard anzeigen (halten)"],
-	[["move_forward", "move_left", "move_back", "move_right"], "Bewegen"], [["#Maus"], "Umsehen"],
-	[["#Linke Maustaste"], "Schießen · Akimbo: linke Pistole · Wurfzeug werfen"], [["#Rechte Maustaste"], "Zielen · Akimbo: rechte Pistole"],
+	[["move_forward"], "Vorwärts"], [["move_left"], "Nach links"], [["move_back"], "Rückwärts"], [["move_right"], "Nach rechts"], [["#Maus"], "Umsehen"],
+	[["fire"], "Schießen · Akimbo: linke Pistole · Wurfzeug werfen"], [["aim"], "Zielen · Akimbo: rechte Pistole"],
 	[["reload"], "Nachladen"], [["sprint"], "Sprinten"], [["jump"], "Springen / Hindernis überwinden"], [["crouch"], "Ducken (halten oder umschalten)"],
 	[["interact"], "Benutzen, aufhelfen, Shop"], [["flashlight"], "Taschenlampe · halten: nächste Runde"], [["syringe"], "Heilspritze"], [["melee"], "Nahkampf"], [["ability"], "Fähigkeit deines Charakters"],
 	[["weapon_1"], "Primärwaffen durchwechseln"], [["weapon_2"], "Schwere Waffen durchwechseln"],
-	[["weapon_3"], "Sekundärwaffen (ohne: Wurfzeug)"], [["weapon_4"], "Wurfzeug in die Hand nehmen"], [["weapon_5"], "Spezialwaffe deiner Klasse · noch einmal: vorige Waffe"], [["#Mausrad"], "Nächste / vorige Waffe"], [["#Mittlere Maustaste"], "Weg zum Ziel einblenden"],
+	[["weapon_3"], "Sekundärwaffen (ohne: Wurfzeug)"], [["weapon_4"], "Wurfzeug in die Hand nehmen"], [["weapon_5"], "Spezialwaffe deiner Klasse · noch einmal: vorige Waffe"], [["cycle_prev"], "Vorige Waffe"], [["cycle_next"], "Nächste Waffe"], [["show_way"], "Weg zum Ziel einblenden"],
 	[["throw_grenade"], "Splittergranate (halten, loslassen)"], [["throw_flash"], "Blendgranate"], [["throw_molotov"], "Molotow"],
 	[["throw_heal"], "Heilgranate"], [["place_claymore"], "Mine legen"], [["place_medpack"], "Medpack hinlegen"],
 	[["squad_follow"], "Team: folgen"], [["squad_hold"], "Team: halten"], [["squad_free"], "Team: frei"],
 	[["next_wave"], "Nächste Runde (halten; auch F)"], [["pause"], "Pause"], [["fullscreen"], "Vollbild (auch Alt+Enter)"],
 	[["test_menu"], "Testmenü (nur im Testraum)"], [["skip_round"], "Runde überspringen (nur allein)"],
-	[["plan_toggle"], "Planer an/aus (nur im Testraum)"], [["plan_point", "plan_line", "plan_edit", "plan_delete", "plan_shot"], "Planer: Punkt · Pfeil · Text ändern · Löschen · Draufsicht"]
+	[["test_flight"], "Flugmodus (nur im Testraum)"],
+	[["plan_toggle"], "Planer an/aus (nur im Testraum)"], [["plan_point"], "Planer · Punkt"], [["plan_line"], "Planer · Pfeil"], [["plan_edit"], "Planer · Text ändern"], [["plan_delete"], "Planer · Löschen"], [["plan_shot"], "Planer · Draufsicht"]
 ]
 ## What a throwable is called in the line of its group.
 const THROW_WORDS := {"grenade": "FRAG", "flashbang": "BLEND", "molotov": "BRAND", "heal": "HEIL", "claymore": "MINE", "medpack": "MED"}
@@ -91,7 +92,10 @@ var feed: VBoxContainer
 var team_box: VBoxContainer
 var team_rows: Array = []
 ## The squad's three orders under its rows, in the order of Game.ORDERS.
-var order_marks: Array = []
+var order_strip: PanelContainer
+var order_icon: TextureRect
+var order_text: Label
+var shown_order := ""
 var reticle: Control
 var damage_overlay: TextureRect
 var tint_overlay: ColorRect
@@ -150,6 +154,10 @@ var scope_rect: ColorRect
 ## The menu the settings were opened from, to go back to.
 var settings_back := "main"
 var controls_tab := "movement"
+var rebind_action := ""
+var rebind_slot := 0
+var controls_scroll := 0
+var controls_message := ""
 ## The weapons carried, shown for a moment whenever another one is taken in hand.
 var loadout_box: VBoxContainer
 var loadout_left := 0.0
@@ -157,6 +165,12 @@ var loadout_clock := 0.0
 var loadout_mark := ""
 ## The map in the top right corner.
 var minimap: Minimap
+var radio_sample: Label
+var map_stack: VBoxContainer
+var round_readout: Label
+var display_options := {"team":false, "round":true, "contrast":false, "subtitles":true, "map_scale":1.0, "opacity":1.0, "text_size":1.0, "motion":true, "lightning":true}
+const NIGHT_UI = preload("res://scripts/night_ui.gd")
+const DISPLAY_UI = preload("res://scripts/ui_kit.gd")
 ## The open counter: the shop's or the workbench's.
 var counter: ShopScreen
 
@@ -184,6 +198,11 @@ func _ready() -> void:
 	play_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(play_ui)
 	_build_play_ui()
+	var preferences := ConfigFile.new()
+	if preferences.load("user://nachtwache.cfg") == OK:
+		for key in display_options:
+			display_options[key] = preferences.get_value("display", key, display_options[key])
+	_apply_display()
 	modal = Control.new()
 	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(modal)
@@ -315,6 +334,7 @@ func _build_play_ui() -> void:
 	minimap.font = display
 	_anchored(minimap, Control.PRESET_TOP_RIGHT, -20 - Minimap.SIZE, 12, -20, 12 + Minimap.SIZE)
 	var intel := VBoxContainer.new()
+	map_stack = intel
 	intel.add_theme_constant_override("separation", 5)
 	_anchored(intel, Control.PRESET_TOP_RIGHT, -320, Minimap.SIZE + 20, -20, Minimap.SIZE + 220)
 	var readouts := HBoxContainer.new()
@@ -331,7 +351,9 @@ func _build_play_ui() -> void:
 	supply_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	supply_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	readouts.add_child(supply_label)
-	_gap(intel, 12)
+	round_readout = label("", 15, IVORY, true)
+	round_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	intel.add_child(round_readout)
 	task_label = label("", 15, IVORY)
 	task_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	task_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -450,7 +472,23 @@ func _build_play_ui() -> void:
 	team_box = VBoxContainer.new()
 	team_box.alignment = BoxContainer.ALIGNMENT_END
 	team_box.add_theme_constant_override("separation", 3)
-	_anchored(team_box, Control.PRESET_BOTTOM_LEFT, 56, -322, 460, -200)
+	_anchored(team_box, Control.PRESET_BOTTOM_LEFT, 56, -356, 460, -234)
+	order_strip = PanelContainer.new()
+	order_strip.name = "SquadCommand"
+	var glass := DISPLAY_UI.plate(false, 0.77, 6)
+	glass.border_width_left = 3
+	glass.border_color = AMBER
+	order_strip.add_theme_stylebox_override("panel", glass)
+	_anchored(order_strip, Control.PRESET_BOTTOM_LEFT, 56, -229, 228, -196)
+	var order_row := HBoxContainer.new()
+	order_row.add_theme_constant_override("separation", 9)
+	order_strip.add_child(order_row)
+	order_icon = DISPLAY_UI.icon_rect(SYMBOLS.icon("follow"), 20, AMBER)
+	order_row.add_child(order_icon)
+	order_text = label("", 15, IVORY, true)
+	order_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	order_row.add_child(order_text)
+	order_strip.hide()
 	# Bottom right: the weapon and its ammunition.
 	var weapon_box := VBoxContainer.new()
 	weapon_box.alignment = BoxContainer.ALIGNMENT_END
@@ -481,7 +519,7 @@ func _build_play_ui() -> void:
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile.add_theme_constant_override("separation", -3)
 		var glyph := TextureRect.new()
-		glyph.texture = SYMBOLS.icon("use" if str(entry[0]) == "grenade" else str(entry[0]))
+		glyph.texture = SYMBOLS.icon(str(entry[0]))
 		glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		glyph.custom_minimum_size = Vector2(22, 20)
@@ -519,6 +557,7 @@ func _build_play_ui() -> void:
 		tile.add_child(count)
 		var key := label(game.keys_of(str(entry[1]), 1), 11, MUTED, true)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		key.set_meta("binding", str(entry[1]))
 		tile.add_child(key)
 		pockets.add_child(tile)
 		tiles[entry[0]] = [tile, count, burst, plus]
@@ -750,51 +789,43 @@ func _draw_reticle() -> void:
 const MARK_TASK := Color(0.4, 0.84, 1.0)
 const MARK_SIDE := Color(0.52, 0.95, 0.72)
 
-## One place a task points at (v0.93): a slim diamond with a dark rim and a soft halo, the
-## word above it and the distance under it, both with a shadow. Off the screen a small
-## arrow at the edge points the way. Close by (or right over the crosshair) it fades, so it
-## never hides what is being aimed at.
+## One small dot for optional finds, an open diamond for objectives.
+## Fade the caption in near the crosshair. Edge cues never carry text.
 func _draw_marker(at: Vector2, marker: Dictionary, metres: float, edge: Vector2, centre: Vector2) -> void:
 	var side := bool(marker.get("side", false))
-	var tint := MARK_SIDE if side else MARK_TASK
-	var alpha := 0.95 if not side else 0.82
-	alpha *= clampf((metres - 1.5) / 3.0, 0.3, 1.0)
-	if edge == Vector2.ZERO:
-		alpha *= lerpf(0.4, 1.0, clampf((at.distance_to(centre) - 26.0) / 70.0, 0.0, 1.0))
-	tint.a = alpha
-	var shade := Color(0.0, 0.02, 0.04, 0.62 * alpha)
-	var size := 7.0 if side else 9.5
-	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0035)
-	# The halo, breathing slowly.
-	reticle.draw_circle(at, size * (1.9 + 0.35 * pulse), Color(tint.r, tint.g, tint.b, 0.1 * alpha))
-	var diamond := PackedVector2Array([at + Vector2(0, -size * 1.25), at + Vector2(size, 0), at + Vector2(0, size * 1.25), at + Vector2(-size, 0), at + Vector2(0, -size * 1.25)])
-	reticle.draw_polyline(diamond, shade, 4.2, true)
-	if side:
-		reticle.draw_polyline(diamond, tint, 1.8, true)
-		reticle.draw_circle(at, 1.8, tint)
+	var quiet := side or bool(marker.get("quiet", false))
+	var near := smoothstep(1.45, 3.8, metres)
+	if near <= 0.0:
+		return
+	var radius := centre.y * (0.16 if quiet else 0.28)
+	var distance := at.distance_to(centre)
+	var focus := 1.0 - smoothstep(radius * 0.45, radius, distance) if edge == Vector2.ZERO else 0.0
+	var ink := MARK_SIDE if side else MARK_TASK
+	ink.a = near * lerpf(0.38 if quiet else 0.55, 0.78, focus)
+	ink.a *= smoothstep(3.0, 17.0, distance)
+	var shadow := Color(0, 0, 0, ink.a * 0.7)
+	if side and edge == Vector2.ZERO:
+		reticle.draw_circle(at, 2.8, shadow, true, -1.0, true)
+		reticle.draw_circle(at, 1.9, ink, true, -1.0, true)
 	else:
-		var inner := PackedVector2Array()
-		for k in range(4):
-			inner.append(at + (diamond[k] - at) * 0.55)
-		reticle.draw_polyline(diamond, tint, 2.0, true)
-		reticle.draw_colored_polygon(inner, tint)
-	if edge != Vector2.ZERO:
-		var tip := at + edge * (size * 2.2 + 9.0)
-		var across := edge.orthogonal() * 6.5
-		var back := tip - edge * 10.0
-		reticle.draw_colored_polygon(PackedVector2Array([tip + edge * 1.5, back + across * 1.3, back - across * 1.3]), shade)
-		reticle.draw_colored_polygon(PackedVector2Array([tip, back + across, back - across]), tint)
-	var font: Font = display if display != null else ThemeDB.fallback_font
-	var word := str(marker.get("text", ""))
-	var label_size := 12 if side else 15
-	var top := at + Vector2(-90, -size * 1.25 - 7)
-	reticle.draw_string(font, top + Vector2(1, 1), word, HORIZONTAL_ALIGNMENT_CENTER, 180, label_size, shade)
-	reticle.draw_string(font, top, word, HORIZONTAL_ALIGNMENT_CENTER, 180, label_size, tint)
-	var far := "%d m" % int(metres)
-	var low := at + Vector2(-60, size * 1.25 + 15)
-	var dim := Color(0.9, 0.96, 1.0, alpha * 0.85)
-	reticle.draw_string(font, low + Vector2(1, 1), far, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, shade)
-	reticle.draw_string(font, low, far, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, dim)
+		var axis := (Vector2.UP if edge == Vector2.ZERO else edge) * (4.0 if quiet else 5.5)
+		var across := axis.orthogonal()
+		var points := PackedVector2Array([at - across, at + axis, at + across])
+		if edge == Vector2.ZERO:
+			points.append(at - axis)
+			points.append(points[0])
+		reticle.draw_polyline(points, shadow, 2.6, true)
+		reticle.draw_polyline(points, ink, 1.25, true)
+	if focus <= 0.0:
+		return
+	var face: Font = display if display != null else ThemeDB.fallback_font
+	var caption := "%s  %d m" % [marker.get("text", ""), int(metres)]
+	var origin := at + Vector2(-110, -12)
+	var font_size := 11 if quiet else 12
+	ink.a = focus * near * (0.72 if quiet else 0.85)
+	shadow.a = ink.a * 0.8
+	reticle.draw_string(face, origin + Vector2.ONE, caption, HORIZONTAL_ALIGNMENT_CENTER, 220, font_size, shadow)
+	reticle.draw_string(face, origin, caption, HORIZONTAL_ALIGNMENT_CENTER, 220, font_size, ink)
 
 ## Something was found or taken (a crate, a find): its tile lights up in its colour for a
 ## moment, with a glow behind it and "+n" over it, so it is plain what was got.
@@ -902,6 +933,8 @@ func key_rows() -> Array:
 		for action: String in entry[0]:
 			names.append(action.trim_prefix("#") if action.begins_with("#") else game.keys_of(action))
 		var description := str(entry[1])
+		if entry[0] == ["next_wave"]:
+			description = "Nächste Runde (halten, auch %s)" % game.keys_of("flashlight", 1)
 		if entry[0] == ["crouch"]:
 			description = "Ducken (umschalten)" if game.player.crouch_toggle else "Ducken (halten)"
 		out.append([" ".join(PackedStringArray(names)) if (entry[0] as Array).size() > 2 else ", ".join(PackedStringArray(names)), description])
@@ -923,9 +956,18 @@ func hit_marker(headshot: bool, answered: bool = false, dull: bool = false, bloc
 	if not answered:
 		game.sounds.play_sound("headshot" if headshot else "hit")
 
+func refresh_keys() -> void:
+	shown_order = ""
+	for entry in tiles.values():
+		var key := (entry[0] as Control).get_child(-1) as Label
+		if key != null and key.has_meta("binding"):
+			key.text = game.keys_of(str(key.get_meta("binding")), 1)
+	if is_instance_valid(ability_dial):
+		ability_dial.queue_redraw()
+
 func announce(title: String, detail: String = "", duration: float = 3.0) -> void:
 	banner_label.text = title
-	detail_label.text = detail
+	detail_label.text = detail.replace("[E]", "[" + game.keys_of("interact", 1) + "]")
 	banner_left = duration
 
 ## Message from command, shown in the radio strip at the top.
@@ -1107,13 +1149,16 @@ func _process(delta: float) -> void:
 	if game.hive.on:
 		enemy_label.text = ("%d Gegner in der Nähe" % game.alive_count) if game.alive_count > 0 else "Kein Kontakt"
 	elif game.sandbox.on and game.phase == "preparing":
-		enemy_label.text = "F1 Testmenü  ·  %d Gegner auf dem Feld" % game.sandbox.alive()
+		enemy_label.text = "%s Testmenü  ·  %d Gegner auf dem Feld" % [game.keys_of("test_menu", 1), game.sandbox.alive()]
 	elif game.phase == "preparing":
 		enemy_label.text = "F halten · Runde %02d starten%s  ·  Waffenshop geöffnet" % [game.wave + 1, " · %d %%" % int(game.wave_hold_share() * 100.0) if game.wave_hold_share() > 0.0 else ""]
 	else:
 		enemy_label.text = "%02d Infizierte verbleiben" % (game.remote_remaining if game.net.joined else game.remaining_to_spawn + game.alive_count)
 	score_label.text = "%06d" % game.score
 	time_label.text = game.time_string()
+	round_readout.visible = display_options.round and game.cabin == game.farm and not game.sandbox.on
+	if round_readout.visible:
+		round_readout.text = wave_label.text
 	supply_label.text = SYMBOLS.money(game.credits)
 	health_label.text = "%d" % ceili(player.health)
 	health_bar.value = player.health
@@ -1144,8 +1189,10 @@ func _process(delta: float) -> void:
 		ammo_label.text = "%d" % int(player.items[player.throw_kind])
 		ammo_label.modulate = AMBER
 		reserve_label.text = Survivor.item_label(player.throw_kind)
-	rifle_label.text = ""
-	interaction_label.text = game.interaction_prompt()
+	rifle_label.visible = player.throw_kind == "" and player.reload_left > 0.0
+	if rifle_label.visible:
+		rifle_label.text = (("NÄCHSTE PATRONE" if player.loading_shells else "NACHLADEN") + "   %.1f s" % (ceilf(player.reload_left*10.0)/10.0)).replace(".",",")
+	interaction_label.text = game.interaction_prompt().replace("[E]", "[" + game.keys_of("interact", 1) + "]")
 	var held: float = game.interaction_progress()
 	hold_bar.visible = held > 0.0
 	hold_bar.value = held
@@ -1159,8 +1206,6 @@ func _process(delta: float) -> void:
 		loadout_clock = 0.25
 		if str(group_lines()) != loadout_mark:
 			loadout(false)
-	for i in range(order_marks.size()):
-		(order_marks[i] as Label).add_theme_color_override("font_color", AMBER if str(game.ORDERS.keys()[i]) == str(game.squad_order) else MUTED)
 	# The pockets: one tile per key, dim when it is empty, lit while it is in the hand.
 	for entry in TILES:
 		var tile: Array = tiles[entry[0]]
@@ -1193,6 +1238,16 @@ func _process(delta: float) -> void:
 		for entry: Dictionary in game.hive.coop.friends.values():
 			if bool(entry.get("in_team", false)):
 				buddies.append({"name": (entry.body as SoldierVisual).config.label, "health": entry.health, "max": entry.maximum, "down": entry.down})
+	order_strip.visible = not buddies.is_empty()
+	var order := str(game.squad_order)
+	var order_key := order + str(game.net.joined)
+	if order_strip.visible and order_key != shown_order:
+		shown_order = order_key
+		order_icon.texture = SYMBOLS.icon(order)
+		var caption := str({"follow":"FOLGEN", "hold":"HALTEN", "free":"FREI"}.get(order, "FOLGEN"))
+		order_text.text = "TRUPP  ·  " + caption
+		if not game.net.joined:
+			order_text.text += "   [%s]" % game.keys_of("squad_" + order, 1)
 	if is_instance_valid(game.net.remote):
 		var partner: RemoteSurvivor = game.net.remote
 		buddies.append({"name": partner.label, "health": partner.health, "max": 100.0, "down": partner.down})
@@ -1201,7 +1256,6 @@ func _process(delta: float) -> void:
 			team_box.remove_child(child)
 			child.queue_free()
 		team_rows.clear()
-		order_marks.clear()
 		for buddy: Dictionary in buddies:
 			# No bars: a squad member shows here only while he lies down, in a line of his own.
 			var mate_name := label(str(buddy.name), 22, DANGER, true)
@@ -1211,10 +1265,22 @@ func _process(delta: float) -> void:
 	for i in range(team_rows.size()):
 		var buddy: Dictionary = buddies[i]
 		var title := team_rows[i][0] as Label
-		title.visible = bool(buddy.down)
-		title.text = "✚ %s · AM BODEN" % str(buddy.name)
-		title.modulate.a = 0.65 + 0.35 * absf(sin(pulse * 5.0))
-	if is_instance_valid(game.boss) and not game.boss.dead:
+		title.visible = bool(buddy.down) or display_options.team
+		if buddy.down:
+			title.text = "✚ %s · AM BODEN" % str(buddy.name)
+			title.modulate.a = 0.65 + 0.35 * absf(sin(pulse * 5.0))
+		elif display_options.team:
+			var health_pct := clampi(roundi(100.0 * float(buddy.health) / maxf(1, float(buddy.max))), 0, 100)
+			title.text = "%s    %d %%" % [buddy.name, health_pct]
+			title.modulate.a = 1.0
+		if title.has_meta("down") and title.get_meta("down") == buddy.down:
+			continue
+		title.set_meta("down", buddy.down)
+		title.add_theme_color_override("font_color", DANGER if buddy.down else MINT)
+		title.add_theme_font_size_override("font_size", 22 if buddy.down else 15)
+	# (Henry: down in the cellar nobody wants to see how the harvester up in the yard is doing.)
+	var out_of_sight: bool = is_instance_valid(game.boss) and game.boss is Harvester and game.cabin.level_of(game.player.global_position) == 2
+	if is_instance_valid(game.boss) and not game.boss.dead and not out_of_sight:
 		boss_box.show()
 		# A boss may say itself what its bar shows (the Prowler: what it still takes before it breaks off).
 		var gauge: Vector2 = game.boss.call("gauge") if game.boss.has_method("gauge") else Vector2(game.boss.health, game.boss.max_health)
@@ -1534,6 +1600,11 @@ func _slider(column: Container, text: String, value: float, low: float, high: fl
 	return slider
 
 func show_menu(mode: String) -> void:
+	var previous := current_menu
+	rebind_action = ""
+	if mode != "controls":
+		controls_scroll = 0
+		controls_message = ""
 	current_menu = mode
 	play_ui.hide()
 	for child in modal.get_children():
@@ -1543,6 +1614,8 @@ func show_menu(mode: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# Dark on the left where the menu stands, the scene showing through on the right.
 	var wide: bool = mode in ["play", "career", "changelog", "shop", "bench", "settings", "controls", "graphics", "reticle", "skins", "board", "skills", "pick", "test", "crates", "locker", "crate_pool"]
+	if mode == "main":
+		NIGHT_UI.backdrop(self, game.profile.mission)
 	var background := TextureRect.new()
 	var gradient := Gradient.new()
 	gradient.colors = PackedColorArray([Color(0.02, 0.026, 0.032, 0.97), Color(0.02, 0.026, 0.032, 0.9 if wide else 0.72), Color(0.02, 0.026, 0.032, 0.3 if wide else 0.04)])
@@ -1579,9 +1652,11 @@ func show_menu(mode: String) -> void:
 		var keep := test_scroll
 		scroll.scroll_ended.connect(func() -> void: test_scroll = scroll.scroll_vertical)
 		scroll.get_v_scroll_bar().value_changed.connect(func(value: float) -> void: test_scroll = int(value))
+		var page := weakref(scroll) as WeakRef
 		get_tree().create_timer(0.04, true).timeout.connect(func() -> void:
-			if is_instance_valid(scroll):
-				scroll.scroll_vertical = keep)
+			var current := page.get_ref() as ScrollContainer
+			if current != null:
+				current.scroll_vertical = keep)
 	else:
 		modal.add_child(column)
 	if mode in ["shop", "bench"]:
@@ -1595,6 +1670,7 @@ func show_menu(mode: String) -> void:
 		"main":
 			first = _menu_main(column)
 			preload("res://scripts/login_menu.gd").dress_main(self, column)
+			NIGHT_UI.home(self, column)
 		"login":
 			first = preload("res://scripts/login_menu.gd").build(self, column)
 		"play":
@@ -1617,6 +1693,8 @@ func show_menu(mode: String) -> void:
 			first = _menu_settings(column)
 		"controls":
 			first = preload("res://scripts/controls_menu.gd").build(self, column)
+		"display":
+			first = _display_page(column)
 		"graphics":
 			first = preload("res://scripts/graphics_menu.gd").build(self, column)
 		"reticle":
@@ -1639,6 +1717,9 @@ func show_menu(mode: String) -> void:
 			first = _menu_test(column)
 		"loading":
 			first = _menu_loading(column)
+	if previous != mode and display_options.motion and mode in ["main","play","settings","display","career","changelog","skins","locker","graphics","controls"]:
+		column.modulate.a = 0.45
+		column.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_property(column, "modulate:a", 1.0, 0.16)
 	var version := label("v" + NetLink.VERSION, 12, MUTED, true)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	version.position = Vector2(-70, -34)
@@ -1678,7 +1759,7 @@ func _menu_main(column: VBoxContainer) -> Control:
 	_title(column, "NACHT\nWACHE", 84)
 	_gap(column, 4)
 	var first: Button
-	for entry in [["SPIELEN", "play", "play"], ["CHARAKTERE", "skins", "skins"], ["KARRIERE", "career", "class"], ["KISTEN", "crates", "crate"], ["SPIND", "locker", "locker"], ["TESTRAUM", "test_room", "test"], ["EINSTELLUNGEN", "settings", "settings"], ["BESTENLISTE", "board", "board"], ["PATCHNOTES", "changelog", "notes"], ["BEENDEN", "quit", "exit"]]:
+	for entry in [["SPIELEN", "play", "play"], ["CHARAKTERE", "skins", "skins"], ["SPIND", "locker", "locker"], ["KISTEN", "crates", "crate"], ["KARRIERE", "career", "class"], ["BESTENLISTE", "board", "board"], ["TESTRAUM", "test_room", "test"], ["PATCHNOTES", "changelog", "notes"], ["EINSTELLUNGEN", "settings", "settings"], ["BEENDEN", "quit", "exit"]]:
 		var callback: Callable
 		match str(entry[1]):
 			"quit": callback = game.quit_game
@@ -1719,7 +1800,7 @@ func _menu_pause(column: VBoxContainer) -> Control:
 		teleport.disabled = game.player.down or not is_instance_valid(game.net.remote) or game.net.remote.down or game.net.teleport_wait > 0.0
 		column.add_child(teleport)
 	if game.sandbox.on:
-		column.add_child(_button("TESTMENÜ   (F1)", _open_test_from_pause))
+		column.add_child(_button("TESTMENÜ   (%s)" % game.keys_of("test_menu", 1), _open_test_from_pause))
 	column.add_child(_button("EINSTELLUNGEN", _open_settings.bind("pause")))
 	column.add_child(_button("ZUM HAUPTMENÜ", game.return_to_menu))
 	return go
@@ -1731,11 +1812,13 @@ func _menu_test(column: VBoxContainer) -> Control:
 	_title(column, "TESTRAUM", 46)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
-	for entry in [["enemies", "GEGNER"], ["player", "DU & WAFFEN"], ["voices", "STIMMEN"], ["world", "WELT"]]:
-		tabs.add_child(_chip(str(entry[1]), _test_tab.bind(str(entry[0])), room.tab == str(entry[0]), 190))
+	for entry in [["enemies", "GEGNER"], ["characters", "CHARAKTERE"], ["player", "DU & WAFFEN"], ["voices", "STIMMEN"], ["world", "WELT"]]:
+		tabs.add_child(_chip(str(entry[1]), _test_tab.bind(str(entry[0])), room.tab == str(entry[0]), 168))
 	column.add_child(tabs)
 	_gap(column, 4)
 	match room.tab:
+		"characters":
+			_test_characters(column)
 		"player":
 			_test_player(column, room)
 		"voices":
@@ -1745,7 +1828,7 @@ func _menu_test(column: VBoxContainer) -> Control:
 		_:
 			_test_enemies(column, room)
 	_gap(column, 6)
-	var back := _button("ZURÜCK IN DEN TESTRAUM   (F1)", game.resume_run, true)
+	var back := _button("ZURÜCK IN DEN TESTRAUM   (%s)" % game.keys_of("test_menu", 1), game.resume_run, true)
 	column.add_child(back)
 	return back
 
@@ -1763,6 +1846,10 @@ func _test_row(column: Container, heading: String, chips: Array, width: float = 
 
 func _test_enemies(column: VBoxContainer, room: Sandbox) -> void:
 	_text(column, "Ein Klick stellt den Gegner vor dich – dorthin, wo du hinsiehst. Der Testraum läuft dahinter weiter.", 15)
+	_test_row(column, "BONER  ·  ANIMATIONSVERGLEICH", [
+		_chip("A   ORIGINAL", _test_spawn.bind("boner"), false, 178),
+		_chip("B   NEUE ANIMATION", _test_spawn.bind("boner_b"), false, 238),
+		_chip("A + B   NEBENEINANDER", _test_spawn.bind("boner_pair"), false, 270)])
 	for group in [["INFIZIERTE", Sandbox.INFECTED], ["C.R.U.", Sandbox.SOLDIERS], ["OPERATOREN", Sandbox.OPERATORS]]:
 		var chips: Array = []
 		for entry in group[1]:
@@ -1770,6 +1857,15 @@ func _test_enemies(column: VBoxContainer, room: Sandbox) -> void:
 		if str(group[0]) == "C.R.U.":
 			chips.append(_chip("GANZER TRUPP", _test_spawn.bind("squad"), false, 160))
 		_test_row(column, str(group[0]), chips)
+	if game.farm_events.on_farm():
+		var events: Array = []
+		for entry in Sandbox.EVENTS:
+			events.append(_chip(str(entry[1]), _test_do.bind("event", str(entry[0])), false, 210))
+		_test_row(column, "EREIGNISSE AUF DEM HOF", events)
+		_test_row(column, "BRETTER AM HAUS", [
+			_chip("WERKZEUG + 6 BRETTER", _test_do.bind("boards", "equip"), false, 220),
+			_chip("HAUS VERNAGELN", _test_do.bind("boards", "shut"), false, 180),
+			_chip("BRETTERSTAPEL", _test_do.bind("find", "boards+"), false, 160)])
 	# The sharks live in water: their buttons take him to the test pool.
 	var sharks: Array = [_chip("ZUM HAIBECKEN", _test_do.bind("pool"), false, 180)]
 	for entry in Sandbox.SHARKS:
@@ -1803,14 +1899,26 @@ func _test_enemies(column: VBoxContainer, room: Sandbox) -> void:
 		_chip("CRUSHER: VERHÄRTET  ·  %s" % ("AN" if shut else "AUS"), _test_set.bind("shell", not shut), shut, 260),
 		_chip("CRUSHER: ARM VORM GESICHT  ·  %s" % ("AN" if raised else "AUS"), _test_set.bind("guard", not raised), raised, 330)])
 
-func _test_player(column: VBoxContainer, room: Sandbox) -> void:
-	var with_squad: bool = not game.team.is_empty()
-	# (v1.00) Every character with his gains and his ability, the gases behind every mask,
-	# and the things that can be found.
+func _test_characters(column: VBoxContainer) -> void:
+	var current: String = game.kit.who()
 	var people: Array = []
 	for id: String in SurvivorKit.WHO:
-		people.append(_chip(str(Profile.SKINS[id].label), _test_do.bind("who", id), game.kit.who() == id, 168))
-	_test_row(column, "CHARAKTER  ·  FÄHIGKEIT MIT TASTE %s  ·  IM TESTRAUM SOFORT WIEDER BEREIT" % game.keys_of("ability", 1), people)
+		people.append(_chip(str(Profile.SKINS[id].label), _test_do.bind("who", id), current == id, 168))
+	_test_row(column, "AUSPROBIEREN  ·  AUCH GESPERRTE CHARAKTERE  ·  PROFIL BLEIBT UNVERÄNDERT", people)
+	_section(column, str(Profile.SKINS[current].label))
+	_text(column, str(SurvivorKit.WHO[current].text), 16)
+	var ability: String = game.kit.ability()
+	if ability == "":
+		_text(column, "Keine aktive Fähigkeit. Wähle einen anderen Charakter zum Testen.", 16)
+	else:
+		var data: Dictionary = SurvivorKit.ABILITIES[ability]
+		_section(column, "%s  ·  TASTE %s" % [data.label, game.keys_of("ability", 1)])
+		_text(column, str(data.note), 16)
+		_text(column, "Im Testraum eine Sekunde nach Ende der Wirkung wieder bereit.", 14)
+
+func _test_player(column: VBoxContainer, room: Sandbox) -> void:
+	var with_squad: bool = not game.team.is_empty()
+	_test_row(column, "", [_chip("CHARAKTER WECHSELN  ·  %s" % Profile.SKINS[game.kit.who()].label, _test_tab.bind("characters"), false, 420)])
 	var airs: Array = []
 	for id: String in GasField.KINDS:
 		airs.append(_chip(str(GasField.KINDS[id].label), _test_do.bind("gas", id), false, 150))
@@ -1903,6 +2011,12 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 	var in_town := room.visit_id == Sandbox.APPENWEIER_VISIT
 	var town: Array = [_chip("APPENWEIER  ·  DORT SPAWNEN", _test_do.bind("visit", Sandbox.APPENWEIER_VISIT), in_town, 300)]
 	town[0].name = "AppenweierVisitButton"
+	var terrain := room.visit_id == Sandbox.SURVEY_VISIT
+	if not in_town:
+		town.append(_chip("GELÄNDE  ·  APPENWEIER",_test_do.bind("visit",Sandbox.SURVEY_VISIT),terrain,265))
+		if terrain:
+			town.append(_chip("GRUNDRISSE & ORTE",_test_do.bind("plots"),game.cabin.outlines,225))
+			town.append(_chip("ZURÜCK ZUM HOF",_test_do.bind("farm"),false,200))
 	if in_town:
 		var planner: Node = game.planner
 		town.append(_chip("PLANER (F3)  ·  %s" % ("AN" if planner.active else "AUS"), _test_do.bind("plan"), planner.active, 230))
@@ -1910,6 +2024,10 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 		town.append(_chip("PLANUNGSORDNER ÖFFNEN", _test_do.bind("plan_folder"), false, 250))
 		town.append(_chip("ZURÜCK ZUM HOF", _test_do.bind("farm"), false, 200))
 	_test_row(column, "MAP 3  ·  APPENWEIER", town)
+	if in_town:
+		_test_row(column,"ORTSGELÄNDE",[_chip("GELÄNDE  ·  APPENWEIER",_test_do.bind("visit",Sandbox.SURVEY_VISIT),false,265)])
+	if terrain:
+		_text(column,"2,56 × 3,07 km · F3 für den Geländeplaner · Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 · © OpenStreetMap-Mitwirkende, ODbL",13)
 	if in_town:
 		_text(column, "Planer: P setzt einen Punkt mit Text, wo du hinsiehst · L, dann L auf das Ziel: ein Pfeil · U ändert, Entf (zweimal) löscht, was du anvisierst.\n%s – gespeichert in planung/appenweier.json." % game.planner._count(game.planner.plan), 13)
 	var light: Array = [_chip("TAGESLICHT  ·  %s" % ("AN" if room.daylight else "AUS"), _test_set.bind("daylight", not room.daylight), room.daylight, 230)]
@@ -1920,9 +2038,15 @@ func _test_world(column: VBoxContainer, room: Sandbox) -> void:
 	_test_row(column, "ZUM ANSEHEN", [
 		_chip("SCHATTEN & NEBEL AUS  ·  %s" % ("AN" if room.flat else "AUS"), _test_set.bind("flat", not room.flat), room.flat, 300),
 		_chip("HUD & WAFFE AUSBLENDEN  ·  %s" % ("AN" if room.bare else "AUS"), _test_set.bind("bare", not room.bare), room.bare, 300)])
-	_text(column, "Mit ausgeblendetem HUD bringt F1 das Menü und alles andere zurück.", 13)
+	_text(column, "%s Flugmodus · %s hoch · %s runter · %s schnell · %s holt das HUD zurück." % [game.keys_of("test_flight",1),game.keys_of("jump",1),game.keys_of("crouch",1),game.keys_of("sprint",1),game.keys_of("test_menu",1)], 13)
 	var places: Array = []
-	for entry in (Sandbox.TOWN_PLACES if in_town else Sandbox.PLACES):
+	if terrain:
+		for key in Sandbox.SURVEY_LABELS:
+			if key == "haus13a":
+				_test_row(column,"ORTSWECHSEL",places)
+				places = []
+			places.append(_chip(Sandbox.SURVEY_LABELS[key],_test_do.bind("jump",key),false,209))
+	for entry in ([] if terrain else (Sandbox.TOWN_PLACES if in_town else Sandbox.PLACES)):
 		places.append(_chip(str(entry[0]), _test_do.bind("jump", str(entry[1])), false, 150))
 	_test_row(column, "HINSPRINGEN", places)
 	# (v0.95) Henry's Meshy model as high poly and as low poly with a normal map, side by side.
@@ -2043,6 +2167,20 @@ func _test_do(what: String, arg: String = "") -> void:
 			room.clear()
 		"pool":
 			room.to_pool()
+		"event":
+			game.resume_run()
+			if not game.farm_events.begin(arg):
+				# (It has happened already: everything back, and once more.)
+				game.farm_events.clear()
+				game.farm_events.begin(arg)
+			return
+		"boards":
+			game.resume_run()
+			if arg == "shut":
+				game.boards.nail_shut()
+			else:
+				game.boards.equip()
+			return
 		"who":
 			room.try_who(arg)
 		"fetch":
@@ -2087,6 +2225,10 @@ func _test_do(what: String, arg: String = "") -> void:
 		"bench":
 			game.resume_run()
 			game.open_bench()
+			return
+		"plots":
+			game.cabin.toggle_plots()
+			game.resume_run()
 			return
 		"jump":
 			room.jump(arg)
@@ -2186,7 +2328,13 @@ func _menu_settings(column: VBoxContainer) -> Control:
 	reticle.add_theme_constant_override("h_separation", 16)
 	reticle.custom_minimum_size = Vector2(290, 48)
 	reticle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.add_child(reticle)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 18)
+	column.add_child(bottom)
+	bottom.add_child(reticle)
+	var screen := _button("HUD & UNTERTITEL", show_menu.bind("display"))
+	screen.custom_minimum_size = Vector2(290, 48)
+	bottom.add_child(screen)
 	var crouch := HBoxContainer.new()
 	crouch.add_theme_constant_override("separation", 12)
 	crouch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2333,3 +2481,42 @@ func _update_scoreboard() -> void:
 func _test_skin(skin: String) -> void:
 	game.sandbox.try_skin(skin)
 	game.resume_run()
+
+func _apply_display() -> void:
+	var zoom := clampf(float(display_options.map_scale), 0.8, 1.25)
+	minimap.pivot_offset = Vector2(Minimap.SIZE, 0)
+	minimap.scale = Vector2.ONE * zoom
+	minimap.high_contrast = display_options.contrast
+	map_stack.offset_top = Minimap.SIZE * zoom + 20
+	map_stack.offset_bottom = map_stack.offset_top + 200
+	minimap.modulate.a = clampf(float(display_options.opacity), 0.45, 1.0)
+	map_stack.modulate.a = minimap.modulate.a
+	radio_panel.visible = display_options.subtitles
+	radio_label.add_theme_font_size_override("font_size", roundi(15 * clampf(display_options.text_size, 0.85, 1.3)))
+
+func _save_display(key: String, value: Variant) -> void:
+	display_options[key] = value
+	game.keep_setting("display", key, value)
+	_apply_display()
+	if is_instance_valid(radio_sample):
+		radio_sample.add_theme_font_size_override("font_size", roundi(15 * float(display_options.text_size)))
+
+func _choose_display(key: String, value: Variant) -> void:
+	_save_display(key, value)
+	show_menu("display")
+
+func _display_page(column: VBoxContainer) -> Control:
+	var back := DISPLAY_UI.header(self, column, "HUD & UNTERTITEL", "KARTE, FUNK UND EFFEKTE", "settings")
+	var percent := func(value: float) -> String: return "%d %%" % roundi(value * 100)
+	for item in [["map_scale", "Kartengröße", 0.8, 1.25], ["opacity", "Deckkraft der Karte", 0.45, 1.0], ["text_size", "Untertitelgröße", 0.85, 1.3]]:
+		var key: String = item[0]
+		_slider(column, item[1], display_options[key], item[2], item[3], percent, func(value: float) -> void: _save_display(key, value))
+	_gap(column, 12)
+	for item in [["contrast","KARTENKONTRAST"], ["round","RUNDE AUF HOF 19"], ["team","TRUPPSTATUS"], ["subtitles","FUNKUNTERTITEL"], ["motion","MENÜANIMATIONEN"], ["lightning","WETTERBLITZE AUF HOF 19"]]:
+		var key: String = item[0]
+		DISPLAY_UI.segments(self, column, item[1], [["AN",true],["AUS",false]], display_options[key], func(value: Variant) -> void: _choose_display(key, value), false, 228)
+	_gap(column, 10)
+	column.add_child(label("Vorschau", 14, MUTED, true))
+	radio_sample = label("COLEMAN   ·   Fireteam, hold your position.", roundi(15 * float(display_options.text_size)), RADIO_INK)
+	column.add_child(radio_sample)
+	return back

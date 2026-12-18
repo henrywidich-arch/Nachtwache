@@ -29,7 +29,7 @@ static func build(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 	var mission := VBoxContainer.new()
 	mission.name = "MissionSection"
 	mission.custom_minimum_size.x = LEFT
-	mission.add_theme_constant_override("separation", 8)
+	mission.add_theme_constant_override("separation", 4 if selected == 2 else 8)
 	columns.add_child(mission)
 	UI.section(hud, mission, "KARTE")
 	var cards := HBoxContainer.new()
@@ -37,12 +37,14 @@ static func build(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 	for number in [1, 2, 3]:
 		cards.add_child(_card(hud, number, selected == number))
 	mission.add_child(cards)
-	hud._gap(mission, 6)
+	if selected != 2:
+		hud._gap(mission, 6)
 	UI.section(hud, mission, "SPIELEINSTELLUNGEN")
 	_settings(hud, mission, selected)
 	var bots: bool = bool(net.lobby_settings.get("bots", game.team_enabled)) if net.joined else game.team_enabled
 	if bots:
-		hud._gap(mission, 4)
+		if selected != 2:
+			hud._gap(mission, 4)
 		_companions(hud, mission, selected)
 	var lobby := VBoxContainer.new()
 	lobby.name = "LobbySection"
@@ -136,7 +138,7 @@ static func _settings(hud: SurvivalHUD, parent: VBoxContainer, selected: int) ->
 static func _card(hud: SurvivalHUD, mission: int, active: bool) -> Control:
 	var card := PanelContainer.new()
 	card.name = "MapCard%d" % mission
-	card.custom_minimum_size = Vector2(floorf((LEFT - 24.0) / 3.0), 116)
+	card.custom_minimum_size = Vector2(floorf((LEFT - 24.0) / 3.0), 98 if hud.game.profile.mission == 2 or hud.game.net.joined else 116)
 	var info: Array = CARDS.get(mission, CARDS[1])
 	card.add_theme_stylebox_override("panel", UI.plate(active, 1.0, 0))
 	var canvas := Control.new()
@@ -245,7 +247,7 @@ static func _companion(hud: SurvivalHUD, id: String, ticked: bool, selected: int
 		game.sounds.play_menu("click")
 		hud._pick_companion(id)
 		net.broadcast_lobby())
-	var face := UI.face(id)
+	var face := UI.face(game.profile.outfit(id, true))
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -260,6 +262,7 @@ static func _companion(hud: SurvivalHUD, id: String, ticked: bool, selected: int
 	if tile.disabled and not ticked:
 		picture.modulate = Color(0.45, 0.45, 0.48)
 	row.add_child(picture)
+	preload("res://scripts/night_ui.gd").companion(hud, tile, id, picture)
 	var tone: Color = UI.GOLD if ticked else (SurvivalHUD.MUTED if tile.disabled else SurvivalHUD.IVORY)
 	var name_label := hud.label(str(Profile.SKINS[id].label), 14, tone, true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -295,7 +298,7 @@ static func _lobby(hud: SurvivalHUD, lobby: VBoxContainer, selected: int) -> Con
 	var game: Node3D = hud.game
 	var net: NetLink = game.net
 	UI.section(hud, lobby, "LOBBY")
-	lobby.add_child(_seat(hud, net.player_name, "DU  ·  " + ("HOST" if net.hosting else ("GAST" if net.joined else "SOLO")), true, game.profile.skin, not net.joined))
+	lobby.add_child(_seat(hud, net.player_name, "DU  ·  " + ("HOST" if net.hosting else ("GAST" if net.joined else "SOLO")), true, game.profile.outfit(game.profile.skin), not net.joined))
 	if net.partner != 0:
 		lobby.add_child(_seat(hud, net.partner_name, "MITSPIELER" if net.matched() else "VERBINDET …", net.matched(), net.partner_skin, net.joined))
 	else:
@@ -381,7 +384,7 @@ static func _preview(hud: SurvivalHUD, selected: int) -> Control:
 	inside.add_theme_constant_override("separation", 0)
 	box.add_child(inside)
 	var shot := Control.new()
-	shot.custom_minimum_size = Vector2(RIGHT, 100)
+	shot.custom_minimum_size = Vector2(RIGHT, 78 if selected != 3 else 100)
 	shot.clip_contents = true
 	inside.add_child(shot)
 	UI.picture(str(info[0]), shot)
@@ -407,5 +410,15 @@ static func _preview(hud: SurvivalHUD, selected: int) -> Control:
 	var mode: String = str(net.lobby_settings.get("mode", game.profile.mode)) if net.joined else game.profile.mode
 	var hive_mode: String = str(net.lobby_settings.get("hive_mode", game.profile.hive_mode)) if net.joined else str(game.profile.hive_mode)
 	var facts := "%s  ·  %s" % [level, ("ENDLOS" if hive_mode == "endless" else "MISSION") if selected == 2 else str({"story": "GESCHICHTE", "endless": "ENDLOS"}.get(mode, mode))]
-	lines.add_child(hud.label(facts, 12, UI.GOLD, true))
+	if selected in [1, 2]:
+		var variant := hive_mode if selected == 2 else mode
+		var length := str(net.lobby_settings.get("length", game.profile.length)) if net.joined else str(game.profile.length)
+		var difficulty := str(net.lobby_settings.get("level", game.profile.difficulty)) if net.joined else str(game.profile.difficulty)
+		if variant == "endless":
+			about.text = "Überlebe im Farmhaus, solange dein Trupp durchhält." if selected == 1 else "Halte die Simulationshalle gegen immer neue Wellen."
+		else:
+			about.text = "Sichere das Farmhaus, öffne das Labor und bring Nadja vor Tagesanbruch in Sicherheit." if selected == 1 else "Über die Villa und den Bahnhof in den Hive. Finde den Weg durch die Anlage bis zur Reaktorhalle."
+		facts += "    ·    " + preload("res://scripts/night_ui.gd").duration(selected, variant == "endless", length)
+		lines.add_child(hud.label(preload("res://scripts/night_ui.gd").history(game.profile, selected, variant, difficulty, length), 13, SurvivalHUD.IVORY))
+	lines.add_child(hud.label(facts, 13, UI.GOLD, true))
 	return box

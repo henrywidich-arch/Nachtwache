@@ -148,10 +148,15 @@ func run(game: Node3D) -> void:
 	var buttons: Array[String] = []
 	for button in hud.modal.find_children("*", "Button", true, false):
 		buttons.append((button as Button).text)
-	expect(buttons == ["SPIELEN", "CHARAKTERE", "KARRIERE", "KISTEN", "SPIND", "TESTRAUM", "EINSTELLUNGEN", "BESTENLISTE", "PATCHNOTES", "BEENDEN"], "The main menu places a full-sized test-room button between Career and Settings, crates and the locker after Career, and patch notes before quitting (%s)" % str(buttons))
+	expect(buttons == ["SPIELEN", "CHARAKTERE", "SPIND", "KISTEN", "KARRIERE", "BESTENLISTE", "TESTRAUM", "PATCHNOTES", "EINSTELLUNGEN", "BEENDEN"], "Menu groups equipment, progression, training and settings (%s)" % str(buttons))
 	await frames()
 	var menu_buttons := hud.modal.find_children("*", "Button", true, false)
-	expect((menu_buttons[-1] as Control).get_global_rect().end.y <= game.get_viewport().get_visible_rect().size.y - 20 and (hud.modal.find_child("TestRoomButton", true, false) as Button).size.y >= 52, "All seven main menu buttons remain visible, with the test room the same size as its neighbours")
+	var bounds := game.get_viewport().get_visible_rect()
+	var visible := menu_buttons.size() == 10
+	for button: Button in menu_buttons:
+		visible = visible and button.is_visible_in_tree() and bounds.encloses(button.get_global_rect()) and button.size.y >= 42
+	var training := hud.modal.find_child("TestRoomButton", true, false) as Button
+	expect(visible and training != null and training.size.y == (menu_buttons[7] as Button).size.y and (menu_buttons[-1] as Control).get_global_rect().end.y <= bounds.end.y - 20, "All ten menu buttons fit and training matches its group")
 	await settings_navigation(game)
 	hud.show_menu("career")
 	expect(hud.modal.find_children("*", "Button", true, false).size() == 3, "Career has only back navigation and the Class / Skins choices")

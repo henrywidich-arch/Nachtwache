@@ -51,12 +51,15 @@ Unter dem Hof liegt ein geheimes Labor der **Helix Corporation** – des Konzern
 | Schritt | Was passiert |
 |---|---|
 | **Ankunft** | Der Helikopter schwebt über dem Landeplatz, der Trupp seilt sich ab (Zwischensequenz, mit der Leertaste zu überspringen). Vom Landeplatz geht es zum Haus |
-| **Runde 1 – 3** | Am Anfang ist nur ein Teil des Hauses offen. Nach Runde 1 öffnen sich weitere Räume im Erdgeschoss, nach Runde 3 die Treppen ins Obergeschoss |
+| **Runde 1 – 3** | Am Anfang ist nur ein Teil des Hauses offen. Nach Runde 1 könnt ihr das Kaminzimmer öffnen, nach Runde 3 das Obergeschoss. Manchmal ist bereits ein Zugang frei oder es fehlen Bretter. Brecheisen und Hammer findet ihr an der Werkbank in der Werkstatt oder auf einer Werkzeugkiste im Hof |
 | **Hinweise** | Jeder erfüllte Auftrag ist ein Hinweis. Nach dem dritten ist klar: Die Forscherin **Nadja** sitzt im Labor unter dem Haus, und der Zugang ist versiegelt. (Spätestens vor Runde 6 finden Colemans Leute das auch ohne euch heraus.) |
+| **Möglicher Rettungseinsatz** | In Runde 4 kann sich ein Zivilist im Farmhaus verstecken. Lose Bretter vor der Treppe mit **E** entfernen. Den Mann ansprechen und zum Landeplatz begleiten. Bleibt innerhalb von 12 m, sonst wartet er. Er bekommt einen eigenen Flug. |
 | **Das Hack-Modul** | In der nächsten Runde wirft der Helikopter eine Kiste mit dem Hack-Modul in den Hof. Kiste anvisieren und mit **E** aufnehmen, zur Kellertür im Haus, Modul anbringen (**E halten**) und verteidigen, bis der Hack durch ist. Das Modul **fällt zwischendurch aus** – von selbst oder weil die Infizierten es zerschlagen – und muss dann mit **E halten** neu gestartet werden |
-| **Das Labor** | Der Keller ist offen. Unten steht Nadja hinter Panzerglas und gibt euch einen eigenen Auftrag (Festplatten sichern). In dieser Runde kommt oben der erste, noch nicht ausgewachsene Crusher |
-| **Nadjas Tür** | Zwei Runden nach dem Keller kommt das Modul an ihre Tür. Jetzt greifen Infizierte **und C.R.U.** gleichzeitig an, die C.R.U. sprengt den Versorgungstunnel als zweiten Weg ins Labor, und das Modul fällt zweimal aus. Währenddessen erzählt Nadja über die Lautsprecher, was Helix getan hat |
-| **Evakuierung** | Nadja ist frei – der Hauptauftrag ist erfüllt. Die nächste Runde ist die letzte: Bringt sie zum Landeplatz und haltet ihn, bis der Helikopter unten ist. Der Crusher kommt dazu; die Infizierten sind in dieser Runde 30 % weniger als sonst in Runde 10, und während ihr auf den Helikopter wartet, drängt weniger nach. Nadja hält deutlich mehr aus als ein Bot (260 statt 100 Lebenspunkte), und die Angreifer gehen zuerst auf die los, die schießen – auf sie nur, wenn sie viel näher steht. Geht sie doch zu Boden, hilf ihr mit **E** auf; liegt sie 30 Sekunden, ist die Nacht verloren. Stehen alle am Helikopter, ist sie gewonnen |
+| **Fehlender Freigabechip** | Manchmal braucht das Hack-Modul einen Chip aus dem Obergeschoss. Den Schlüssel zum Spind findet ihr im Hof. Für die Stahlkassette braucht ihr einen Bohrer aus dem Abwurf oder vom Hof. Haltet **E** sechs Sekunden an der Kassette. Darin kann auch die Adler liegen. |
+| **Zweite Sperre** | Je nach Nacht öffnet der Hack die Tür direkt, oder ihr müsst am Ersatzterminal 18 Sekunden in Reichweite bleiben. Bei einer biometrischen Sperre am Mast die Ortung starten und beim gefundenen Offizier die Iris scannen. |
+| **Das Labor** | Hinter dem Panzerglas wartet Nadja. Vier mögliche Aufträge führen ins Hauptlabor. Sichert die Festplatten, schließt bei einem Gasleck das rote Ventil draußen, überbrückt zwei Kühlkonsolen innerhalb von 24 Sekunden oder sprengt den Versorgungstunnel von innen. Vor der Zündung sechs Meter zurücktreten. In dieser Runde kommt oben der erste, noch nicht ausgewachsene Crusher |
+| **Nadjas Tür** | Zwei Runden nach dem Keller kommt das Modul an ihre Tür. Jetzt greifen Infizierte **und C.R.U.** gleichzeitig an, die C.R.U. sprengt den Versorgungstunnel, sofern ihr ihn nicht schon selbst geöffnet habt, und das Modul fällt zweimal aus. Währenddessen erzählt Nadja über die Lautsprecher, was Helix getan hat |
+| **Evakuierung** | Nadja ist frei – der Hauptauftrag ist erfüllt. In der letzten Runde kann ein Störsender den Funk blockieren oder das Landefeuer muss 20 Sekunden lang gesichert werden. Bringt Nadja zum Landeplatz und haltet ihn bis zur Landung. Der Crusher kommt dazu; die Infizierten sind in dieser Runde 30 % weniger als sonst in Runde 10, und während ihr auf den Helikopter wartet, drängt weniger nach. Nadja hält deutlich mehr aus als ein Bot (260 statt 100 Lebenspunkte), und die Angreifer gehen zuerst auf die los, die schießen – auf sie nur, wenn sie viel näher steht. Geht sie doch zu Boden, hilf ihr mit **E** auf; liegt sie 30 Sekunden, ist die Nacht verloren. Stehen alle am Helikopter, ist sie gewonnen |
 
 Die Nacht dauert damit acht oder neun Runden (neun, wenn ein früher Auftrag misslingt); die letzte zählt für die Bestenliste immer als Runde 10. Ohne die Geschichte (Karten ohne Labor, automatische Tests) bleibt es bei zehn Runden bis zum Helikopter.
 
@@ -75,7 +78,7 @@ Nicht jede Runde ist gleich. Ab Runde 3 würfelt das Spiel für jede Nacht neu a
 | **Infizierte + C.R.U.** (ab Runde 4) | beides zugleich |
 | **Hinterhalt** (ab Runde 5) | mitten in einer Runde kommt ein kleiner C.R.U.-Trupp aus dem Wald |
 
-Dazu kommen **Aufträge** an zufälligen Orten (Marker mit Entfernung auf dem Bildschirm, Liste unter der Karte). Sie bringen Tokens, Score und einen Hinweis; solange einer offen ist, kommen weiter Infizierte nach.
+Dazu kommen **Aufträge** an zufälligen Orten (dünne Rauten für Aufträge, kleine Punkte für Nebenziele wie Werkzeug, Name und Entfernung erst beim Hinsehen, vollständige Übersicht auf der Minikarte). Sie bringen Tokens, Score und einen Hinweis; solange einer offen ist, kommen weiter Infizierte nach.
 
 | Auftrag | Was zu tun ist |
 |---|---|
@@ -86,6 +89,10 @@ Dazu kommen **Aufträge** an zufälligen Orten (Marker mit Entfernung auf dem Bi
 | **Funkmast einschalten** | Zum Mast im Hof und am Schaltkasten **E halten** |
 | **Position halten** | Im markierten Kreis stehen, bis die Anzeige voll ist (30 Sekunden) |
 | **Proben bergen** (Nadja) | Wie die Codes, aber für Nadja: die Koffer ihrer toten Kollegen |
+| **Kryolabor im Ostflügel** | Vom Treppenflur und vom Servergang kommt ihr in Sektor C. Hinter der verglasten Quarantänestation liegt das Kaltarchiv. Hier beginnen drei weitere mögliche Laboraufträge. |
+| **Serum gekühlt liefern** | Holt die Probe aus dem Kaltarchiv und bringt sie in 28 Sekunden zum Analysegerät vor Nadjas Fenster. Wird sie warm, könnt ihr eine neue holen. |
+| **Archiv übertragen** | Bringt den Rekorder zum Sender im Süden des Ostflügels. Bleibt während der Übertragung 22 Sekunden in seiner Nähe. |
+| **Pumpen synchronisieren** | Schaltet die drei Pumpen in der angezeigten Reihenfolge. Nach einem Fehler beginnt ihr wieder mit der ersten. |
 | **Festplatten sichern** (Nadja) | Drei Laufwerke im Labor ziehen |
 
 ### Gas und Gasmaske
@@ -166,7 +173,7 @@ Mehr als 24 Angreifer sind nie gleichzeitig auf dem Hof (plus drei je Mitkämpfe
 | **Landeplatz** (Südwesten) | Freie Fläche mit Knicklichtern: Hier seilt ihr euch ab, hier landet am Ende der Helikopter |
 | **Funkmast** (Südosten) | Gittermast mit Schaltkasten; ist er eingeschaltet, blinkt oben das rote Licht |
 
-**Nicht alles ist von Anfang an offen.** Bretter versperren das Kaminzimmer (samt Seitentür), eine Barrikade die Treppe im Haus, ein Gittertor die Außentreppe; die Kellertür, Nadjas Tür und der Tunnel sind verriegelt. Das Kaminzimmer öffnet sich nach Runde 1, das Obergeschoss nach Runde 3, der Rest durch die Geschichte. Rote Lampen an den Sperren werden grün, wenn der Weg frei ist. Auch die Infizierten kommen nur durch, wo offen ist.
+**Nicht alles ist von Anfang an offen.** Bretter versperren das Kaminzimmer (samt Seitentür), eine Barrikade die Treppe im Haus, ein Gittertor die Außentreppe; die Kellertür, Nadjas Tür und der Tunnel sind verriegelt. Nach Runde 1 (Kaminzimmer) und Runde 3 (Obergeschoss) sitzen die Bretter locker, und man hebelt sie mit dem Werkzeug von der Werkbank selbst ab (**[E] halten**); der Rest öffnet sich durch die Geschichte. Mit losen Brettern vom Hof nagelt man Durchgänge zu, im Keller mit höchstens drei Brettern (`scripts/farm_boards.gd`, Prüfung `tools/boards_check.gd`). Rote Lampen an den Sperren werden grün, wenn der Weg frei ist. Auch die Infizierten kommen nur durch, wo offen ist.
 
 Der **Waffenshop** in der Halle ist **vor der ersten und nach jeder überstandenen Runde geöffnet** (grüne Lampe, die Händlerin steht hinter dem Tresen) und **während einer Runde geschlossen** (rote Lampe, sie versteckt sich darunter). Die Pause ist unbegrenzt: Halte **F für 1,5 Sekunden**, wenn du für die nächste Runde bereit bist. Das gilt auch vor der ersten Runde. Loslassen bricht den Start ab; kurzes Drücken schaltet weiter die Taschenlampe.
 
@@ -260,25 +267,28 @@ Du hast **zwei Primärwaffenplätze**, **einen schweren Waffenplatz** und **eine
 - Das M4A4, mit dem jeder anfängt, bringt beim Tausch nichts ein – dafür gibt es das Gewehr im Shop jederzeit kostenlos zurück.
 - Der **Waffengurt** (Reiter Ausrüstung, 250 Tokens) ist **einmal pro Einsatz** kaufbar und schaltet **den dritten Primärwaffenplatz** frei. Weitere Stufen gibt es nicht.
 
+[Alle 28 Waffen mit Ausbauwerten und Trefferschaden auf 5, 20 und 40 m](BALANCING.md#einsatzbereiche-und-schadensvergleich)
+
 | Waffe | Art | Preis | Magazin | Besonderheit |
 |---|---|---|---|---|
-| M4A4 | Primär | Startwaffe | 30 | Solide auf jede Entfernung. Ein Modell mit eigenem Magazin, das beim Nachladen sichtbar gewechselt wird, und mit **Kimme und Korn**: Beim Zielen schaust du durch die Lochkimme auf den Kornstift. Nimmt **Aufsätze**; mit einem Visier klappen Kimme und Korn weg |
-| AK-47 | Primär | 300 | 30 | Kaliber 7,62: knapp ein Drittel mehr Schaden pro Kugel als das M4A4 und etwas schneller, dafür mehr Rückstoß und Streuung. Das Magazin wird sichtbar gewechselt, und sie nimmt **Aufsätze** |
-| G36 | Primär | 450 | 30 | Das beste Sturmgewehr im Regal: **750 Schuss pro Minute**, ein Viertel mehr Schaden pro Kugel als das M4A4, genauer und ruhiger im Rückstoß, 240 Schuss Reserve. Dein eigenes Modell (ein G36C) mit durchsichtigem Magazin, das beim Nachladen sichtbar gewechselt wird, und mit **Kimme und Korn** auf der Tragebügel-Brücke: Beim Zielen steht das Korn in der offenen Kimme genau in der Bildmitte. Eigene Sounds für Schuss, Magazin und Durchladen. Nimmt **Aufsätze** |
-| P90 | Primär | 100 | 50 | Sehr schnell, streut mehr |
-| UMP45 | Primär | 220 | 25 | Schwere MP: langsamer als die P90, dafür trifft jede Kugel härter. Das Magazin wird sichtbar gewechselt. Nimmt **Aufsätze** (siehe unten) |
-| MP7 | Primär | 280 | 30 | Kleine, sehr schnelle Maschinenpistole (rund 950 Schuss pro Minute, 24 Schaden, Kopf ×2,9): im Feuerstoß stärker als UMP und P90, aber mit dem kleinsten Magazin. Kein Kimme-und-Korn-Visier, man zielt über die Schiene; Rotpunkt, Zielfernrohr und Schalldämpfer gibt es an der Werkbank. |
-| Schrotflinte | Primär | 250 | 6 | Neun Schrotkugeln pro Schuss, zusammen über 200 Schaden: aus der Nähe fällt fast alles mit einer Ladung. Wer sie überlebt, wird **zurückgeworfen** – je näher und je mehr Kugeln treffen, desto weiter (ab etwa zwölf Metern gar nicht mehr; Schilde fangen den Stoß ab, den Crusher bewegt nichts). Wuchtiger Rückstoß, Vorderschaft-Repetieren; volle Wirkung bis acht Meter, ab etwa 25 m fast wirkungslos |
+| M4A4 | Primär | Startwaffe | 30 | Voller Schaden bis 28 m. Ein Modell mit eigenem Magazin, das beim Nachladen sichtbar gewechselt wird, und mit **Kimme und Korn**: Beim Zielen schaust du durch die Lochkimme auf den Kornstift. Nimmt **Aufsätze**; mit einem Visier klappen Kimme und Korn weg |
+| AK-47 | Primär | 300 | 30 | Kaliber 7,62: ein Fünftel mehr Schaden pro Kugel als das M4A4 und etwas schneller, dafür mehr Rückstoß und Streuung. Das Magazin wird sichtbar gewechselt, und sie nimmt **Aufsätze** |
+| G36 | Primär | 450 | 30 | **750 Schuss pro Minute**, 10 % mehr Schaden pro Kugel als das M4A4, genauer und ruhiger im Rückstoß, 240 Schuss Reserve. Dein eigenes Modell (ein G36C) mit durchsichtigem Magazin, das beim Nachladen sichtbar gewechselt wird, und mit **Kimme und Korn** auf der Tragebügel-Brücke: Beim Zielen steht das Korn in der offenen Kimme genau in der Bildmitte. Eigene Sounds für Schuss, Magazin und Durchladen. Nimmt **Aufsätze** |
+| P90 | Primär | 100 | 50 | Früher Nahkampfspezialist mit zusätzlicher Streuung jenseits von 10 m |
+| UMP45 | Primär | 220 | 25 | Voller Schaden bis 15 m, langsamer als die P90, dafür trifft jede Kugel härter. Das Magazin wird sichtbar gewechselt. Nimmt **Aufsätze** (siehe unten) |
+| MP7 | Primär | 280 | 30 | Kleine, sehr schnelle Maschinenpistole (rund 950 Schuss pro Minute, 25 Schaden, Kopf ×2,9). Zusätzliche Streuung ab 12 m. Kein Kimme-und-Korn-Visier, man zielt über die Schiene; Rotpunkt, Zielfernrohr und Schalldämpfer gibt es an der Werkbank. |
+| Schrotflinte | Primär | 250 | 8 | Zwölf Schrotkugeln pro Schuss, zusammen bis zu 288 Schaden, aus der Nähe fällt fast alles mit einer Ladung. Wer sie überlebt, wird **zurückgeworfen** – je näher und je mehr Kugeln treffen, desto weiter (ab etwa zwölf Metern gar nicht mehr; Schilde fangen den Stoß ab, den Crusher bewegt nichts). Wuchtiger Rückstoß, Vorderschaft-Repetieren; volle Wirkung bis acht Meter, ab etwa 25 m fast wirkungslos |
 | Honey Badger | Primär | 350 | 30 | Schallgedämpft, präzise, hoher Einzelschaden |
-| M14 | Primär | 320 | 20 | **Einzelschuss:** ein Schuss pro Klick, **100 Schaden** – mehr als dreimal so hart wie eine M4A4-Kugel –, sehr genau, und die Kugel **geht durch einen Körper** und trifft den dahinter. Kimme und Korn. |
-| Auto-Schrotflinte | Schwer | 500 | 8 | Halbautomatisch mit Kastenmagazin: kein Repetieren, drei Ladungen in der Sekunde, schnelles Nachladen. Jede Ladung schwächer als die der Pump-Flinte und mit weniger Stoß, dafür steht nichts lange, was davor steht. Eigener Schuss-Sound |
+| M14 | Primär | 320 | 20 | **Einzelschuss:** ein Schuss pro Klick, **93 Schaden** – mehr als dreimal so hart wie eine M4A4-Kugel –, sehr genau, und die Kugel **geht durch einen Körper** und trifft den dahinter. Kimme und Korn. |
+| Auto-Schrotflinte | Schwer | 500 | 12 | Halbautomatisch mit Kastenmagazin: kein Repetieren, drei Ladungen in der Sekunde, schnelles Nachladen. Jede Ladung schwächer als die der Pump-Flinte und mit weniger Stoß, dafür steht nichts lange, was davor steht. Eigener Schuss-Sound |
 | M9 Pistole | Sekundär | Startwaffe | 15 | Immer dabei, unbegrenzte Reservemunition; Magazine werden weiterhin nachgeladen. Am Boden wird automatisch eine Sekundärwaffe gezogen, die dann ebenfalls unbegrenzte Reserve hat |
 | .44 Magnum | Sekundär | 220 | 6 | Sechs Schuss, jeder ein Hammer |
 | Scharfschützengewehr | Schwer | 450 | 5 | Zielfernrohr (rechte Maustaste), Repetierer; die Kugel geht durch bis zu vier Körper |
 | SVD Dragunow | Schwer | 650 | 10 | Das zweite Scharfschützengewehr: **halbautomatisch**, ein Schuss pro Klick ohne Repetieren, zehn Schuss. Pro Treffer schwächer als der Repetierer, dafür rund dreimal so schnell; die Kugel geht durch zwei Körper. |
 | Maschinengewehr | Schwer | 800 | 100 | Gurtgefüttert aus einem Kasten unter der Waffe: **100 Schuss und 400 in Reserve**, 700 Schuss pro Minute, etwas mehr Schaden pro Kugel als das M4A4. Dafür streut es aus der Hüfte, und der Kastenwechsel dauert gut vier Sekunden. |
+| ADLER MG 125 | Schwer | Fund | 125 | 750 Schuss pro Minute, 43 Schaden und 250 Schuss Reserve. Der Gurtwechsel dauert 4,85 Sekunden. Selten in der Stahlkassette auf der Farm oder einem versiegelten Waffenlager im Hive. Im Testraum über den Shop erhältlich. |
 | M21E | Schwer | 950 | 75 | Maschinengewehr im Kaliber 7,62 mit 75-Schuss-Trommel (rund 670 Schuss pro Minute, 38 Schaden): trifft härter als das MG und tritt kräftiger, lädt in 4 s. |
-| Doppelbüchse .600 | Schwer | 650 | 2 | Zwei Läufe, zwei Schuss, jeder so hart wie gut zwei Treffer des Scharfschützengewehrs – und **gegen Spezial-Infizierte noch einmal die Hälfte mehr**. Die Geschosse **brennen** (Getroffene brennen fünf Sekunden weiter), gehen durch bis zu vier Gegner, werfen zurück, wer noch steht, und **prallen** bis zu zweimal von Wänden, Böden und Schilden ab, zum nächsten Gegner in der Richtung. Kimme und Korn, kippt zum Laden auf |
+| Doppelbüchse .600 | Schwer | 650 | 2 | 475 Schaden pro Lauf, 50 % mehr gegen Spezial-Infizierte. Ab Schadensstufe 2 brennen Getroffene 2,5 Sekunden, ab Stufe 3 vier Sekunden. Die Büchse kippt zum Laden auf. |
 
 ### Spezialwaffen und Waffenkisten
 
@@ -343,7 +353,7 @@ An der Werkbank in der Garage öffnet **E** ein Menü. Links wählst du eine dei
 
 | Linie | Stufen | Preis | Wirkung |
 |---|---|---|---|
-| **Schaden** | 3 | je 250 | +10 Schaden pro Schuss und Stufe (bei Schrot auf die Kugeln verteilt); Flammenwerfer und Granatwerfer +15 % je Stufe |
+| **Schaden** | 3 | je 250 | [Je nach Waffe unterschiedlich](BALANCING.md#einsatzbereiche-und-schadensvergleich), bei Schrot auf alle Kugeln verteilt. Flammenwerfer und Granatwerfer gewinnen je 15 % pro Stufe |
 | **Magazin** | 1 | 200 | +50 % Magazin (was der Shop früher als „Größere Magazine“ verkauft hat) |
 | **Munition** | 2 | 150 / 220 | +25 % Reservemunition je Stufe, sofort aufgefüllt |
 | **Nachladen** | 2 | 180 / 260 | je Stufe 12 % schneller |
@@ -418,10 +428,10 @@ Unter **KARRIERE → KLASSE** wählst du eine von vier Klassen. Sie gilt für de
 
 | Ab Stufe | A | B |
 |---|---|---|
-| 2 | **GROSSE LADUNG:** +25 % Radius für alle deine Explosionen. | **HOHLLADUNG:** +30 % Explosionsschaden gegen Gepanzerte und Bosse. |
-| 5 | **NACHSCHUB:** Alle 15 Abschüsse bekommst du eine Splittergranate. | **KLEBELADUNG:** Deine Splittergranaten haften, wo sie auftreffen, auch an Gegnern. |
-| 8 | **DRUCKWELLE:** Wer deine Explosion überlebt, ist 2 Sekunden benommen. | **PLATTENTRÄGER:** Deine Rüstung hält 40 % länger. |
-| 12 | **GROSSE TROMMEL:** Der M32 fasst neun statt sechs Granaten. | **BRANDSATZ:** Granaten aus dem M32 hinterlassen Feuer. Dich und dein Team verbrennt es nicht. |
+| 2 | **GROSSE LADUNG:** +15 % Radius für alle deine Explosionen. | **HOHLLADUNG:** +30 % Explosionsschaden gegen Gepanzerte und Bosse. |
+| 5 | **NACHSCHUB:** Alle 20 Abschüsse bekommst du eine Splittergranate. | **KLEBELADUNG:** Deine Splittergranaten haften, wo sie auftreffen, auch an Gegnern. |
+| 8 | **DRUCKWELLE:** Wer deine Explosion überlebt, ist 1,2 Sekunden benommen. | **PLATTENTRÄGER:** Deine Rüstung hält 40 % länger. |
+| 12 | **GROSSE TROMMEL:** Der M32 fasst acht statt sechs Granaten. | **BRANDSATZ:** Granaten aus dem M32 hinterlassen Feuer. Dich und dein Team verbrennt es nicht. |
 
 **SANITÄTER** – Hält das Team am Leben und hält den Schwarm fern. Sofort dabei: **SCHNELLE HILFE** (Du hilfst doppelt so schnell auf).
 
@@ -636,7 +646,7 @@ Im Ordner `assets/music` liegen die Soundtracks. Der Name einer Datei sagt, zu w
 - Die Originaldownloads liegen neben dem Projekt in `Nachtwache-ElevenLabs`. Daraus wurden die Sounds geschnitten, auf Mono gemischt und auf gleiche Lautheit gebracht.
 - **Neu erzeugen:** `node tools/make_sounds.js "../Nachtwache-ElevenLabs;../Nachtwache-ElevenLabs/sfx_v10" assets/sounds` (mit `--only=launcher,explosion` am Ende nur diese beiden). `node tools/wav_info.js ORDNER` zeigt Pegel und Länge jeder WAV-Datei.
 - **Aufnahmen vom 5. Oktober (v0.15):** Molotow-Aufschlag, Bodenfeuer, Flammenwerfer, Kolbenschlag (drei Varianten) und die Schüsse von M107 und M14 sind jetzt ElevenLabs-Aufnahmen (Rohdateien in `Nachtwache-ElevenLabs/sfx_v14`, je vier Varianten; `tools/make_sounds.js` nimmt die nach Messung beste oder mischt zwei bis drei). SVD und Doppelbüchse sind aus denselben Rohaufnahmen gemischt. Nachbauen: `node tools/make_sounds.js "../Nachtwache-ElevenLabs;../Nachtwache-ElevenLabs/sfx_v10;../Nachtwache-ElevenLabs/sfx_v14" assets/sounds --only=molotov,fire,flamer,melee,fifty,m14,svd,nitro`.
-- **Schrotflinten (v0.16):** Der Schuss der Pump-Flinte ist neu gemischt – der wuchtigste Schrotflinten-Take als Körper, darunter der tiefe Schlag eines Kaliber-.50-Schusses, obenauf der scharfe Knall, hinten das lange Ausrollen eines dritten Takes, alles zusammengepresst. Gemessen ist er gut 5 dB lauter als vorher, und 62 statt 25 % seiner Energie liegen unter 200 Hz. Die Auto-Schrotflinte hat einen eigenen, kürzeren Schuss (`autoshotgun.wav`). Beides aus vorhandenen Rohaufnahmen, **nicht probegehört**.
+- **Schrotflinten (v0.16):** Der Schuss der Pump-Flinte ist neu gemischt – der wuchtigste Schrotflinten-Take als Körper, darunter der tiefe Schlag eines Kaliber-.50-Schusses, obenauf der scharfe Knall, hinten das lange Ausrollen eines dritten Takes, alles zusammengepresst. Gemessen ist er gut 5 dB lauter als vorher, und 62 statt 25 % seiner Energie liegen unter 200 Hz. Die Auto-Schrotflinte hat einen eigenen, kürzeren Schuss (seit v1.02 vier neue Takes, `autoshotgun_1.wav` bis `_4.wav`, aus `tools/make_autoshotgun_sounds.js`). Beides aus vorhandenen Rohaufnahmen, **nicht probegehört**.
 - **G36 (v0.16):** Schuss, schallgedämpfter Schuss, Magazin heraus, Magazin hinein und Durchladen sind aus Rohaufnahmen gemischt, die bisher keine Waffe benutzt hat (`tools/make_sounds.js`, Einträge `g36…`): der schärfste Sturmgewehr-Take, kurz gepresst, damit er bei 750 Schuss pro Minute klar bleibt, darunter der Schlag eines zweiten und der Nachklang eines dritten. Keine neuen ElevenLabs-Credits, **nicht probegehört**.
 - **Ripper (v0.17):** Sie sind keine Hunde und sollen nicht so klingen. Ihre Geräusche sind aus denselben Aufnahmen neu gebaut: auf zwei Drittel der Geschwindigkeit gebracht (tiefer, schwerer), das Bellen durch ein raues Mutanten-Kreischen ersetzt, das Heulen des Rudels durch einen verlangsamten unmenschlichen Schrei über einem tiefen Dröhnen, unter dem Knurren das Klicken der Striker (`tools/make_sounds.js`, Einträge `dog_…`, Option `pitch`). Ohne neue Aufnahmen, **nicht probegehört** – echte neue Kreaturen-Sounds wären ein ElevenLabs-Auftrag.
 - **Ersatz-Sounds:** Für die Heilspritze und für den M32 (Aufklappen, Granate einschieben, Zuklappen, das Weiterdrehen der Trommel, das Sausen der fliegenden Granate) gibt es noch keine eigenen Aufnahmen. `node tools/make_standins.js assets/sounds` baut sie aus vorhandenen (höher gespielt, geschnitten, mit etwas Rauschen). Eine echte Aufnahme desselben Namens ersetzt sie einfach.

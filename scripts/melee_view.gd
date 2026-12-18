@@ -12,6 +12,7 @@ const HANDS := {
 	"knife": [[Vector3.ZERO, 1.0, Vector3(0.09, -0.25, 0.21)]],
 	"machete": [[Vector3.ZERO, 1.0, Vector3(0.09, -0.25, 0.21)]],
 	"crowbar": [[Vector3.ZERO, 1.0, Vector3(0.09, -0.25, 0.21)]],
+	"claw": [[Vector3.ZERO, 1.0, Vector3(0.09, -0.25, 0.21)]],
 	"bat": [[Vector3.ZERO, 1.0, Vector3(0.11, -0.22, 0.22)], [Vector3(0, -0.105, 0), -1.0, Vector3(-0.12, -0.24, 0.2)]],
 	"axe": [[Vector3.ZERO, 1.0, Vector3(0.11, -0.22, 0.22)], [Vector3(0, -0.105, 0), -1.0, Vector3(-0.12, -0.24, 0.2)]],
 	"hammer": [[Vector3.ZERO, 1.0, Vector3(0.11, -0.22, 0.22)], [Vector3(0, -0.105, 0), -1.0, Vector3(-0.12, -0.24, 0.2)]]
@@ -35,6 +36,8 @@ static func build(id: String) -> Node3D:
 			_axe(root)
 		"hammer":
 			_hammer(root)
+		"claw":
+			_claw(root)
 	# The hands turn about the handle on their own (see Survivor._animate_weapon): however
 	# the weapon is swung, the arms come up from below the picture.
 	var hands := Node3D.new()
@@ -205,6 +208,19 @@ static func _hammer(root: Node3D) -> void:
 		_sweep(root, [Vector3(0, head, z * 0.995), Vector3(0, head, z)], [0.031, 0.029], 8, _mat("edge"), true, Vector2.ONE, Callable(), Basis(Vector3.FORWARD, PI / 8.0))
 	# The wedge driven into the top of the handle.
 	_box(root, Vector3(0, head + 0.047, 0), Vector3(0.006, 0.004, 0.034), _mat("steel"))
+
+## The claw hammer from the workbench (no weapon: FarmBoards drives nails with it).
+static func _claw(root: Node3D) -> void:
+	var model := (load("res://assets/models/farm/farm_hammer.glb") as PackedScene).instantiate() as Node3D
+	model.name = "Model"
+	model.transform = Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0, -0.09, 0))
+	root.add_child(model)
+	for part in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := part as MeshInstance3D
+		mesh.layers = 2
+		# (The hand is drawn with the first-person view's own field of view; so must this be.)
+		for surface in range(mesh.mesh.get_surface_count()):
+			mesh.set_surface_override_material(surface, WeaponView.tune(mesh.mesh.surface_get_material(surface).duplicate()))
 
 # ---------------------------------------------------------------- building
 

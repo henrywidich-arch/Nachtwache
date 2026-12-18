@@ -15,6 +15,7 @@ extends Control
 ## Its edge on the screen, and the metres from its middle to that edge.
 const SIZE := 185.0
 const REACH := 26.0
+var high_contrast := false
 const COMMON := Color("ff5a4a")
 const SPECIAL := Color("ffc34d")
 const SOLDIER := Color("5fd0f0")
@@ -330,6 +331,14 @@ func _draw_face() -> void:
 		var at: Vector2 = middle + (mark.at as Vector2)
 		var color: Color = mark.color
 		var size: float = mark.size
+		if high_contrast:
+			size *= 1.28
+			if color == COMMON:
+				color = Color("ff696e")
+			elif color == FRIEND:
+				color = Color("6cfaff")
+			elif color == SPECIAL:
+				color = Color("ffe233")
 		match str(mark.shape):
 			"diamond":
 				face.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -size), at + Vector2(size, 0), at + Vector2(0, size), at + Vector2(-size, 0)]), color)

@@ -31,9 +31,8 @@ func _ready() -> void:
 	points["yard_south"] = Vector3(0, 0, 26)
 	points["hall"] = Vector3.ZERO
 	spawn_points.assign(hall.tk_gates)
-	player_start = Vector3(-4.0, 0.05, 17.0)
+	player_start = Vector3(-0.5, 0.05, 17.0)
 	shop_view = {"position": Vector3(-8.85, 1.55, 20.8), "target": Vector3(-11.15, 1.2, 20.8)}
-	rain = hall.rain
 	build_times["all"] = Time.get_ticks_msec() - began
 
 func is_indoors(_pos: Vector3) -> bool:

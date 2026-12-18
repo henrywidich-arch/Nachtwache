@@ -29,6 +29,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 uniform float fade = 1.0;
 uniform float spread = 1.0;
 uniform vec3 rim : source_color = vec3(0.78, 0.3, 1.0);
+uniform vec3 deep : source_color = vec3(0.2, 0.03, 0.3);
 void fragment() {
 	vec2 p = (UV - vec2(0.5)) * 2.0;
 	float angle = atan(p.y, p.x);
@@ -38,7 +39,7 @@ void fragment() {
 	float inside = 1.0 - smoothstep(edge - 0.02, edge, r);
 	float line = smoothstep(edge - 0.11, edge - 0.03, r) * inside;
 	float swirl = 0.5 + 0.5 * sin(r * 14.0 - TIME * 2.2 + sin(angle * 3.0) * 1.5);
-	vec3 body = mix(vec3(0.05, 0.0, 0.09), vec3(0.2, 0.03, 0.3), swirl * 0.6);
+	vec3 body = mix(deep * 0.28, deep, swirl * 0.6);
 	ALBEDO = mix(body, rim * 1.6, line);
 	ALPHA = inside * mix(0.78, 1.0, line) * fade;
 }
@@ -50,6 +51,8 @@ static var globs: Array[Glob] = []
 static var code: Shader
 
 var game: Node3D
+## Its colour: the Prowler's, or that of whoever else spits (the Amalgam's acid: Mutant).
+var tint := RIM
 var left := SECONDS
 var tick := TICK
 var worth := 1.0
@@ -59,23 +62,25 @@ var lamp: OmniLight3D
 var fumes: CPUParticles3D
 
 ## A glob leaves the Prowler's mouth for a place on the floor; `flight` seconds later it is there.
-static func spit(in_game: Node3D, from: Vector3, to: Vector3, flight: float, harm: float) -> Glob:
+static func spit(in_game: Node3D, from: Vector3, to: Vector3, flight: float, harm: float, colour: Color = RIM) -> Glob:
 	var glob := Glob.new()
 	glob.game = in_game
 	glob.from = from
 	glob.to = to
 	glob.flight = maxf(0.1, flight)
 	glob.worth = harm
+	glob.tint = colour
 	in_game.add_child(glob)
 	glob.global_position = from
 	globs.append(glob)
 	return glob
 
 ## A pool on the floor at `at`.
-static func spill(in_game: Node3D, at: Vector3, harm: float) -> ProwlerPool:
+static func spill(in_game: Node3D, at: Vector3, harm: float, colour: Color = RIM) -> ProwlerPool:
 	var pool := ProwlerPool.new()
 	pool.game = in_game
 	pool.worth = harm
+	pool.tint = colour
 	in_game.add_child(pool)
 	pool.global_position = at
 	pools.append(pool)
@@ -110,7 +115,9 @@ func _ready() -> void:
 		code.code = CODE
 	skin = ShaderMaterial.new()
 	skin.shader = code
-	skin.set_shader_parameter("rim", RIM)
+	skin.set_shader_parameter("rim", tint)
+	if tint != RIM:
+		skin.set_shader_parameter("deep", tint.darkened(0.72))
 	skin.set_shader_parameter("spread", 0.0)
 	var sheet := QuadMesh.new()
 	sheet.size = Vector2.ONE * RADIUS * 2.0 / 0.9
@@ -122,7 +129,7 @@ func _ready() -> void:
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(disc)
 	lamp = OmniLight3D.new()
-	lamp.light_color = RIM
+	lamp.light_color = tint
 	lamp.omni_range = RADIUS + 2.5
 	lamp.light_energy = 1.1
 	lamp.shadow_enabled = false
@@ -146,7 +153,7 @@ func _ready() -> void:
 	smoke.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smoke.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smoke.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	smoke.albedo_color = Color(RIM.r, RIM.g, RIM.b, 0.22)
+	smoke.albedo_color = Color(tint.r, tint.g, tint.b, 0.22)
 	var dot := GradientTexture2D.new()
 	var soft := Gradient.new()
 	soft.set_color(0, Color(1, 1, 1, 1))
@@ -213,6 +220,7 @@ class Glob extends Node3D:
 	var to := Vector3.ZERO
 	var flight := 0.8
 	var worth := 1.0
+	var tint := ProwlerPool.RIM
 	var clock := 0.0
 
 	func _ready() -> void:
@@ -223,14 +231,42 @@ class Glob extends Node3D:
 		ball.rings = 6
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = Color(0.62, 0.2, 0.9)
+		glow.albedo_color = Color(0.62, 0.2, 0.9) if tint == ProwlerPool.RIM else tint.darkened(0.35)
 		ball.material = glow
+		if tint != ProwlerPool.RIM:
+			# Acid: a small wet clot that loses drops on its way.
+			ball.radius = 0.12
+			ball.height = 0.3
+			glow.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+			glow.albedo_color = tint.darkened(0.72)
+			glow.roughness = 0.12
+			glow.emission_enabled = true
+			glow.emission = tint.darkened(0.5)
+			glow.emission_energy_multiplier = 0.12
+			var drop := SphereMesh.new()
+			drop.radius = 0.05
+			drop.height = 0.1
+			drop.radial_segments = 6
+			drop.rings = 3
+			drop.material = glow
+			var drops := CPUParticles3D.new()
+			drops.mesh = drop
+			drops.amount = 18
+			drops.lifetime = 0.45
+			drops.local_coords = false
+			drops.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			drops.emission_sphere_radius = 0.1
+			drops.initial_velocity_max = 0.6
+			drops.spread = 180.0
+			drops.scale_amount_min = 0.3
+			drops.gravity = Vector3(0, -5.0, 0)
+			add_child(drops)
 		var body := MeshInstance3D.new()
 		body.mesh = ball
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(body)
 		var lamp := OmniLight3D.new()
-		lamp.light_color = ProwlerPool.RIM
+		lamp.light_color = tint
 		lamp.omni_range = 3.5
 		lamp.light_energy = 1.4
 		lamp.shadow_enabled = false
@@ -266,6 +302,6 @@ class Glob extends Node3D:
 				survivor.call("receive_damage", ProwlerPool.GLOB_HARM * worth, from, "", "special")
 		game.sounds.play_at("splat", floor, 6.0, 0.7)
 		game.sounds.play_at("hiss", floor, 0.0, 0.8)
-		ProwlerPool.spill(game, floor, worth)
+		ProwlerPool.spill(game, floor, worth, tint)
 		ProwlerPool.globs.erase(self)
 		queue_free()

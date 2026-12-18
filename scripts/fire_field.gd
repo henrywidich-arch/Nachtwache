@@ -74,9 +74,11 @@ func _physics_process(delta: float) -> void:
 		var parts: Dictionary = fire.parts
 		# It burns down: the light fades, the flames stop coming and the crackle dies away.
 		var strength := clampf(float(fire.left) / DYING, 0.0, 1.0)
-		(parts.light as OmniLight3D).light_energy = (2.4 + randf() * 1.2) * strength
+		(parts.light as OmniLight3D).light_energy = (3.0 * FireLook.flicker(float(i) + (fire.pos as Vector3).x) if FireLook.on() else 2.4 + randf() * 1.2) * strength
 		(parts.flames as CPUParticles3D).emitting = float(fire.left) > 0.8
 		(parts.smoke as CPUParticles3D).emitting = float(fire.left) > 0.8
+		if parts.has("embers"):
+			(parts.embers as CPUParticles3D).emitting = float(fire.left) > 0.8
 		(fire.voice as AudioStreamPlayer3D).volume_db = float(FieldAudio.MIX["fire"][0]) - 30.0 * (1.0 - strength)
 		if float(fire.left) <= 0.0:
 			(parts.node as Node3D).queue_free()

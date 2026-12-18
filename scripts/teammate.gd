@@ -220,7 +220,9 @@ func _ready() -> void:
 	shape.position.y = 0.88
 	add_child(shape)
 	visual = SoldierVisual.new()
-	visual.look = look
+	visual.look = game.profile.outfit(look, true)
+	if look == "viper" and game.net.joined:
+		visual.look = "viper_stealth" if game.net.lobby_settings.get("stealth_bot", false) else "viper"
 	add_child(visual)
 	visual.ally_outline()
 	label = str(visual.config.label)
@@ -360,7 +362,14 @@ func _fallen_friend() -> Teammate:
 		if mate == self or not mate.down or mate.unarmed:
 			continue
 		var gap := mate.global_position.distance_to(global_position)
-		if gap < best:
+		var covered := false
+		for helper: Teammate in game.team:
+			if helper == self or helper.down or helper.unarmed or helper.order == "hold" or helper.tending != mate:
+				continue
+			if helper.global_position.distance_to(mate.global_position) <= gap + 1.0:
+				covered = true
+				break
+		if not covered and gap < best:
 			best = gap
 			tending = mate
 	return tending
@@ -368,7 +377,10 @@ func _fallen_friend() -> Teammate:
 ## True if it should go and help a fallen companion up now: not when it was told to hold
 ## its place, and not while an enemy is as close as `threat` metres and at its throat.
 func _may_tend(threat: float) -> bool:
-	return order != "hold" and threat > TEND_CLEAR and _fallen_friend() != null
+	if order == "hold" or threat <= TEND_CLEAR:
+		tending = null
+		return false
+	return _fallen_friend() != null
 
 ## At the side of the fallen companion: helps it up for as long as it is called. True when
 ## it stands.
@@ -680,6 +692,7 @@ func _physics_process(delta: float) -> void:
 	if not player.down:
 		leader_called = false
 	if player.down and game.rescuer() == self:
+		tending = null
 		# The player is down: nothing matters more than getting there and helping. Whoever
 		# goes says so, once.
 		if not leader_called:
@@ -884,6 +897,9 @@ func _rejoin(delta: float, player: Survivor, wants: bool) -> void:
 			var then: Array = lost_gaps[0]
 			got_on = float(then[0]) - float(lost_gaps[3][0]) > 0.5 or (then[1] as Vector3).distance_to(global_position) > 2.0
 		if wants and job.is_empty() and order != "hold" and (path.is_empty() or not got_on):
+			lost_for += 1.0
+		elif is_on_floor() and game.cabin.has_method("walled_in") and game.cabin.walled_in(global_position):
+			# Shut in, near as he may be to the survivor.
 			lost_for += 1.0
 		else:
 			lost_for = 0.0

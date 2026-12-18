@@ -23,6 +23,21 @@ extends Node
 ## "any". m1 the farm, m2 the villa down to the station, deep the facility after the train,
 ## m3 Appenweier, after: the minute after a fight.
 const TAGS := {
+	"scorpion_viper_23": ["m1"],
+	"scorpion_viper_24": ["m1"],
+	"scorpion_viper_25": ["m1"],
+	"scorpion_viper_26": ["m1"],
+	"raven_viper_23": ["m1"],
+	"raven_viper_24": ["m1"],
+	"raven_viper_25": ["m1"],
+	"raven_viper_26": ["m1"],
+	"raven_scorpion_23": ["m1"],
+	"raven_scorpion_24": ["m1"],
+	"raven_scorpion_25": ["m1"],
+	"raven_scorpion_26": ["m1"],
+	"scorpion_viper_21": ["m1"], "scorpion_viper_22": ["m1"],
+	"raven_viper_21": ["m1"], "raven_viper_22": ["m1"],
+	"raven_scorpion_21": ["m1"], "raven_scorpion_22": ["m1"],
 	"scorpion_viper_02": ["after"], "scorpion_viper_05": ["m1"], "scorpion_viper_06": ["deep"], "scorpion_viper_08": ["after"], "scorpion_viper_09": ["m3"],
 	"raven_scorpion_03": ["after"], "raven_scorpion_05": ["m1"], "raven_scorpion_06": ["deep"], "raven_scorpion_08": ["m2"], "raven_scorpion_09": ["m3"],
 	"raven_viper_02": ["after"], "raven_viper_05": ["deep"], "raven_viper_06": ["m1"], "raven_viper_08": ["m3"],
@@ -230,6 +245,25 @@ func _go_on(delta: float) -> void:
 	line_left = say(said, mate.global_position) + 0.25
 	if game.net.hosting:
 		game.net.squad_said(said, mate.global_position)
+
+## One contextual line at the end of a farm task. Use the same speaker and
+## recording on both machines. Leave space for an urgent combat call.
+func farm_comment(cue: String) -> float:
+	var now := Time.get_ticks_msec()
+	if game.player.down or now < game.talk_until or now < int(game.bark_until.get("quiet_squad", 0)) or not playing.is_empty():
+		return 0.0
+	for mate: Teammate in _talkers():
+		if not Radio.BARKS.get(cue, {}).has(mate.look) or now < int(game.bark_until.get(mate.get_instance_id(), 0)):
+			continue
+		var said := Radio.bark(mate.look, cue)
+		if said.is_empty():
+			continue
+		var duration := say(said, mate.global_position)
+		if game.net.hosting:
+			game.net.squad_said(said, mate.global_position)
+		game.bark_until["quiet_squad"] = now + int((duration + game.SQUAD_QUIET) * 1000)
+		return duration
+	return 0.0
 
 ## One line, heard from where its speaker stands and read on the radio's panel. Returns the
 ## seconds it takes. (Also the guest's, from NetLink.)

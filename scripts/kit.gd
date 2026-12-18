@@ -16,6 +16,9 @@ const WHO := {
 	"dude_shorts": {"price": 200, "ability": "erfrischung", "base": {"luck": 0.2},
 		"text": "Hat immer mehr Glück als Verstand.", "perks": ["Gegner lassen 20 % öfter etwas fallen"],
 		"lines": [["GLÜCKSPILZ", "luck", 0.1, "Noch öfter Beute"], ["GRÖSSERE FLASCHE", "power", 0.25, "Erfrischung heilt mehr"], ["KÜHLBOX", "wait", 0.12, "Erfrischung ist schneller wieder da"]]},
+	"albert": {"price": 0, "ability": "dash", "base": {},
+		"text": "Geht auf kurze Distanz und löst sich blitzschnell aus dem Getümmel.", "perks": [],
+		"lines": [["ANTRITT", "dash_range", 0.25, "Dash reicht 25 cm weiter"], ["ATEMPAUSE", "wait", 0.06, "Dash lädt schneller auf"], ["FINGERFERTIG", "reload", 0.035, "Schneller nachladen"]]},
 	"viper": {"price": 300, "ability": "adrenalin", "base": {"speed": 0.05, "reload": 0.1, "dodge": 0.08},
 		"text": "Schnell, wendig und schwer zu treffen.", "perks": ["5 % schneller zu Fuß", "Lädt 10 % schneller nach", "8 % der Hiebe gehen ins Leere"],
 		"lines": [["LEICHTE SOHLEN", "speed", 0.015, "Noch schneller zu Fuß"], ["REFLEXE", "dodge", 0.03, "Mehr Hiebe gehen ins Leere"], ["HERZSCHLAG", "time", 0.2, "Adrenalin hält länger"]]},
@@ -37,18 +40,19 @@ const WHO := {
 	"havoc": {"price": 600, "ability": "druckwelle", "base": {"harm_blast": 0.5, "grenades": 1.0},
 		"text": "Sprengstoff ist seine Muttersprache.", "perks": ["50 % weniger Schaden durch Explosionen", "Startet mit einer Splittergranate"],
 		"lines": [["GRANATENGÜRTEL", "grenades", 1.0, "Startet mit mehr Granaten"], ["GEHÄRTET", "harm_blast", 0.08, "Explosionen tun weniger weh"], ["WUCHT", "power", 0.2, "Druckwelle reicht weiter"]]},
-	"phantom": {"price": 650, "ability": "tarnung", "base": {"quiet": 1.0, "speed": 0.03},
-		"text": "Man hat ihn nie kommen sehen.", "perks": ["Infizierte greifen lieber andere an", "3 % schneller zu Fuß"],
-		"lines": [["TARNFELD", "time", 0.15, "Tarnung hält länger"], ["LADESPULE", "wait", 0.1, "Tarnung ist schneller wieder da"], ["LAUTLOS", "speed", 0.015, "Noch schneller zu Fuß"]]},
-	"ghost": {"price": 700, "ability": "scan", "base": {"sense": 25.0, "intel": 1.0, "luck": 0.05},
+	"phantom": {"price": 650, "ability": "scan", "base": {"sense": 25.0, "intel": 1.0, "luck": 0.05},
 		"text": "Findet, was andere übersehen.", "perks": ["Sieht Kisten und Ausrüstung durch Wände", "Nur für ihn liegen Datenkapseln im Einsatz"],
-		"lines": [["REICHWEITE", "sense", 8.0, "Sieht weiter durch Wände"], ["DECHIFFRIERER", "intel", 0.35, "Datenkapseln sind mehr wert"], ["SIGNAL", "wait", 0.12, "Scan ist schneller wieder da"]]}
+		"lines": [["REICHWEITE", "sense", 8.0, "Sieht weiter durch Wände"], ["DECHIFFRIERER", "intel", 0.35, "Datenkapseln sind mehr wert"], ["SIGNAL", "wait", 0.12, "Scan ist schneller wieder da"]]},
+	"ghost": {"price": 700, "ability": "tarnung", "base": {"quiet": 1.0, "speed": 0.03},
+		"text": "Man hat ihn nie kommen sehen.", "perks": ["Infizierte greifen lieber andere an", "3 % schneller zu Fuß"],
+		"lines": [["TARNFELD", "time", 0.15, "Tarnung hält länger"], ["LADESPULE", "wait", 0.1, "Tarnung ist schneller wieder da"], ["LAUTLOS", "speed", 0.015, "Noch schneller zu Fuß"]]}
 }
 const RANKS := 3
 const RANK_PRICES := [100, 200, 350]
 ## seconds: how long it lasts (0: at once). wait: until it can be used again.
 const ABILITIES := {
 	"erfrischung": {"label": "ERFRISCHUNG", "icon": "drop", "seconds": 5.0, "wait": 60.0, "note": "Heilt dich in 5 Sekunden um 40 Leben."},
+	"dash": {"label": "DASH", "icon": "speed", "seconds": 0.0, "wait": 6.0, "note": "Am Boden 4 m in Bewegungsrichtung ausweichen. Ohne Richtung nach vorn. Kein Schutz vor Treffern."},
 	"adrenalin": {"label": "ADRENALIN", "icon": "speed", "seconds": 6.0, "wait": 50.0, "note": "Läuft und lädt deutlich schneller, weicht öfter aus."},
 	"giftwolke": {"label": "LÄHMWOLKE", "icon": "cloud", "seconds": 7.0, "wait": 50.0, "note": "Eine Wolke, in der Infizierte nur noch halb so schnell sind."},
 	"nachlieferung": {"label": "NACHLIEFERUNG", "icon": "crate", "seconds": 0.0, "wait": 120.0, "note": "Weste, Munition und Verband fallen dir vor die Füße."},
@@ -219,11 +223,13 @@ func use_ability() -> void:
 	if wait_left > 0.0:
 		game.sounds.play_sound("click", -6.0, 0.7)
 		return
+	if id == "dash" and not player.movement.start_dash(4.0 + value("dash_range")):
+		return
 	active_span = maxf(0.6, seconds_of(id))
 	active_left = active_span
 	# (In the test room it is ready again at once.)
 	wait_span = 1.0 if game.sandbox.on else wait_of(id)
-	wait_left = wait_span + active_left
+	wait_left = wait_span if id == "dash" else wait_span + active_left
 	spot = player.global_position
 	var power := 1.0 + value("power")
 	show_ability(id, spot, power)
@@ -243,7 +249,7 @@ func show_ability(id: String, at: Vector3, power: float = 1.0) -> void:
 		"giftwolke":
 			game.sounds.play_at("hiss", at, 2.0)
 			_cloud(at)
-		"tarnung", "scan", "falkenblick":
+		"dash", "tarnung", "scan", "falkenblick":
 			game.sounds.play_at("equip", at, -3.0)
 		"nachlieferung":
 			game.sounds.play_at("pickup", at, 0.0)

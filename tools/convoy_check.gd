@@ -47,6 +47,7 @@ func _run() -> void:
 			night = HiveLayout.plan(int(which))
 		night = HiveLayout.with_tokyo(night, true)
 		night["tokyo_job"] = TokyoTasks.CONVOY
+		night["tokyo_central"] = str(which)=="6"
 		var map := HiveMap.new()
 		map.night = night
 		root.add_child(map)

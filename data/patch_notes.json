@@ -1,5 +1,254 @@
 [
   {
+    "version": "1.02",
+    "title": "Sturmnacht, neue Handmodelle und sechs Mutanten",
+    "sections": [
+      {
+        "title": "Freie Tastenbelegung und flüssigeres Tokio",
+        "items": [
+          "Unter Einstellungen → Steuerung könnt ihr pro Aktion zwei Tasten oder Maustasten belegen. Belegte Tasten lassen sich tauschen und die Standardbelegung wiederherstellen.",
+          "In Tokio entfallen die wiederkehrenden elektronischen Signale, die Ladenmelodie und die Funkstörungen.",
+          "Beim Rundblick über die große Kreuzung werden verdeckte und weit entfernte Details, Lichtquellen und Werbeflächen sparsamer dargestellt."
+        ]
+      },
+      {
+        "title": "Albert und Vipers Stealth Suit",
+        "items": [
+          "Albert ist von Anfang an spielbar. Seine Fähigkeit lässt ihn am Boden vier Meter in Bewegungsrichtung ausweichen, auch seitlich, diagonal und rückwärts. Ohne Richtungseingabe schnellt er nach vorn.",
+          "Für Viper könnt ihr unter Charaktere getrennt für euch und den Begleiter zwischen Klassik und Stealth wechseln. Beide Outfits nutzen dieselben Fähigkeiten und Ausbaustufen."
+        ]
+      },
+      {
+        "title": "Hive · Tokio bei Nacht",
+        "items": [
+          "Vier Treppen verbinden die Straße mit dem Dach der Izakaya, dem S7-Bahnsteig und der HELIX-Leitstelle. Die beiden Waggons sind begehbar.",
+          "In Tokio regnet es nicht mehr. Das hohe Zwitschern der Regenspur, Spritzer und Tropfenringe sind weg. Die Neonlichter spiegeln sich weiter auf dem Asphalt.",
+          "Dampf, Stationsdurchsagen und vorbeifahrende Züge begleiten euch durch die Stadt. Mit jedem Schritt gerät die Projektion stärker aus dem Takt.",
+          "Sucht einen vermissten Forscher über Kameras, evakuiert Verletzte, behebt einen Blackout, startet den Server neu oder holt den Schlüssel aus der S7. Unterwegs könnt ihr auf zusätzliche Zwischenfälle stoßen.",
+          "Der Polizeifunk kann euch zu einer persönlichen Waffenauswahl auf dem Dach der Izakaya führen.",
+          "Der Konvoi kann durch die Mitte der Stadt fahren. Eine Straßensperre oder eine defekte Kühlpumpe kann die Fahrt unterbrechen."
+        ]
+      },
+      {
+        "title": "Neue Funde und wechselnde Wege",
+        "items": [
+          "Die ADLER MG 125 ist ein seltener Fund mit 125 Schuss am Gurt. Sucht auf der Farm in der Stahlkassette im Obergeschoss und im Hive in versiegelten Waffenlagern.",
+          "Bei der ADLER und dem klassischen Gurt-MG schwingt der Patronengurt beim Laufen, Drehen und Schießen nach. Beim Nachladen greift die Hand das freie Gurtende am neuen Kasten und schiebt die erste Patrone in die Zuführung.",
+          "Bei Waffen mit Wechselmagazin öffnen und schließen sich die Finger der Stützhand. Das Handgelenk dreht sich beim Umgreifen unabhängig vom Unterarm.",
+          "Brecheisen und Hammer liegen an der Werkbank oder auf einer Kiste im Hof. Manche Zugänge sind bei der Freigabe schon offen oder nur noch mit wenigen Brettern verriegelt.",
+          "Manchmal fehlt dem Hack-Modul ein Freigabechip. Sucht den Spindschlüssel oder bohrt die Kassette auf. Der Bohrer kann im Hof liegen oder direkt mit dem Modul eintreffen."
+        ]
+      },
+      {
+        "title": "Mutanten und Havoc",
+        "items": [
+          "Der Riplasher schleicht geduckt auf euch zu und beschleunigt vor dem Angriff. Boner, Stitchborn, Sporehost und Aberration bewegen Kopf, Schultern und Arme jetzt jeweils passend zu ihrem Gang.",
+          "Die Granaten des gegnerischen Havoc richten weniger Schaden an, haben einen kleineren Explosionsradius und lassen euch etwas mehr Zeit zum Ausweichen."
+        ]
+      },
+      {
+        "title": "Dezentere Zielmarkierungen",
+        "items": [
+          "Werkzeug und andere Nebenziele erscheinen als kleine Punkte, Aufträge als dünne Rauten. Name und Entfernung blenden sich erst beim Hinsehen ein. Am Bildrand bleibt nur ein kleiner Richtungspfeil."
+        ]
+      },
+      {
+        "title": "Das Kryolabor unter Farm 19",
+        "items": [
+          "Der Keller hat neue Wand- und Bodenoberflächen, detailliertere Laborgeräte und eine überarbeitete Beleuchtung. Warmes Licht begleitet euch durch den Versorgungstunnel, kühles Licht prägt das Labor und Nadjas Zelle.",
+          "Zwei Zugänge führen in den neuen Ostflügel. Umgeht die verglaste Quarantänestation und sucht im Kaltarchiv nach Spuren.",
+          "Drei neue Laboraufträge wechseln sich mit den bisherigen vier ab. Bringt gekühltes Serum zu Nadja, schaltet drei Pumpen in der richtigen Reihenfolge oder verteidigt die Übertragung des Archivrekorders.",
+          "49 neue englische Sprachaufnahmen bringen mehr Abwechslung in den Funk, darunter zwölf kurze Gespräche zwischen Viper, Scorpion und Raven."
+        ]
+      },
+      {
+        "title": "Neue Wege auf Farm 19",
+        "items": [
+          "Die ersten Aufträge wechseln sich ab. Manchmal wartet im Farmhaus ein Zivilist auf Hilfe. Begleitet ihn zu seinem eigenen Rettungsflug.",
+          "Nach dem Kellerhack kann eine zweite Sperre bleiben. Haltet die Verbindung am Ersatzterminal oder ortet einen Helix-Offizier über den Funkmast und scannt seine Iris.",
+          "Im Labor wechseln sich Festplatten, ein Gasleck mit Außenventil, die Notkühlung und eine Sprengung am Versorgungstunnel ab.",
+          "Mit Nadja müsst ihr manchmal erst einen Störsender abschalten oder das Landefeuer sichern, bevor der Helikopter kommt.",
+          "46 neue Aufnahmen begleiten die Aufträge und sechs kurze Gespräche im Team."
+        ]
+      },
+      {
+        "title": "Waffen und Werkbank",
+        "items": [
+          "P90, MP7 und UMP45 bleiben in Bewegung gut kontrollierbar und streuen auf Entfernung stärker. Die UMP45 reicht am weitesten. Sturmgewehre sind vielseitiger, Schrotflinten treffen auf kurze Distanz besonders hart.",
+          "Jede Waffe gewinnt pro Schadensstufe unterschiedlich viel dazu. Die Kobalt überholt mit der dritten Stufe das G36 beim Schaden pro Treffer. Im Laden siehst du Reichweite und Ausbauwerte.",
+          "Schadensupgrades wirken auch bei Durchschüssen. Die Anzeige des M32 berücksichtigt jetzt den Explosionsschaden.",
+          "Beim Nachladen bleiben die Arme weiter von der Kamera entfernt, besonders bei der MP7. Magazinwechsel und Durchladen folgen dem tatsächlichen Nachladetempo."
+        ]
+      },
+      {
+        "title": "Amalgam und Charakterwahl",
+        "items": [
+          "Der Amalgam behält dich beim Ausholen besser im Blick. Er schlägt schneller zu, setzt auch einen geraden Faustschlag ein und sprintet bei freier Sicht gelegentlich auf dich zu.",
+          "Unter F1 → Charaktere kannst du im Testraum auch gesperrte Charaktere ausprobieren. Du siehst ihre Fähigkeit, die zugewiesene Taste und die passenden Arme. Deine Auswahl im Profil bleibt erhalten."
+        ]
+      },
+      {
+        "title": "Appenweier im Testraum",
+        "items": [
+          "Auf dem Appenweier-Gelände schließen F1, Escape und die Zurück-Taste das Testmenü wieder zuverlässig. Auch nach einem Ortssprung kannst du die Kamera sofort drehen.",
+          "Mit F6 schaltest du im Testraum den Flugmodus ein und aus. Mit WASD fliegst du, mit der Leertaste steigst du, mit C sinkst du und mit Shift wirst du schneller.",
+          "Unter F1 → Welt → Gelände · Appenweier kannst du 2,56 × 3,07 km mit echten Geländehöhen erkunden. Spring zur Schwarzwaldschule, zum Bahnhof, zur B3 Richtung Offenburg, zum Kreisverkehr oder zur Sander Straße.",
+          "Asphalt, Pflaster und Feldwege folgen dem Gelände. Grundrisse und Ortsmarken lassen sich ausblenden. Im F3-Planer siehst du die UTM-Koordinaten und die Geländehöhe. Auf dem Gelände stehen jetzt die Gebäude der alten Sander Straße. Unter F1 → Welt springst du direkt zu Haus 13a, Torbau, Feuerwehr oder Drogerie. Die bisherige Karte bleibt zum Vergleichen erhalten."
+        ]
+      },
+      {
+        "title": "Hände, Wetter und Raumklang",
+        "items": [
+          "Alle zwölf spielbaren Looks haben neu geformte Unterarme, Handübergänge und passende Details an Handschuhen und Ärmeln. Auf Hof 19 werden sie im Regen nass und trocknen im Schutz der Gebäude.",
+          "Keller, Scheune, Zugtunnel und Laborabschnitt klingen unterschiedlich. Im Hive entfernen drei Helix-Reinigungsroboter Blutspuren vom Boden. Bei Flecken fahren sie langsamer und lassen die Bürsten schneller drehen. Am Gangende bremsen sie vor dem Wenden ab."
+        ]
+      },
+      {
+        "title": "Kämpfe und Team",
+        "items": [
+          "Stitchborn, Sporehost und Riplasher halten mehr aus. Der Boner verursacht weniger Nahkampfschaden. Falke und G36 verlieren etwas Schaden, die P90 gewinnt etwas dazu.",
+          "Neben der Munition siehst du die verbleibende Nachladezeit. Bei einzeln geladenen Patronen läuft die Anzeige bis zur nächsten Patrone.",
+          "Begleiter teilen sich beim Wiederbeleben auf, wenn schon jemand näher am verletzten Teammitglied ist."
+        ]
+      },
+      {
+        "title": "C.R.U. Bastion",
+        "items": [
+          "Viele Kills mit Granatwerfer, Granaten oder Minen locken auf Hof 19 und im Hive die Bastion an. Ihr großer Schild schützt auch von oben. Explosionen richten nur fünf Prozent Schaden an und betäuben sie nicht.",
+          "Die Bastion dreht sich etwas schneller, lässt sich aber noch umlaufen. Scharfschützengewehr, SVD und M107 durchschlagen ihren Schild. Feuer richtet nur sechs Prozent Schaden an und setzt sie nicht in Brand.",
+          "Fünf gezielte Treffer zerschlagen das Glas im Sichtschlitz. Danach kannst du die Bastion von vorn durch die Öffnung treffen. Der Rahmen und die übrige Schildfläche halten weiter stand.",
+          "Beim Fallen knickt die Bastion je nach Treffer anders ein. Ihr Schild löst sich aus den Händen und kann an Wänden oder auf Stufen liegen bleiben. Im Nahkampf stößt die Bastion dich mit ihrem Schild. Im Testraum findest du sie bei den C.R.U.-Soldaten."
+        ]
+      },
+      {
+        "title": "Der Wandreißer auf Hof 19",
+        "items": [
+          "Wer während der Wellen lange im Obergeschoss bleibt, lockt einmal pro Nacht den Wandreißer an. Er nähert sich außerhalb deines Blickfelds. Stoppe ihn, bevor er zum dritten Mal an der Fassade reißt.",
+          "Der Wandreißer greift dich aus der Nähe an und zieht nach jedem Durchbruch weiter. Er kann drei Wände aufreißen. Über die Trümmer kommen Mauler und du ins Obergeschoss. Unter dem nordwestlichen Fenster verschütten abgebrochene Balken, Ziegel und Steine den Eingang bis in den Raum hinein. Im Testraum kannst du ihn direkt rufen.",
+          "Der Wandreißer verlagert beim Gehen sein Gewicht, holt abwechselnd mit beiden Armen aus und krallt sich mit versetzten Händen an der Wand fest. Zwischen gesplitterten Balken, Ziegeln und Steinen führt jeder Weg anders nach oben. Nach dem dritten Durchbruch bricht die Westwand zwischen den Fenstern ein, der Giebel kippt und das Dach sackt ab."
+        ]
+      },
+      {
+        "title": "Im Augenwinkel und im Tunnel",
+        "items": [
+          "Auf Hof 19 und im Hive hörst du in ruhigen Momenten manchmal Schritte, die nach deinen eigenen verstummen. Schau genau hin, wenn sich am Rand deines Blickfelds etwas bewegt.",
+          "Der Hive-Zug beschleunigt hörbar. Draußen ziehen Betonsegmente, Kabel, Wartungstüren und Streckennummern vorbei. Beim Bremsen siehst du durch das Portal schon den Bahnsteig am Terminal oder im Transit-Hub. Die letzten Sekunden der Fahrt hängen von deiner Route ab."
+        ]
+      },
+      {
+        "title": "Hände, Regen und Truppbefehle",
+        "items": [
+          "Im Testraum unter Gegner kannst du den Boner mit neuer Animation einzeln oder direkt neben dem Original rufen. Auf den Karten bleibt das Original.",
+          "Die Hände in der Egoperspektive haben feinere Finger, Knöchel und Handschuhe. Begleiter wechseln weicher zwischen ihren Posen. Die MP7 hat ein neues Modell.",
+          "Auf Hof 19 verläuft Blut im Regen. Tropfen ziehen Kreise und die Farbe wird mit der Zeit dünner. Unter Dächern bleiben die Flecken geschützt.",
+          "Im HUD siehst du, ob dein Trupp folgt, hält oder sich frei bewegt. Das Hauptmenü ist neu sortiert. Kisten und Spind zeigen gerenderte Bilder der Ausrüstung und Skins."
+        ]
+      },
+      {
+        "title": "Waffenbalance",
+        "items": [
+          "Der Grundschaden der Doppelbüchse sinkt von 600 auf 475. Sie trifft weniger Gegner in Folge. Erst Schadensstufe II setzt Gegner für 2,5 Sekunden in Brand, Stufe III für 4 Sekunden.",
+          "Der Grundschaden der M14 sinkt von 100 auf 93, der der automatischen Schrotflinte von 17 auf 16 pro Treffer. Die UMP45 steigt von 31 auf 33."
+        ]
+      },
+      {
+        "title": "Vom Nieselregen bis zum Morgen",
+        "items": [
+          "Auf Hof 19 ziehen Nebelbänke über die Felder. Regen, Wind, Blitze und die Beleuchtung ändern sich von Runde zu Runde. Nach der stillen neunten Runde dämmert es in der Geschichte. Im Endlosmodus bleibt es Nacht.",
+          "Wasser läuft vom Dach, Pfützen bleiben nach dem Sturm zurück und du hinterlässt Spuren im Schlamm. Die Kleidung der Begleiter wird draußen nass. Später liegen Splitter am Haus und auf den Nebengebäuden lodern Brände."
+        ]
+      },
+      {
+        "title": "Menü und HUD",
+        "items": [
+          "Im Hauptmenü siehst du deine Stufe, Einsätze und Siege. Die Missionsvorschau zeigt Richtzeiten und für neue, passende Einträge deine Leistungen. Fahre für ein größeres Porträt über einen Begleiter.",
+          "Unter Einstellungen kannst du die Karte, die Rundenanzeige auf Hof 19, den Truppstatus, Funkuntertitel, Menüanimationen und Wetterblitze anpassen.",
+          "Die Auswertung zeigt die Spielzeit und nach einer Niederlage die letzte Schadensart, falls bekannt. Der Abschlusstext der Villa passt zum Finale in der Reaktorhalle."
+        ]
+      },
+      {
+        "title": "Neue Gegner ab Runde 2",
+        "items": [
+          "Boner: langsam, schlägt hart zu. Seine Knochen fangen Körpertreffer ab, ziel auf den Kopf.",
+          "Stitchborn: schnell, klettert am Farmhaus hoch und kommt durchs Fenster. Mit genug Treffern schießt du ihn von der Wand.",
+          "Sporehost (ab Runde 3): infiziert andere Zombies und lässt Myzel in Türen und auf dem Boden wachsen. Schlag, schieß oder brenn es weg.",
+          "Aberration (ab Runde 4): Ihr Arm dehnt sich bis zu 10 Meter weit, weich zur Seite aus. Stirbt sie, platzt sie und trübt kurz die Sicht.",
+          "Riplasher (ab Runde 5): fast unsichtbar, bis er angreift oder getroffen wird.",
+          "Amalgam (ab Runde 7): spuckt Säure, und die Säure bleibt liegen.",
+          "Die Mutanten kommen auch im Hive: einzeln, und je weiter ihr kommt, desto öfter. Die normalen Zombies bleiben dort so viele wie bisher."
+        ]
+      },
+      {
+        "title": "Späte Runden übersichtlicher",
+        "items": [
+          "Weniger normale Zombies in den späten Runden als früher und höchstens 14 auf einmal auf Normal. Dafür kommen die Mutanten einzeln und öfter.",
+          "Leeches kommen auf dem Hof und in der Hive-Anlage viel seltener.",
+          "Ein Begleiter, der hinter einer Treppe eingeklemmt ist, kommt jetzt von selbst zu dir zurück. Vorher konnte sich dort die ganze Horde stauen.",
+          "Sobald in der Geschichte der Keller offen ist, fährt der Mähdrescher nur noch auf dem Hof herum: keine Granaten, kein Anstürmen. Im Keller siehst du seinen Lebensbalken nicht mehr."
+        ]
+      },
+      {
+        "title": "C.R.U.-Soldaten",
+        "items": [
+          "Die Lampen der C.R.U.-Soldaten blenden nicht mehr so stark.",
+          "Der Feuerschutz-Soldat trägt jetzt einen roten Anzug und eine rote Waffe, damit du ihn sofort erkennst.",
+          "Der Juggernaut kommt nie mehr allein: Er bringt Soldaten mit, und solange er lebt, rücken neue nach."
+        ]
+      },
+      {
+        "title": "Realistisches Feuer",
+        "items": [
+          "Feuer sieht jetzt echt aus: züngelnde Flammen, dunkler Rauch, fliegende Glut und ruhiger flackerndes Licht.",
+          "Das gilt für das Heli-Wrack, die brennende Scheune, Molotows, Feuerzombies, brennende Gegner, den Flammenwerfer, Brandgeschosse, den Kamin und die Brände in Mission 2."
+        ]
+      },
+      {
+        "title": "Waffen",
+        "items": [
+          "Die Auto-Schrotflinte ballert jetzt richtig: neuer Schuss mit mehr Bass, härterem Knall und längerem Nachhall, in vier Varianten."
+        ]
+      },
+      {
+        "title": "Klasse Grenadier abgeschwächt",
+        "items": [
+          "Granaten aus dem M32 machen 20 % weniger Schaden.",
+          "GROSSE LADUNG: +15 % statt +25 % Radius. NACHSCHUB: alle 20 statt 15 Abschüsse.",
+          "DRUCKWELLE: 1,2 statt 2 Sekunden benommen. GROSSE TROMMEL: acht statt neun Granaten."
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.01",
+    "title": "Bretter, Hammer und Ereignisse auf dem Hof",
+    "sections": [
+      {
+        "title": "Das Haus selbst öffnen",
+        "items": [
+          "Die Bretter am Farmhaus verschwinden nicht mehr von allein. Nach Runde 1 (Kaminzimmer) und Runde 3 (Obergeschoss) sitzen sie locker, und du hebelst sie Brett für Brett selbst ab: [E] halten.",
+          "Dafür brauchst du Werkzeug. Brecheisen und Hammer liegen auf der Werkbank in der Werkstatt, einmal mitnehmen reicht für beide Spieler.",
+          "Vor der Außentreppe brichst du das Schloss am Gitter auf."
+        ]
+      },
+      {
+        "title": "Durchgänge zubrettern",
+        "items": [
+          "Auf dem Hof liegen lose Bretter, jede Runde neue. Bis zu 6 kannst du tragen, auch gute Bretter vom Abhebeln.",
+          "Mit Brettern und Hammer nagelst du Durchgänge zu: Haustür, Hintertür, das Loch in der Küchenwand, die Durchgänge im Haus, die Treppe und unten die Kellertür, den Gang zum Labor und den Tunnel. Im Keller halten nur 3 Bretter, oben bis zu 5.",
+          "Zwischen den Brettern kannst du durchschießen. Eigene Bretter bekommst du beim Abhebeln zurück, Begleiter klettern hindurch.",
+          "Infizierte reißen die Bretter ein oder suchen einen anderen Weg. Crusher, Juggernaut und andere große Gegner brechen sofort durch, Explosionen reißen Lücken."
+        ]
+      },
+      {
+        "title": "Ereignisse auf dem Hof",
+        "items": [
+          "Auf der Farm kann jetzt etwas dazwischenkommen: ein Hubschrauberabsturz, ein Brand in der Scheune, ein Zombiebär, eine langsame Horde oder zwei Biowaffen.",
+          "Ghost und Phantom haben ihre Fähigkeiten getauscht."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.00",
     "title": "Charaktere, Ausrüstung und neue Gase",
     "sections": [

@@ -46,12 +46,14 @@ static func built(game: Node) -> bool:
 
 ## Puts the map into the world in place of the one there (game.use_map takes the farm
 ## back when the menu is shown again).
-static func enter(game: Node) -> void:
-	var map: Node3D = game.get_meta("appenweier") if built(game) else null
-	if map == null:
-		map = (load(SELF_PATH) as GDScript).new()
-		map.name = "Appenweier"
-		game.set_meta("appenweier", map)
+static func enter(game: Node, survey: bool = false) -> void:
+	var key := "appenweier_terrain" if survey else "appenweier"
+	var map: Node3D = game.get_meta(key) if game.has_meta(key) else null
+	if not is_instance_valid(map):
+		var script := "res://scripts/appenweier_terrain.gd" if survey else SELF_PATH
+		map = (load(script) as GDScript).new()
+		map.name = "Appenweier_Terrain" if survey else "Appenweier"
+		game.set_meta(key,map)
 	var current: Node3D = game.cabin
 	if current != map or not map.is_inside_tree():
 		if current.is_inside_tree():
@@ -680,10 +682,12 @@ func _dashes(p: Vector2, q: Vector2, top: float) -> void:
 
 # ---------------------------------------------------------------- buildings
 
-func _lay_buildings() -> void:
+func _lay_buildings(only_id: String = "") -> void:
 	var index := 0
 	for entry in town.get("buildings", []):
 		index += 1
+		if only_id != "" and str(entry.id) != only_id:
+			continue
 		var role := str(entry.role)
 		if role in ["house", "works"]:
 			continue
@@ -2734,7 +2738,7 @@ func _dress_works() -> void:
 func _after_build() -> void:
 	points.merge({
 		"menu_camera": Vector3(16.0, 2.2, 30.0), "menu_target": Vector3(0.0, 3.0, 6.0),
-		"yard_south": Vector3(0, 0, 22.0), "hall": Vector3(6.5, 0, 7.0), "street": Vector3(0, 0, 43.0),
+		"yard_south": Vector3(-5.3, 0, 18.0), "hall": Vector3(6.5, 0, 7.0), "street": Vector3(0, 0, 43.0),
 		"fire_station": Vector3(-28.0, 0, 56.0), "works": Vector3(-23.5, 0, 0.0), "garden": Vector3(4.0, 0, -17.0),
 		"roundabout": Vector3(272.0, 0, 50.0), "market": Vector3(150.0, 0, 25.0)
 	}, false)

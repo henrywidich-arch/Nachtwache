@@ -17,8 +17,12 @@ func _run() -> void:
 	# How often the seeds give a night the hall (HiveLayout.TOKYO_CHANCE).
 	var with_hall := 0
 	for s in range(1, 1001):
-		with_hall += 1 if HiveLayout.plan(s).get("tokyo", false) else 0
-	print("seeds 1..1000: %d nights with the hall" % with_hall)
+		var plan := HiveLayout.plan(s)
+		var drawn := HiveLayout.tokyo_of(s)
+		if bool(plan.get("tokyo",false)) != (drawn and not HiveLayout.skips(plan)):
+			faults.append("hall selection seed %d" % s)
+		with_hall += 1 if drawn else 0
+	print("seeds 1..1000: %d hall draws before skipped terminals" % with_hall)
 	if with_hall < 300 or with_hall > 500:
 		faults.append("%d of 1000 nights have the hall" % with_hall)
 	# A night without it builds nothing of it, and the terminal's east wall is whole.
@@ -92,7 +96,7 @@ func _run() -> void:
 		var plan := TokyoHall.plan_of(map.tokyo.origin)
 		for index in range(map.floors.size()):
 			# (The facility's galleries, 4 m up, end over the hall's west wall: nothing to walk there.)
-			if index == map.deep or index == map.tokyo_deck or index == map.deck:
+			if str(map.floors[index].id) in ["tk_line", "tk_ops"] or index == map.deep or index == map.tokyo_deck or index == map.deck:
 				continue
 			var entry: Dictionary = map.floors[index]
 			if absf(float(entry.y) - map.tokyo.origin.y) < 6.0 and (entry.bounds as Rect2).intersects(plan):

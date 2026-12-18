@@ -34,6 +34,7 @@ const DIFFICULTIES := {
 ## ("" = from the start). bot: it can also be sent into the field as a squad member. A
 ## skin the player wears stays available for the squad.
 const SKINS := {
+	"albert": {"label": "ALBERT", "need": "", "count": 0, "note": "von Anfang an", "bot": false},
 	"main": {"label": "FIRETEAM", "need": "", "count": 0, "note": "von Anfang an", "bot": false},
 	"viper": {"label": "VIPER", "need": "", "count": 0, "note": "von Anfang an", "bot": true},
 	"scorpion": {"label": "SCORPION", "need": "", "count": 0, "note": "von Anfang an", "bot": true},
@@ -74,6 +75,12 @@ var totals := {"missions": 0, "victories": 0, "kills": 0, "special_kills": 0, "c
 ## What the player wears (seen by a co-op partner and in the arrival), and the two who
 ## come along.
 var skin := "main"
+var stealth_player := false
+var stealth_bot := false
+
+func outfit(id: String, bot := false) -> String:
+	return "viper_stealth" if id == "viper" and (stealth_bot if bot else stealth_player) else id
+
 var squad: Array = ["viper", "scorpion"]
 ## Class -> its four choices of A (0) or B (1); checked by Skills.adopt. (A file from the
 ## time of the trees has ranks here, which count for nothing any more.)
@@ -111,7 +118,7 @@ const WELCOME := 300
 
 ## Whether the player may wear a look (a companion's look is asked with unlocked).
 func playable(id: String) -> bool:
-	return id == "main" or bought.has(id)
+	return id in ["main", "albert"] or bought.has(id)
 
 func rank(id: String, line: int) -> int:
 	var own: Variant = ranks.get(id)
@@ -207,6 +214,8 @@ func read(parsed: Dictionary) -> void:
 	if parsed.get("service") is Dictionary:
 		for id: String in parsed.service:
 			service[id] = maxi(0, int(parsed.service[id]))
+	stealth_player = bool(parsed.get("stealth_player", false))
+	stealth_bot = bool(parsed.get("stealth_bot", false))
 	skin = "main"
 	if SKINS.has(str(parsed.get("skin", ""))) and playable(str(parsed.skin)):
 		skin = str(parsed.skin)
@@ -239,7 +248,7 @@ func save() -> void:
 
 ## What is written to the file.
 func kept() -> Dictionary:
-	var out := {"difficulty": difficulty, "mission": mission, "mode": mode, "modifiers": modifiers, "runs": runs, "totals": totals, "skin": skin, "squad": squad, "picks": picks, "room": room, "length": length, "hive_mode": hive_mode, "marks": marks, "bought": bought, "ranks": ranks, "service": service}
+	var out := {"difficulty": difficulty, "mission": mission, "mode": mode, "modifiers": modifiers, "runs": runs, "totals": totals, "skin": skin, "stealth_player": stealth_player, "stealth_bot": stealth_bot, "squad": squad, "picks": picks, "room": room, "length": length, "hive_mode": hive_mode, "marks": marks, "bought": bought, "ranks": ranks, "service": service}
 	if not skills.is_empty():
 		out["skills"] = skills
 	if skill_tree != "":

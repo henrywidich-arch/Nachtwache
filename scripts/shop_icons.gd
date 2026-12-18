@@ -24,6 +24,7 @@ const WEAPONS := {
 	"svd": 'M4 24l18-4h37l6 2h28v4H62l-8 6H38L25 42H12l8-15H4zM32 13h24v7H32zM41 32l3 13h11l-5-16M68 17h17v5',
 	"launcher": 'M7 21l16-5h32l8 5h25v9H61l-5 7H37l-5 7h-8l3-15H18L7 35zM39 25a11 11 0 1022 0 11 11 0 00-22 0M48 19h5v15h-5z',
 	"mg": 'M3 21l15-4h42l6 4h27v6H60l-8 5H35l-4 11h-7l2-15H16L3 34zM39 31h20v14H39zM69 27l-5 15M75 27l7 15M25 13h28v4',
+	"adler": 'M3 21l15-4h42l6 4h34v6H60l-8 5H35l-4 11h-7l2-15H16L3 34zM39 31h20v17H39zM69 27l-5 15M75 27l7 15M25 13h28v4M56 19v-8h14v8',
 	"mg2": 'M3 22l17-5h43l5 5h24v5H61l-9 6H34l-4 10h-7l3-16H17L3 34zM39 34a10 10 0 1020 0 10 10 0 00-20 0M43 34h12M70 27l8 15M69 27l-6 15',
 	# The minigun built by us (blender_make_minigun.py): the rear grip rising at the back, the
 	# carry handle, the receiver over its pod, the housing, six barrels in their clamp rings.
@@ -70,6 +71,10 @@ const ITEMS := {
 static var textures: Dictionary = {}
 
 static func for_entry(kind: String, id: String, part: String = "") -> Texture2D:
+	if kind == "good":
+		var image := preload("res://scripts/ui_symbols.gd").item(str({"mask":"gasmaske", "heal_kit":"medpack", "sling":"tragegurt", "squad_ammo":"ammo", "squad_armor":"vest", "armor":"vest"}.get(id,id)))
+		if image != null:
+			return image
 	var key := "%s/%s/%s" % [kind, id, part]
 	if not textures.has(key):
 		var wide := kind in ["weapon", "bench"]

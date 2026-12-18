@@ -8,17 +8,20 @@ extends Node3D
 ## The mission director turns some rounds into hordes or mutant packs and adds tasks.
 ## (v1.00, Henry) Fewer Chargers, and more of the small ones that burst (Platzer).
 ## (Later that day: a third fewer Platzer and Rippers than at first; plain ones in their place.)
+## (v1.02, Henry: the end was a crowd nobody could read.) The plain infected hardly grow in
+## number any more; instead the mutants come, singly (Mutant.COUNTS, put in by begin_wave).
+## (Later that day: some more plain ones again beside them, 18 instead of 13 in the last round.)
 const ROUNDS := [
 	{"mauler": 7, "charger": 1},
-	{"mauler": 9, "charger": 1, "burster": 1},
-	{"mauler": 11, "charger": 1, "burster": 2, "ripper": 1},
-	{"mauler": 13, "charger": 2, "burster": 2, "ripper": 2, "leech": 2, "healer": 1},
-	{"mauler": 13, "charger": 2, "burster": 3, "striker": 1, "ripper": 2, "leech": 2, "healer": 1},
-	{"mauler": 16, "charger": 2, "burster": 3, "striker": 1, "ripper": 2, "leech": 3, "healer": 1, "crusher": 1},
-	{"mauler": 17, "charger": 2, "burster": 3, "striker": 2, "ripper": 3, "leech": 3, "healer": 1},
-	{"mauler": 19, "charger": 3, "burster": 3, "striker": 2, "ripper": 3, "leech": 4, "healer": 2, "crusher": 1},
-	{"mauler": 20, "charger": 3, "burster": 4, "striker": 2, "ripper": 3, "leech": 4, "healer": 2},
-	{"mauler": 24, "charger": 3, "burster": 4, "striker": 2, "ripper": 4, "leech": 5, "healer": 2, "crusher": 1}
+	{"mauler": 10, "charger": 1, "burster": 1},
+	{"mauler": 12, "charger": 1, "burster": 2, "ripper": 1},
+	{"mauler": 13, "charger": 2, "burster": 2, "ripper": 2, "healer": 1},
+	{"mauler": 14, "charger": 2, "burster": 3, "striker": 1, "ripper": 2, "leech": 1, "healer": 1},
+	{"mauler": 15, "charger": 2, "burster": 3, "striker": 1, "ripper": 2, "healer": 1, "crusher": 1},
+	{"mauler": 16, "charger": 2, "burster": 3, "striker": 2, "ripper": 3, "leech": 1, "healer": 1},
+	{"mauler": 16, "charger": 3, "burster": 3, "striker": 2, "ripper": 3, "healer": 2, "crusher": 1},
+	{"mauler": 17, "charger": 3, "burster": 3, "striker": 2, "ripper": 3, "leech": 1, "healer": 2},
+	{"mauler": 18, "charger": 3, "burster": 3, "striker": 2, "ripper": 3, "leech": 1, "healer": 2, "crusher": 1}
 ]
 ## Shares of the window's pixels the 3D picture can be drawn with (menu: 3D).
 const RENDER_SCALES := [1.0, 0.85, 0.7, 0.6, 0.5, 0.4]
@@ -47,7 +50,7 @@ const OPERATOR_ROUNDS := {1: [7], 2: [5, 9], 3: [3, 6, 9]}
 const OPERATOR_ENDLESS := {"first": 5, "every": 4, "two": 13, "three": 25}
 ## How many attackers are in the yard at once, at the most: what a late round on normal
 ## difficulty comes to, and what no difficulty and no modifier gets past.
-const MAX_ALIVE := 16
+const MAX_ALIVE := 14
 const ALIVE_LIMIT := 24
 ## The toughness of the infected (the rule "brood") up to which the yard takes the full
 ## crowd. Measured with the bot: 22 at once that take 1.8 times their health flow through
@@ -59,6 +62,8 @@ const FULL_CROWD_BROOD := 1.8
 ## The endless mode past the end of ROUNDS: how much of the last round's numbers every
 ## further round adds.
 const ENDLESS_GROWTH := 0.08
+## The same for the plain infected: there the mutants do the growing.
+const ENDLESS_HORDE := 0.04
 ## What a round can bring on top when modifiers are switched on. rules: factors on the
 ## night's rules for that round (Profile.DIFFICULTIES, and "health": what the enemies take;
 ## "loot": what a kill pays). from: the first round it may turn up in. A %s in the note
@@ -75,7 +80,7 @@ const MODIFIERS := {
 	"loot": {"label": "FETTE BEUTE", "note": "Abschüsse bringen doppelte Tokens, und es fällt mehr Nachschub.", "rules": {"loot": 2.0, "drops": 2.5}, "from": 2}
 }
 ## The kinds a pack can be made of: what the note calls them, and the first round for each.
-const PACKS := {"charger": ["Charger", 3], "burster": ["Platzer", 3], "ripper": ["Ripper", 3], "leech": ["Leeches", 4], "striker": ["Striker", 5]}
+const PACKS := {"charger": ["Charger", 3], "burster": ["Platzer", 3], "ripper": ["Ripper", 3], "striker": ["Striker", 5]}
 ## Orders for the squad and how the HUD names them.
 const ORDERS := {"follow": "FOLGT", "hold": "HÄLT", "free": "FREI"}
 const ORDER_CALLS := {"follow": "BEI MIR BLEIBEN", "hold": "POSITION HALTEN", "free": "FREI BEWEGEN"}
@@ -128,6 +133,12 @@ var last_spawn := -1
 var boss: Infected
 ## What Helix sends against fire and against camping in the cellar.
 var counters := Counters.new()
+## (2026-12-13) What can happen on the farm in the middle of a round.
+var farm_events: FarmEvents
+## The boards of the farmhouse: prised off and nailed on by hand (v1.01).
+var boards: FarmBoards
+## What the Sporehost lets grow in doorways and on the floor.
+var mycelium: Mycelium
 ## The operators on the field right now (see Operator), and the kinds that are still to
 ## come this night with the round each is due in: [[round, kind], ...].
 var operators: Array = []
@@ -379,6 +390,18 @@ func _ready() -> void:
 	gas.name = "Gas"
 	gas.game = self
 	add_child(gas)
+	farm_events = FarmEvents.new()
+	farm_events.name = "FarmEvents"
+	farm_events.game = self
+	add_child(farm_events)
+	boards = FarmBoards.new()
+	boards.name = "FarmBoards"
+	boards.game = self
+	add_child(boards)
+	mycelium = Mycelium.new()
+	mycelium.name = "Mycelium"
+	mycelium.game = self
+	add_child(mycelium)
 	fire = FireField.new()
 	fire.name = "Fire"
 	fire.game = self
@@ -759,69 +782,130 @@ func _warm_up() -> void:
 ## 1 to 4 take the groups of what is carried in hand (Survivor.select_group); the squad's
 ## three orders lie beside them on 5, 6 and 7.
 const BINDINGS := {
+	"fire": [-MOUSE_BUTTON_LEFT], "aim": [-MOUSE_BUTTON_RIGHT], "show_way": [-MOUSE_BUTTON_MIDDLE],
+	"cycle_prev": [-MOUSE_BUTTON_WHEEL_UP], "cycle_next": [-MOUSE_BUTTON_WHEEL_DOWN],
 	"move_forward": [KEY_W], "move_left": [KEY_A], "move_back": [KEY_S], "move_right": [KEY_D], "sprint": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C],
-	"reload": [KEY_R], "interact": [KEY_E], "flashlight": [KEY_F], "melee": [KEY_V], "syringe": [KEY_Q], "ability": [KEY_Y],
+	"reload": [KEY_R], "interact": [KEY_E], "flashlight": [KEY_F], "melee": [KEY_V], "syringe": [KEY_Q], "ability": [KEY_Y, -MOUSE_BUTTON_XBUTTON1],
 	"weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_Z],
 	"throw_grenade": [KEY_G], "throw_flash": [KEY_T], "throw_molotov": [KEY_H], "throw_heal": [KEY_J], "place_claymore": [KEY_B], "place_medpack": [KEY_K],
 	"squad_follow": [KEY_5], "squad_hold": [KEY_6, KEY_X], "squad_free": [KEY_7],
 	"next_wave": [KEY_N], "scoreboard": [KEY_TAB], "pause": [KEY_ESCAPE], "fullscreen": [KEY_F11], "test_menu": [KEY_F1], "skip_round": [KEY_F2],
-	"plan_toggle": [KEY_F3], "plan_point": [KEY_P], "plan_line": [KEY_L], "plan_edit": [KEY_U], "plan_delete": [KEY_DELETE], "plan_shot": [KEY_F4]
+	"test_flight": [KEY_F6], "plan_toggle": [KEY_F3], "plan_point": [KEY_P], "plan_line": [KEY_L], "plan_edit": [KEY_U], "plan_delete": [KEY_DELETE], "plan_shot": [KEY_F4]
 }
 ## What a key is called where its name on the keyboard is not what OS.get_keycode_string says.
 ## (The bindings are places on the keyboard: where the English one has its Z, the German
 ## one has the Y.)
 const KEY_NAMES := {KEY_SPACE: "Leertaste", KEY_ESCAPE: "Esc", KEY_SHIFT: "Shift", KEY_Z: "Y", KEY_Y: "Z"}
 
+# Positive codes are physical keyboard positions, negative codes mouse buttons.
+const MOUSE_NAMES := {-1:"Maus links", -2:"Maus rechts", -3:"Maus Mitte", -4:"Rad hoch", -5:"Rad runter", -6:"Rad links", -7:"Rad rechts", -8:"Maus 4", -9:"Maus 5"}
+static var bindings: Dictionary = BINDINGS.duplicate(true)
+
+static func key_name(code: int) -> String:
+	if code < 0:
+		return MOUSE_NAMES.get(code, "?")
+	if DisplayServer.get_name() != "headless":
+		var label := DisplayServer.keyboard_get_label_from_physical(code)
+		if label != KEY_NONE and code not in [KEY_SHIFT, KEY_SPACE, KEY_ESCAPE]:
+			return OS.get_keycode_string(label)
+	return str(KEY_NAMES.get(code, OS.get_keycode_string(code)))
+
 ## Keys that more than one action of BINDINGS uses: "KEY: action, action". Empty is right.
 static func key_clashes() -> Array:
 	var users := {}
-	for action in BINDINGS:
-		for key: int in BINDINGS[action]:
+	for action in bindings:
+		for key: int in bindings[action]:
 			if not users.has(key):
 				users[key] = []
 			(users[key] as Array).append(action)
 	var out: Array = []
 	for key: int in users:
 		if (users[key] as Array).size() > 1:
-			out.append("%s: %s" % [OS.get_keycode_string(key), ", ".join(PackedStringArray(users[key]))])
+			out.append("%s: %s" % [key_name(key), ", ".join(PackedStringArray(users[key]))])
 	return out
 
 ## The keys of an action as the interface names them ("6, X"); `most`: how many of them.
 static func keys_of(action: String, most: int = 9) -> String:
 	var names: Array = []
-	for key: int in (BINDINGS.get(action, []) as Array).slice(0, most):
-		names.append(str(KEY_NAMES.get(key, OS.get_keycode_string(key))))
+	for key: int in (bindings.get(action, []) as Array).slice(0, most):
+		names.append(key_name(key))
 	return ", ".join(PackedStringArray(names))
 
 func _configure_input() -> void:
-	for action in BINDINGS:
+	var settings := ConfigFile.new()
+	if profile.stored:
+		settings.load("user://nachtwache.cfg")
+	restore_bindings(settings.get_value("controls", "bindings", {}))
+
+func restore_bindings(saved: Variant) -> void:
+	bindings = BINDINGS.duplicate(true)
+	if saved is Dictionary:
+		for action in BINDINGS:
+			var codes: Variant = saved.get(action, [])
+			if codes is Array and codes.size() in [1, 2] and codes.all(func(k: Variant) -> bool:
+				return k is int and (MOUSE_NAMES.has(k) or (k > 0 and k < KEY_UNKNOWN))):
+				bindings[action] = codes.duplicate()
+		if not key_clashes().is_empty():
+			bindings = BINDINGS.duplicate(true)
+	_apply_bindings()
+
+func _apply_bindings() -> void:
+	for action in bindings:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
-		for key: int in BINDINGS[action]:
-			var event := InputEventKey.new()
-			event.physical_keycode = key
-			InputMap.action_add_event(action, event)
-	for action in ["fire", "aim"]:
-		if not InputMap.has_action(action):
-			InputMap.add_action(action)
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT if action == "fire" else MOUSE_BUTTON_RIGHT
-		InputMap.action_add_event(action, event)
-	# The way to the goal: the middle mouse button.
-	if not InputMap.has_action("show_way"):
-		InputMap.add_action("show_way")
-	var middle := InputEventMouseButton.new()
-	middle.button_index = MOUSE_BUTTON_MIDDLE
-	InputMap.action_add_event("show_way", middle)
-	# (The ability of the character also lies on the side button of the mouse.)
-	var thumb := InputEventMouseButton.new()
-	thumb.button_index = MOUSE_BUTTON_XBUTTON1
-	InputMap.action_add_event("ability", thumb)
+		else:
+			Input.action_release(action)
+			InputMap.action_erase_events(action)
+		for code: int in bindings[action]:
+			if code < 0:
+				var button := InputEventMouseButton.new()
+				button.button_index = -code
+				InputMap.action_add_event(action, button)
+			else:
+				var key := InputEventKey.new()
+				key.physical_keycode = code
+				InputMap.action_add_event(action, key)
+
+	if hud != null:
+		hud.refresh_keys()
+
+func bind_key(action: String, slot: int, code: int) -> String:
+	var keys: Array = bindings[action]
+	if code == 0:
+		if slot != 1 or keys.size() < 2:
+			return ""
+		keys.pop_back()
+	else:
+		var old := int(keys[slot]) if slot < keys.size() else 0
+		if old == code:
+			return ""
+		for other in bindings:
+			var used: Array = bindings[other]
+			var index := used.find(code)
+			if index < 0:
+				continue
+			if old == 0:
+				return "Bereits belegt. Zum Tauschen eine belegte Taste anklicken."
+			used[index] = old
+			break
+		if slot == keys.size():
+			keys.append(code)
+		else:
+			keys[slot] = code
+	_apply_bindings()
+	keep_setting("controls", "bindings", bindings)
+	return ""
 
 func is_playing() -> bool:
 	return state == "playing"
 
 func _input(event: InputEvent) -> void:
+	if hud != null and hud.current_menu == "controls" and hud.rebind_action != "":
+		if preload("res://scripts/controls_menu.gd").capture(hud, event):
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and hud != null and hud.modal.visible:
+		return
 	if event.is_action_pressed("pause") and not event.is_echo():
 		if overlay != "" or state in ["paused", "shop", "bench", "pick"]:
 			resume_run()
@@ -859,7 +943,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _aim_menu_camera() -> void:
-	preview_camera.position = (cabin.points.menu_camera as Vector3) + Vector3(1.8 * sin(menu_time * 0.07), 0, 0)
+	preview_camera.position = (cabin.points.menu_camera as Vector3) + Vector3(1.8 * sin(menu_time * 0.07) if hud != null and hud.display_options.motion else 0.0, 0, 0)
 	preview_camera.look_at(cabin.points.menu_target)
 
 func _process(delta: float) -> void:
@@ -871,12 +955,24 @@ func _process(delta: float) -> void:
 	if not is_playing():
 		return
 	_update_pickups(delta)
-	sounds.set_shelter(cabin.is_indoors(player.global_position))
+	var space := ""
+	if hive.on:
+		if hive.stage == "ride":
+			space = "tunnel"
+		elif hive.stage in ["decon","labs","hall"]:
+			space = "labs"
+	elif cabin == farm:
+		if cabin.level_of(player.global_position) == 2:
+			space = "cellar"
+		elif CabinMap.BARN.has_point(Vector2(player.global_position.x,player.global_position.z)):
+			space = "barn"
+	sounds.set_shelter(cabin.is_indoors(player.global_position),space)
 	if not hive.on:
 		mission.update(delta)
 	# [E] held beside somebody who is down: he is helped up for as long as it is held.
 	if Input.is_action_pressed("interact") and player.controlled and not player.menu_open:
 		help_up(delta)
+	boards.work(delta, Input.is_action_pressed("interact") and player.controlled and not player.menu_open and not player.down and fallen_mate() == null and not partner_needs_help())
 	_endless_crates()
 	if partner_lift_held > 0.0:
 		partner_lift_held -= delta
@@ -894,6 +990,7 @@ func _process(delta: float) -> void:
 	if net.active and player.down and (not is_instance_valid(net.remote) or not net.remote.is_targetable()):
 		finish(false)
 		return
+	counters.support(delta)
 	if phase == "preparing":
 		if idle_wait > 0.0:
 			idle_wait -= delta
@@ -903,11 +1000,14 @@ func _process(delta: float) -> void:
 					bark(talker, talker.look, "idle")
 	elif phase == "wave":
 		counters.tick(delta)
+		farm_events.tick(delta)
+		if farm_events.on_farm() and not sandbox.on:
+			farm_events.siege.tick(self, delta)
 		spawn_left -= delta
-		if not spawn_queue.is_empty() and spawn_left <= 0 and alive_count < alive_cap():
+		if not spawn_queue.is_empty() and spawn_left <= 0 and alive_count < alive_cap() and _mutants_wait():
 			spawn_enemy()
 			spawn_left = maxf(0.4, 1.5 - wave * 0.09) / (1.0 + 0.3 * extra_guns()) * mission.interval_factor()
-		if spawn_queue.is_empty() and alive_count == 0 and mission.round_clear():
+		if spawn_queue.is_empty() and alive_count == 0 and not farm_events.busy() and mission.round_clear():
 			complete_wave()
 
 ## (v0.88) The endless night gives crates at plateaus of the time survived
@@ -954,6 +1054,9 @@ func wave_hold_share() -> float:
 	return clampf(wave_hold / WAVE_HOLD_SECONDS, 0.0, 1.0) if can_start_wave() else 0.0
 
 func _clear_match_nodes() -> void:
+	if is_instance_valid(farm) and farm.night_cycle != null:
+		farm.night_cycle.stop()
+		farm.night_cycle = null
 	hive.coop.clear()
 	for container in [enemies, pickups, mates, ordnance]:
 		for child in container.get_children():
@@ -980,6 +1083,9 @@ func _clear_match_nodes() -> void:
 	boss = null
 	counters.game = self
 	counters.clear()
+	farm_events.clear()
+	boards.clear()
+	mycelium.clear()
 
 ## The words under the opening banner: what is open tonight.
 func opening_note() -> String:
@@ -988,7 +1094,7 @@ func opening_note() -> String:
 	if endless:
 		return "Endlosmodus: Runde um Runde, bis der Hof fällt. Das ganze Haus und das Labor stehen offen."
 	if story.enabled:
-		return "Zum Farmhaus! Kaminzimmer und Obergeschoss sind noch versperrt. Der Waffenshop ist offen."
+		return "Zum Farmhaus! Kaminzimmer und Obergeschoss sind noch vernagelt. Werkzeug liegt in der Werkstatt."
 	return "Vordertür, Hintertür, Seitentür, das Loch in der Küchenwand – und die Außentreppe zum Balkon."
 
 ## Everyone fighting besides the local player: teammates, or the co-op partner.
@@ -997,10 +1103,10 @@ func opening_note() -> String:
 ## Where the infected are tougher than FULL_CROWD_BROOD the crowd may weigh no more than
 ## the crowd of a plain round would at that toughness: it is as many fewer as each takes more.
 func alive_cap() -> int:
-	var crowd := mini(ALIVE_LIMIT, int(round(mini(MAX_ALIVE, 7 + wave) * float(rules.horde)))) + 3 * extra_guns()
+	var crowd := mini(ALIVE_LIMIT, int(round(mini(MAX_ALIVE, 7 + wave) * float(rules.horde)))) + 2 * extra_guns()
 	var brood := float(rules.get("brood", 1.0)) if brood_on else 1.0
 	if brood > FULL_CROWD_BROOD:
-		crowd = mini(crowd, int(round((mini(MAX_ALIVE, 7 + wave) + 3 * extra_guns()) * FULL_CROWD_BROOD / brood)))
+		crowd = mini(crowd, int(round((mini(MAX_ALIVE, 7 + wave) + 2 * extra_guns()) * FULL_CROWD_BROOD / brood)))
 	return crowd
 
 func extra_guns() -> int:
@@ -1030,12 +1136,12 @@ func start_run(test: bool = false) -> void:
 	# The test room on the map of the second mission: every area of its random part, to
 	# walk through alone (Sandbox.visit).
 	# (v0.96) Or the test room on the third map, Appenweier (F1, page WELT).
-	var town_visit: bool = sandbox.on and sandbox.visit_id == Sandbox.APPENWEIER_VISIT
+	var town_visit: bool = sandbox.on and sandbox.visit_id in [Sandbox.APPENWEIER_VISIT,Sandbox.SURVEY_VISIT]
 	var visit: bool = sandbox.on and sandbox.visit_id != "" and not town_visit
 	# The third map: Appenweier (scripts/appenweier_map.gd), rounds like on the farm.
 	var third: bool = (net.match_mission == 3 if net.joined else profile.mission == 3) and not test
 	if third or town_visit:
-		APPENWEIER.enter(self)
+		APPENWEIER.enter(self,town_visit and sandbox.visit_id == Sandbox.SURVEY_VISIT)
 	else:
 		use_map(second or visit, ((HiveLayout.showcase() if visit_night.is_empty() else visit_night) if visit else (net.match_night if second and net.joined else {})))
 	if second:
@@ -1095,6 +1201,10 @@ func start_run(test: bool = false) -> void:
 	state = "playing"
 	menu_light.hide()
 	player.reset_survivor()
+	if cabin == farm and not test:
+		farm.night_cycle = preload("res://scripts/farm_night.gd").new()
+		farm.add_child(farm.night_cycle)
+		farm.night_cycle.start(self)
 	# What his character gives him, and what he took along from the locker (crates, v0.79).
 	marks_found = 0
 	last_pay = {}
@@ -1116,7 +1226,7 @@ func start_run(test: bool = false) -> void:
 		net.spawn_remote()
 	if team_enabled and not sandbox.on and not net.joined:
 		_spawn_team()
-	cabin.get_node("WeaponShopLabel").show()
+	_show_shop_label(true)
 	cabin.set_shop_open(true, true)
 	hud.clear_feed()
 	hud.hurt_events.clear()
@@ -1138,6 +1248,7 @@ func start_run(test: bool = false) -> void:
 			_say("mission_start", 11.0)
 	finds.night_begins()
 	drops.night_begins()
+	boards.night_begins()
 	weapon_finds.clear()
 	# (v0.93) The voices of this night are read in the background before they are needed.
 	var speakers: Array = ["cru", "cru2", "cru3", "cru4"]
@@ -1222,7 +1333,7 @@ func markers() -> Array:
 func all_markers() -> Array:
 	# (In the second mission also the side goals: the weapon caches the survivor knows of.)
 	var test: Array = sandbox.convoy_marks() if sandbox.on else []
-	test = drops.markers() + test
+	test = drops.markers() + boards.markers() + test
 	return hive.markers() + hive.caches.markers() + weapon_finds.markers() + test if hive.on else mission.markers() + weapon_finds.markers() + test
 
 ## Of several markers with the same word (canisters, fuses, switches, things to pick up)
@@ -1248,6 +1359,9 @@ func retry_checkpoint() -> void:
 	start_run()
 
 func _exit_tree() -> void:
+	for key in ["appenweier","appenweier_terrain"]:
+		if has_meta(key) and is_instance_valid(get_meta(key)) and not get_meta(key).is_inside_tree():
+			get_meta(key).free()
 	# The map that is not in the world goes with the game.
 	for map in [farm, hive_map]:
 		if is_instance_valid(map) and not map.is_inside_tree():
@@ -1264,7 +1378,7 @@ func roster_of(number: int) -> Dictionary:
 	var grown := {}
 	for kind in last:
 		if kind != "crusher":
-			grown[kind] = int(round(int(last[kind]) * (1.0 + ENDLESS_GROWTH * beyond)))
+			grown[kind] = int(round(int(last[kind]) * (1.0 + (ENDLESS_HORDE if kind == "mauler" else ENDLESS_GROWTH) * beyond)))
 	grown["crusher"] = (1 if beyond % 2 == 0 else 0) + (1 if number >= 20 and number % 5 == 0 else 0)
 	return grown
 
@@ -1335,6 +1449,7 @@ func begin_wave() -> void:
 	mission.begin_round(wave)
 	finds.round_begins(wave)
 	drops.round_begins(wave)
+	boards.round_begins(wave)
 	_draw_modifier()
 	var roster: Dictionary = roster_of(wave)
 	if modifier == "pack":
@@ -1374,7 +1489,7 @@ func begin_wave() -> void:
 	var bosses := int(roster.get("crusher", 0))
 	if endless or wave < ROUNDS.size():
 		if story.enabled:
-			bosses = 1 if story.stage == "lab" and story.given.has("drives") and not story.given.has("boss") else 0
+			bosses = 1 if story.stage == "lab" and story.given.has("lab_job") and not story.given.has("boss") else 0
 			if bosses > 0:
 				story.given["boss"] = true
 		elif mission.kind_factor("crusher") < 0.3:
@@ -1390,6 +1505,8 @@ func begin_wave() -> void:
 	if _harvester_comes(bosses > 0 or not operators.is_empty()):
 		_plan_next_harvester()
 		spawn_queue.insert(int(spawn_queue.size() * 0.3), "harvester")
+	_add_mutants()
+	farm_events.round_begins(wave, bosses > 0 or not operators.is_empty() or "harvester" in spawn_queue)
 	gas.begin_round(wave, story.enabled and story.stage in ["module", "rescue", "evac"])
 	if modifier == "gas":
 		# More banks in the yard, sooner, and a part of the yard under the fog as well.
@@ -1401,11 +1518,46 @@ func begin_wave() -> void:
 	present_wave_begin()
 	net.send_round("begin", wave)
 
+## (v1.02) The mutants of this round, spread evenly over it: none in the checks (they count
+## on the plain table) and none in a round that belongs to the C.R.U.
+func _add_mutants() -> void:
+	if (check_mode and not brood_on) or mission.kind_factor("crusher") < 0.3:
+		return
+	var many := int(round(Mutant.count_for(wave) * float(rules.horde) * (1.0 + 0.2 * extra_guns())))
+	if Mutant.count_for(wave) > 0:
+		many = maxi(1, many) + (1 if mission.wave_kind == "elite" else 0)
+	var drawn := Mutant.draw(wave, many)
+	var room := spawn_queue.size()
+	for i in range(drawn.size()):
+		# (From the fifth part of the round on, so that it begins as a round does.)
+		spawn_queue.insert(mini(spawn_queue.size(), int(room * (0.2 + 0.75 * i / float(drawn.size()))) + i), drawn[i])
+
+## They come singly: while as many stand as the round allows (Mutant.STANDING), the next one
+## lets the others go first. False: nobody else is left, it waits.
+func _mutants_wait() -> bool:
+	if not Mutant.is_one(str(spawn_queue[0])):
+		return true
+	var standing := 0
+	for node in get_tree().get_nodes_in_group("infected"):
+		if node is Mutant and not (node as Mutant).dead:
+			standing += 1
+	if standing < Mutant.standing_most(wave):
+		return true
+	for i in range(1, spawn_queue.size()):
+		if not Mutant.is_one(str(spawn_queue[i])):
+			var next: Variant = spawn_queue[i]
+			spawn_queue.remove_at(i)
+			spawn_queue.push_front(next)
+			return true
+	return false
+
 ## [harvester] Whether the combine harvester comes in this round: on the farm only, from
 ## HARVESTER_FROM on, nine times in ten in the first round that has room for it. Once it has
 ## been there it comes again only in three nights of ten, and HARVESTER_GAP rounds later at
 ## the earliest (in an endless night that is drawn anew after each). Never beside a Crusher or one of the
 ## operators (Phantom, Havoc, Ghost), and not in the last round.
+## (v1.02, Henry) Once the cellar has been opened it comes still, but only drives about (Harvester.
+## calm). (Without the story the cellar is open from the start: there it fights as ever.)
 const HARVESTER_FROM := 3
 const HARVESTER_SHARE := 0.9
 const HARVESTER_AGAIN := 0.3
@@ -1416,6 +1568,9 @@ var harvester_due := HARVESTER_FROM
 
 func _plan_next_harvester() -> void:
 	harvester_due = wave + HARVESTER_GAP if randf() < HARVESTER_AGAIN else HARVESTER_NEVER
+
+func cellar_opened() -> bool:
+	return story.enabled and not cabin.is_locked("cellar")
 
 func _harvester_comes(taken: bool) -> bool:
 	if check_mode or taken or wave < harvester_due or cabin.name != "Waldposten":
@@ -1430,12 +1585,19 @@ func present_wave_begin() -> void:
 		resume_run()
 	var kind_label := str(MissionDirector.WAVES[mission.wave_kind].label)
 	if story.enabled and story.stage == "evac":
-		hud.announce("LETZTE RUNDE  ·  EVAKUIERUNG", "Bringt Nadja zum Landeplatz und haltet ihn, bis der Helikopter unten ist.")
+		var goal := "Bringt Nadja zum Landeplatz und haltet ihn, bis der Helikopter unten ist."
+		if not mission.task_of("jammer").is_empty():
+			goal = "Schaltet den Störsender aus, damit der Pilot euch findet."
+		elif not mission.task_of("flare").is_empty():
+			goal = "Zündet das Landefeuer und sichert das Signal."
+		hud.announce("LETZTE RUNDE  ·  EVAKUIERUNG", goal)
 	elif modifier != "":
 		hud.announce("RUNDE %02d" % wave + ("" if kind_label == "" else "  ·  " + kind_label), "MODIFIKATION  ·  %s  –  %s" % [MODIFIERS[modifier].label, modifier_note()], 6.5)
 	else:
 		hud.announce("RUNDE %02d" % wave + ("" if kind_label == "" else "  ·  " + kind_label), "Infizierte im Anmarsch. Haltet die Zugänge.")
-	_say(mission.opening_cue(), 7.0)
+	# New briefings already give the immediate order. Avoid a second, generic call.
+	if not mission.tasks.any(func(t: Dictionary) -> bool: return t.kind in ["leak", "purge", "breach", "jammer", "flare", "witness", "coldchain", "archive", "sequence"]):
+		_say(mission.opening_cue(), 7.0)
 	sounds.play_sound("wave")
 	# The shop closes for as long as the infected attack: the shopkeeper hides.
 	cabin.set_shop_open(false)
@@ -1541,10 +1703,11 @@ func horde_kind(kind: String) -> String:
 	return "spiker" if standing < SPIKER_MOST else kind
 
 ## Spawns the next queued infected, or a specific kind for tests and previews.
-func spawn_enemy(forced_kind: String = "", visual: String = "") -> Infected:
+## `at`: the place it stands at (INF: it comes through one of the gaps).
+func spawn_enemy(forced_kind: String = "", visual: String = "", at: Vector3 = Vector3.INF) -> Infected:
 	var kind := forced_kind
 	if kind == "":
-		kind = horde_kind("mauler" if spawn_queue.is_empty() else str(spawn_queue.pop_front()))
+		kind = farm_events.swap(horde_kind("mauler" if spawn_queue.is_empty() else str(spawn_queue.pop_front())))
 	if kind == "cru_shield" and forced_kind == "":
 		# A wall of shields is no fight any more: while one stands, the next comes without.
 		var standing := 0
@@ -1569,6 +1732,11 @@ func spawn_enemy(forced_kind: String = "", visual: String = "") -> Infected:
 		cru_gate_uses += 1
 	last_spawn = index
 	enemy.position = cabin.spawn_points[index] + Vector3(randf_range(-1.2, 1.2), 0.08, randf_range(-1.2, 1.2))
+	if at == Vector3.INF and kind == "fire_zombie":
+		# (Out of the fire, when one burns: FarmEvents.)
+		at = farm_events.ember()
+	if at != Vector3.INF:
+		enemy.position = at + Vector3(0, 0.08, 0)
 	if kind == "harvester":
 		# It drives in from the edge of the yard, not through a gap.
 		var gate := Harvester.entry(self)
@@ -1582,6 +1750,8 @@ func spawn_enemy(forced_kind: String = "", visual: String = "") -> Infected:
 	# (The jungle's monkeys belong to no round: see enemy_defeated.)
 	if not Infected.TYPES[kind].get("apart", false):
 		alive_count += 1
+	if kind == "bear" and (not is_instance_valid(boss) or boss.dead):
+		boss = enemy
 	if kind == "crusher":
 		boss = enemy
 		hud.announce("CRUSHER", "", 3.0)
@@ -1595,6 +1765,8 @@ func spawn_enemy(forced_kind: String = "", visual: String = "") -> Infected:
 
 ## The right kind of body for a kind of enemy: an operator, a soldier, or one of the infected.
 static func body_for(kind: String) -> Infected:
+	if kind == "reisser":
+		return preload("res://scripts/reisser.gd").new()
 	var spec: Dictionary = Infected.TYPES[kind]
 	if spec.get("boss", false):
 		return BossMutant.new()
@@ -1608,6 +1780,8 @@ static func body_for(kind: String) -> Infected:
 		return Harvester.new()
 	if spec.get("monkey", false):
 		return Monkey.new()
+	if spec.get("mutant", false):
+		return Mutant.new()
 	return CruSoldier.new() if spec.get("human", false) else Infected.new()
 
 ## The infected come out of the gas on the side where the survivors are: through one of
@@ -1825,7 +1999,7 @@ func skip_round() -> void:
 ## `armour`: factor on what it does to soldiers and bosses; `daze`: seconds whoever lives
 ## through it stands dazed (both a grenadier's, see Skills); `by`: the co-op partner, if it
 ## was his (the kills are his then).
-func explode(center: Vector3, radius: float, player_damage: float, infected_damage: float, style: String, source: Node = null, armour: float = 1.0, daze: float = 0.0, by: Node = null) -> void:
+func explode(center: Vector3, radius: float, player_damage: float, infected_damage: float, style: String, source: Node = null, armour: float = 1.0, daze: float = 0.0, by: Node = null, player_blast: bool = false) -> void:
 	fx.explosion(center, radius, style)
 	# ("boomer": the second exploding infected - no bang, something wet and heavy.)
 	sounds.play_at("pop" if style == "growth" else ("boomer_burst" if style == "boomer" else "explosion"), center)
@@ -1851,6 +2025,8 @@ func explode(center: Vector3, radius: float, player_damage: float, infected_dama
 		# The host works out what the blast does to the infected.
 		return
 	blasting = true
+	boards.blast(center, radius, infected_damage)
+	mycelium.blast(center, radius, infected_damage)
 	for node in get_tree().get_nodes_in_group("infected"):
 		var enemy := node as Infected
 		if enemy == source or enemy.dead:
@@ -1859,8 +2035,14 @@ func explode(center: Vector3, radius: float, player_damage: float, infected_dama
 		if gap < radius:
 			# Whom it kills it throws up and away, hardest close to the middle.
 			var throw := clampf(infected_damage / 14.0, 4.0, 8.0) * (1.0 - 0.5 * gap / radius)
-			enemy.hit_hard(infected_damage * (1.0 - 0.6 * gap / radius) * (armour if Skills.armoured(enemy) else 1.0), (enemy.global_position - center).normalized(), false, by, throw, 0.45)
-			if daze > 0.0 and not enemy.dead:
+			var bastion := enemy.kind == Counters.BASTION
+			if bastion:
+				enemy.cue("brace")
+			var damage := infected_damage * (0.05 if bastion else 1.0)
+			enemy.hit_hard(damage * (1.0 - 0.6 * gap / radius) * (armour if Skills.armoured(enemy) else 1.0), (enemy.global_position - center).normalized(), false, by, throw, 0.45)
+			if player_blast and enemy.dead:
+				counters.blast_kill()
+			if daze > 0.0 and not enemy.dead and not bastion:
 				enemy.stun(daze)
 	blasting = false
 
@@ -1894,7 +2076,7 @@ func blast(center: Vector3, radius: float, survivor_damage: float, infected_dama
 	if net.joined:
 		net.request_blast(center, radius, survivor_damage, infected_damage, armour, daze)
 	else:
-		explode(center, radius, survivor_damage, infected_damage, style, null, armour, daze)
+		explode(center, radius, survivor_damage, infected_damage, style, null, armour, daze, null, style == "blast" and mate == null)
 
 ## A gas grenade has come to rest: a cloud spreads from it, in a room as well as outside.
 ## In a co-op match the host decides; the guest gets the cloud with the next report.
@@ -2071,7 +2253,7 @@ func _update_pickups(delta: float) -> void:
 		crate.set_meta("age", age)
 		# (A crate of throwables lies until it is found: GrenadeFinds.)
 		var kind := str(crate.get_meta("kind"))
-		if age > (GearFinds.life_of(kind) if GearFinds.mine(kind) else 30.0) and kind != GrenadeFinds.KIND:
+		if age > (GearFinds.life_of(kind) if GearFinds.mine(kind) else 30.0) + farm_events.keeps(crate.position) and kind != GrenadeFinds.KIND:
 			crate.queue_free()
 		elif kind == "supply":
 			# (Opened with [E]: GearFinds.use.)
@@ -2246,11 +2428,13 @@ func focused_object() -> Node3D:
 	var thing: Node3D = mission.focused_object()
 	if thing != null:
 		return thing
-	return weapon_finds.focused_object() if weapon_finds.focused_object() != null else drops.focused_object()
+	if weapon_finds.focused_object() != null:
+		return weapon_finds.focused_object()
+	return drops.focused_object() if drops.focused_object() != null else boards.focused_object()
 
 func interaction_progress() -> float:
 	var progress := maxf(help_share(), wave_hold_share())
-	progress = maxf(progress, mission.use_share())
+	progress = maxf(progress, maxf(mission.use_share(), boards.use_share()))
 	if hive.on and hive.progress >= 0.0:
 		progress = maxf(progress, hive.progress)
 	return clampf(progress, 0.0, 1.0)
@@ -2261,6 +2445,8 @@ func interaction_prompt() -> String:
 	if player.mist_exposure > 0:
 		if gas.flood_strength > GasField.BITE and absf(player.position.x) < CabinMap.HX and absf(player.position.z) < CabinMap.HZ:
 			return "GIFTGAS · Nach oben!"
+		if cabin.gas_zone == "lab" and cabin.is_toxic(player.position):
+			return "GIFTGAS · Raus aus dem Labor! Ventil draußen schließen."
 		return "GIFTGAS · Raus aus dem Gas!" if not cabin.is_toxic(player.position) else "GIFTGAS · Zurück zum Haus!"
 	if kit.gas != "" and kit.gas != "toxic" and not kit.masked and weapon_finds.prompt() == "" and drops.prompt() == "":
 		return str(GasField.KINDS[kit.gas].breath)
@@ -2289,6 +2475,8 @@ func interaction_prompt() -> String:
 		return weapon_finds.prompt()
 	if drops.prompt() != "":
 		return drops.prompt()
+	if boards.prompt() != "":
+		return boards.prompt()
 	var station := closest_station()
 	if station.is_empty():
 		if player.ammo == 0 and player.reserve == 0 and Survivor.kind_of(player.current_weapon) != "special":
@@ -2373,6 +2561,8 @@ func interact() -> void:
 	if weapon_finds.use():
 		return
 	if drops.use():
+		return
+	if boards.use():
 		return
 	var station := closest_station()
 	if station.is_empty():
@@ -2757,6 +2947,12 @@ func shop_position() -> Vector3:
 			return (station.pos as Vector3) + Vector3(0, 1.6, 0.3)
 	return Vector3.ZERO
 
+# The terrain and other test maps can have a shop menu without a physical sign.
+func _show_shop_label(shown: bool) -> void:
+	var sign_node := cabin.get_node_or_null("WeaponShopLabel") as Node3D
+	if sign_node != null:
+		sign_node.visible = shown
+
 func open_shop() -> void:
 	if not is_playing() or (not cabin.shop_open and not sandbox.on): return
 	if net.active:
@@ -2769,7 +2965,7 @@ func open_shop() -> void:
 	if cabin.has_method("shop_view_at"):
 		_aim_shop_camera(cabin.shop_view_at(player.global_position))
 	shop_camera.current = true
-	cabin.get_node("WeaponShopLabel").hide()
+	_show_shop_label(false)
 	# An equipment station opens with its own list; the lockers keep the one they had.
 	if gear_only():
 		locker_tab = hud.shop_tab
@@ -2829,7 +3025,7 @@ func weapon_cost(id: String, instead_of: String = "") -> int:
 func buy_weapon(id: String, instead_of: String = "") -> bool:
 	if (state != "shop" and overlay != "shop") or not _at("shop"): return false
 	if not Survivor.WEAPONS.has(id) or player.inventory.has(id): return false
-	# The farm's shop sells every weapon, elsewhere only the standard ones: the others are
+	# The farm's shop sells every regular weapon, elsewhere only the standard ones: the others are
 	# found there. The special one comes with the class.
 	if not weapon_finds.stocks(id): return false
 	var old := outgoing(id, instead_of)
@@ -2949,7 +3145,7 @@ func resume_run() -> void:
 	state = "playing"
 	player.controlled = true
 	player.camera.current = true
-	cabin.get_node("WeaponShopLabel").show()
+	_show_shop_label(true)
 	hud.hide_menu()
 	if locker_tab != "":
 		hud.shop_tab = locker_tab
@@ -2990,7 +3186,7 @@ func return_to_menu() -> void:
 	use_map(false)
 	preview_camera.current = true
 	menu_light.show()
-	cabin.get_node("WeaponShopLabel").show()
+	_show_shop_label(true)
 	hud.play_ui.hide()
 	hud.show_menu("main")
 
@@ -3003,6 +3199,9 @@ func finish(victory: bool) -> void:
 	var squad := "KOOP" if net.active else ("TEAM" if not team.is_empty() else "SOLO")
 	var before := Skills.experience(profile.totals)
 	last_place = profile.record(Profile.board(level, mode), {
+		"map_id": 2 if hive.on else (1 if cabin == farm else 3),
+		"variant": ("endless" if hive.on and hive.endless else "mission") if hive.on else mode,
+		"length": str(hive.night.get("length", profile.length)) if hive.on else "",
 		"score": score, "round": (hive.order.find(hive.stage) + 1) if hive.on else wave, "seconds": int(elapsed), "victory": victory, "kills": stats.kills,
 		"special_kills": stats.special_kills, "cru_kills": stats.cru_kills, "revives": stats.revives,
 		"phantom": stats.phantom, "havoc": stats.havoc, "ghost": stats.ghost,

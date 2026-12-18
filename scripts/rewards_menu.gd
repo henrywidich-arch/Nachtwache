@@ -24,7 +24,7 @@ static var spinning := false
 static func crates(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 	var game: Node3D = hud.game
 	var rewards: Rewards = game.rewards
-	UI.header(hud, column, "KISTEN", "JEDER SIEG EINE KISTE  ·  SCHWER UND ALBTRAUM: BELOHNUNGEN FÜR 1, 3 ODER 7 TAGE, GANZ SELTEN EIN SKIN FÜR IMMER  ·  LEICHT UND NORMAL: NUR 1 TAG, NIE FÜR IMMER", "main")
+	UI.header(hud, column, "KISTEN", "LEICHT & NORMAL   /   1 TAG          SCHWER & ALBTRAUM   /   1, 3 ODER 7 TAGE   ·   SELTEN DAUERHAFTE SKINS", "main")
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 24)
 	column.add_child(top)
@@ -60,6 +60,12 @@ static func crates(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 	var locker := UI.flat_button(hud, "ZUM SPIND", hud.show_menu.bind("locker"), false, 176, 36)
 	locker.name = "ToLocker"
 	row.add_child(locker)
+	var showcase := TextureRect.new()
+	showcase.texture = SYMBOLS.item("crate")
+	showcase.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	showcase.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	showcase.custom_minimum_size = Vector2(188, 108)
+	top.add_child(showcase)
 	hud._gap(column, 18)
 	# The strip: a window with the cards in it and the marker in the middle.
 	var window := Panel.new()
@@ -80,7 +86,7 @@ static func crates(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 		idle.append(Rewards.draw(rng, rewards.next_tier() if rewards.next_tier() != "" else "hard"))
 	for prize: Dictionary in idle:
 		strip.add_child(_card(hud, rewards, prize))
-	strip.modulate.a = 0.35
+	strip.modulate.a = 0.88
 	var marker := ColorRect.new()
 	marker.color = UI.GOLD
 	marker.size = Vector2(3, CARD.y + 24)
@@ -136,7 +142,11 @@ static func _swatch(id: String, size: Vector2) -> Control:
 	picture.custom_minimum_size = size
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if "/" in id:
+	var rendered := SYMBOLS.item(id.replace("/", "_"))
+	if rendered != null:
+		picture.texture = rendered
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	elif "/" in id:
 		# (The painted picture the skin was made from: the weapon in it, as it will look.)
 		var path := str(WeaponSkins.SKINS[Rewards.skin_of(id)].get("image", ""))
 		picture.texture = (load(path) as Texture2D) if ResourceLoader.exists(path) else WeaponSkins.texture(Rewards.skin_of(id))

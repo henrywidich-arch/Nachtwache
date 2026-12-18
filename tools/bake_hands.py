@@ -24,8 +24,8 @@ except ImportError:
     marching_cubes = None
 
 # Size of a voxel and how softly shapes melt together, per material (metres).
-VOXEL = {"glove": 0.003, "pad": 0.0022, "sleeve": 0.0075}
-SOFT = {"glove": 0.003, "pad": 0.002, "sleeve": 0.009}
+VOXEL = {"glove": 0.0024, "pad": 0.00195, "sleeve": 0.0065}
+SOFT = {"glove": 0.0023, "pad": 0.0015, "sleeve": 0.008}
 
 
 def basis_of(flat):

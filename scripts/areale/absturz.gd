@@ -54,7 +54,13 @@ func lay() -> void:
 		m._part("beton", at, Vector3(m.random.randf_range(0.2, 0.5), 0.1, m.random.randf_range(0.2, 0.4)), Color(0.4, 0.4, 0.38), Vector3(0, m.random.randf_range(0, 180), 0))
 	var fire := light(Vector3(44.0, 1.4, 34.0), Color("ff7a2a"), 3.4, 12.0, 0.6)
 	fire.omni_attenuation = 1.2
-	glow(Vector3(43.0, 0.9, 34.4), Vector3(1.6, 0.3, 1.0), Color("ff6a1a"), 5.0)
+	if not FireLook.on():
+		glow(Vector3(43.0, 0.9, 34.4), Vector3(1.6, 0.3, 1.0), Color("ff6a1a"), 5.0)
+	if FireLook.on():
+		var blaze := Node3D.new()
+		m.add_child(blaze)
+		blaze.position = p(43.0, 0.75, 33.9)
+		FireLook.pool(blaze, 1.2, 1.3)
 	m._sparks(p(50.0, 4.6, 33.0), 2.1)
 	# The emergency lamps along the walkway, red; the green sign of the exit.
 	for x in [6.0, 22.0, 38.0, 54.0, 70.0]:

@@ -25,8 +25,8 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--look="):
 			only = arg.trim_prefix("--look=")
-	for look: String in Profile.SKINS:
-		if only != "" and look != only:
+	for look: String in Profile.SKINS.keys() + ["viper_stealth"]:
+		if only != "" and not look in only.split(","):
 			continue
 		if not SoldierVisual.LOOKS.has(look):
 			print("PORTRAIT_SKIP ", look)

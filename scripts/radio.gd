@@ -11,6 +11,22 @@ const VOICE_FOLDER := "res://assets/voice/"
 const NAMES := {"coleman": "COLEMAN", "nadja": "NADJA", "viper": "VIPER", "scorpion": "SCORPION", "raven": "RAVEN", "cru": "C.R.U.", "cru2": "C.R.U.", "cru3": "C.R.U.", "cru4": "C.R.U.", "shop": "HÄNDLERIN", "phantom": "PHANTOM", "havoc": "HAVOC", "ghost": "GHOST", "simon": "SIMON"}
 ## cue -> [speaker, [variants]]
 const BASE_LINES := {
+	"witness_start": ["coleman", ["We have a civilian in the farmhouse. Get him out. I'll send a bird for him.","One survivor in the house. Get eyes on him. We're bringing him home."]],
+	"witness_walk": ["coleman", ["Keep him close. Get him to the landing zone. The pilot's on standby."]],
+	"witness_done": ["coleman", ["He's aboard. He says there's a lab under that house. Good work, Fireteam."]],
+	"relay_start": ["coleman",["Second lock. Get to the backup terminal. Stay close while it cracks the override.","Helix locked us out. Find the backup computer and hold it until we're in."]],
+	"trace_start": ["coleman",["Biometric lock. Link up at the mast. I'll sweep the treeline for a staff beacon.","Door wants an eye scan. Patch me into the mast. Let's find the man with clearance."]],
+	"iris_start": ["coleman",["Got a hit. Field officer, no pulse. Get a scan of his eye.","I've marked the officer's last position. Scan his iris for the door."]],
+	"leak_start": ["nadja",["Don't come down here! There's gas in the lab. Shut the feed off outside!","They're flooding the lab. Find the red valve outside, please!"]],
+	"leak_done": ["nadja",["The pressure's dropping. Give the fans a second."]],
+	"breach_start": ["coleman",["There's a sealed service tunnel off the lab. Set a charge and get clear.","Open us a second exit. Rig the tunnel door from inside the lab."]],
+	"armed": ["coleman",["Charge live! Back up, six meters!"]],
+	"purge_start": ["nadja",["I can kill the purge, but I need you to bridge two terminals. Follow the lights.","The servers are cooking. Link the two consoles in order. I'll take it from there."]],
+	"purge_done": ["nadja",["It's working. The temperature's coming down."]],
+	"jammer_start": ["coleman",["Our pilot's flying blind. Find that jammer and pull its power.","I can't get a signal through to the bird. Take out that jammer."]],
+	"flare_start": ["coleman",["Light the landing beacon and stay with it. Our pilot needs a fix.","Pilot can't see the field. Fire up the beacon. Keep it covered."]],
+	"farm_reply": ["coleman",["Copy. Get back to the house. I'll take it from here."]],
+	"farm_reply_leak": ["nadja",["Thank you. I thought I was going to die in here."]],
 	"intro_drop": ["coleman", ["Fireteam, you are over the drop point. Ropes out. Good hunting."]],
 	"mission_start": ["coleman", [
 		"Fireteam, this is Colonel Coleman. You are on the ground at Farm 19. Helix ran something out of this place, and I want to know what. Secure the house and stay alive.",
@@ -222,6 +238,45 @@ const BASE_LINES := {
 }
 ## cue -> {speaker -> [variants]}
 const BASE_BARKS := {
+	"bt_scorpion_viper_23_1": {"scorpion":["If we live through this, I'm buying a little place in the country."]},
+	"bt_scorpion_viper_23_2": {"viper":["Get one without a basement."]},
+	"bt_scorpion_viper_24_1": {"viper":["Your hand's shaking."]},
+	"bt_scorpion_viper_24_2": {"scorpion":["It's cold. And before you ask, yes, I'm scared too."]},
+	"bt_scorpion_viper_25_1": {"scorpion":["You kept the photo in your helmet?"]},
+	"bt_scorpion_viper_25_2": {"viper":["Yeah. My kid thinks I'm out fixing power lines."]},
+	"bt_scorpion_viper_26_1": {"viper":["That last one got close."]},
+	"bt_scorpion_viper_26_2": {"scorpion":["I know. Thanks for taking the shot."]},
+	"bt_raven_viper_23_1": {"raven":["There are plates on the table. Dinner for four."]},
+	"bt_raven_viper_23_2": {"viper":["Then we keep looking. All four of them."]},
+	"bt_raven_viper_24_1": {"viper":["How do you hear them over the rain?"]},
+	"bt_raven_viper_24_2": {"raven":["You listen for what stops. Frogs went quiet a minute ago."]},
+	"bt_raven_viper_25_1": {"raven":["You still count the shots?"]},
+	"bt_raven_viper_25_2": {"viper":["Only yours. You're getting quicker on the reload."]},
+	"bt_raven_viper_26_1": {"viper":["When was the last time you slept?"]},
+	"bt_raven_viper_26_2": {"raven":["In the helicopter. About twelve seconds."]},
+	"bt_raven_scorpion_23_1": {"scorpion":["Does that scarecrow look closer to you?"]},
+	"bt_raven_scorpion_23_2": {"raven":["That's a different one. The first one's still by the fence."]},
+	"bt_raven_scorpion_24_1": {"raven":["Someone painted over the windows from the inside."]},
+	"bt_raven_scorpion_24_2": {"scorpion":["You think they were trying to keep something from looking out?"]},
+	"bt_raven_scorpion_25_1": {"scorpion":["You're awfully quiet back there."]},
+	"bt_raven_scorpion_25_2": {"raven":["I'm listening to you breathe. Slow it down."]},
+	"bt_raven_scorpion_26_1": {"raven":["Who taught you to patch a wound like that?"]},
+	"bt_raven_scorpion_26_2": {"scorpion":["My sister. She'd be furious if she saw the stitching."]},
+	"bt_scorpion_viper_21_1": {"scorpion": ["I grew up on a farm. Worst thing in our cellar was a bad batch of cider."]},
+	"bt_scorpion_viper_21_2": {"viper": ["Bet you wish you'd brought some."]},
+	"bt_scorpion_viper_22_1": {"viper": ["Leave that gate open. We may need to run."]},
+	"bt_scorpion_viper_22_2": {"scorpion": ["My old man would kill me for that. You know, if he wasn't already dead."]},
+	"bt_raven_viper_21_1": {"raven": ["Somebody scratched a tally into that door frame. Little names, dates, heights."]},
+	"bt_raven_viper_21_2": {"viper": ["I saw it. Keep looking for survivors."]},
+	"bt_raven_viper_22_1": {"viper": ["You see anything past the fence?"]},
+	"bt_raven_viper_22_2": {"raven": ["Two sets of tracks going in. Nothing coming out."]},
+	"bt_raven_scorpion_21_1": {"scorpion": ["Remind me why they need a lab under a farmhouse?"]},
+	"bt_raven_scorpion_21_2": {"raven": ["Nobody asks why a truck pulls in at four in the morning."]},
+	"bt_raven_scorpion_22_1": {"raven": ["Listen. Rain on the roof. For a second there, I almost felt safe."]},
+	"bt_raven_scorpion_22_2": {"scorpion": ["Give it another second. I'll keep watch."]},
+	"farm_trace": {"viper":["Got his badge. He was trying to get back to the house."],"scorpion":["He came all this way for a door that wouldn't open."],"raven":["His radio's still warm."]},
+	"farm_leak": {"viper":["Valve's shut. Check your seals before you go in."],"scorpion":["Next time, I'm packing a spare filter."],"raven":["Hear that? The hissing stopped."]},
+	"farm_breach": {"viper":["Second way out. Remember it."],"scorpion":["Well, they know we're here now."],"raven":["Movement in the tunnel. We've got company."]},
 	"intro": {"scorpion": ["I hate this part."], "viper": ["You hate every part."], "raven": ["Quiet, both of you."]},
 	"rope": {"viper": ["Ropes are good. Going down."], "scorpion": ["Going down."], "raven": ["On the rope."]},
 	"order_follow": {"viper": ["On you.", "Moving with you.", "Copy. On your lead."], "scorpion": ["Right behind you.", "On your six.", "Stuck to you like glue."], "raven": ["With you.", "Lead the way.", "Behind you."], "phantom": ["After you. I insist.", "Lead on, then.", "Right behind you. Try to be worth following."], "havoc": ["Right behind you, boss!", "Lead on! I will break whatever you point at!", "Coming! Do not start without me!"], "ghost": ["With you.", "Moving.", "Behind you. You will not hear me."]},
@@ -321,6 +376,31 @@ const BASE_BARKS := {
 
 ## The tables the game reads: what was written first (BASE_*), and after it the takes that
 ## came later (RadioTakes), so that every recording keeps its number.
+# Append after the numbered legacy recordings to preserve their subtitles.
+const EAST_LINES := {
+	"mission_start": ["coleman",["Farm Nineteen. That house is the only cover you've got. Make it yours. I'll dig into the Helix files."]],
+	"round_begin": ["coleman",["Eyes on the fence. We've got movement.","There goes the quiet. Watch each other's backs."]],
+	"round_horde": ["coleman",["They're coming through in a solid line. Fall back before they wrap around you."]],
+	"round_elite": ["coleman",["Small group. One of them just tore through a steel gate. Keep your distance."]],
+	"round_mixed": ["coleman",["Helix troops behind the infected. Don't let the gunfire draw you out."]],
+	"round_cru": ["coleman",["Those lights in the trees are rifle sights. Helix sent a cleanup team."]],
+	"hack_half": ["coleman",["Halfway through the lock. Keep that module in one piece."]],
+	"cellar_open": ["coleman",["Lock's green. Check the corners on the way down."]],
+	"lab_enter": ["coleman",["Look at the size of that place. How long have they been digging under this farm?"]],
+	"evac_start": ["coleman",["Bird's on approach. Get Nadja to the pad. Nobody gets left behind."]],
+	"nadja_contact": ["nadja",["Is somebody there? I'm Nadja. I'm under the farmhouse, in the laboratory. The door won't open!"]],
+	"nadja_see": ["nadja",["Oh, thank God. I can see you through the glass. The controls are on your side."]],
+	"coldchain_start": ["nadja",["The serum's in cold storage. Bring it to the analyzer by my window before it warms up.","I need a fresh vial from the east wing. Straight to the analyzer by the glass, please!"]],
+	"coldchain_done": ["nadja",["There's a reaction. That's the first one that's worked."]],
+	"coldchain_retry": ["nadja",["It's too warm. There's another vial in cold storage."]],
+	"archive_start": ["coleman",["Get the security recorder from the east archive. Plug it into the uplink and stay close.","Helix kept a backup in the east wing. Take the recorder to the transmitter. Hold it until I have the files."]],
+	"archive_done": ["coleman",["Files received. There are names here that were never on the payroll."]],
+	"archive_send": ["coleman",["Receiving now. Keep that link open."]],
+	"sequence_start": ["nadja",["The containment pumps are out of sync. Reset all three in the order on your display.","The pumps have to start in sequence. Check the letters on your display."]],
+	"sequence_done": ["nadja",["The seals are holding again. We can breathe."]],
+	"sequence_retry": ["nadja",["Wrong order. Start again from the first pump."]],
+}
+
 static var LINES: Dictionary = _merge_lines()
 static var BARKS: Dictionary = _merge_barks()
 
@@ -332,6 +412,10 @@ static func _merge_lines() -> Dictionary:
 			(out[cue][1] as Array).append_array(more)
 		else:
 			out[cue] = [RadioTakes.LINES[cue][0], more.duplicate()]
+	for cue: String in EAST_LINES:
+		if not out.has(cue):
+			out[cue] = [EAST_LINES[cue][0], []]
+		(out[cue][1] as Array).append_array(EAST_LINES[cue][1])
 	return out
 
 static func _merge_barks() -> Dictionary:

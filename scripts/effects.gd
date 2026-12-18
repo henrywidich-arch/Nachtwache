@@ -58,6 +58,7 @@ var puff_textures: Array[ImageTexture] = []
 var splat_textures: Array[ImageTexture] = []
 ## The pictures of blood marks by kind: lists of [colour, relief, gloss].
 var blood_maps: Dictionary = {}
+var rain_blood := preload("res://scripts/rain_blood.gd").new()
 ## The second exploder's puddle (a picture of its own, with the colour in it, so that it
 ## can glow), the puddles that lie about, and the drops and the haze of its burst.
 var puddle_texture: ImageTexture
@@ -455,6 +456,7 @@ func clear() -> void:
 		transient.remove_child(child)
 		child.queue_free()
 	decals.clear()
+	rain_blood.active.clear()
 	puddles.clear()
 	growths.clear()
 	clouds.clear()
@@ -555,6 +557,27 @@ func dust(point: Vector3, normal: Vector3) -> void:
 	emitter.restart()
 	emitter.emitting = true
 
+## A headlight that is shot out: sparks and bits of glass, and a last flash.
+func lamp_burst(point: Vector3, ahead: Vector3) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.022, 0.022, 0.004)
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = Color(3.2, 2.3, 1.2)
+	mesh.material = paint
+	var bits := _one_shot(mesh, 22, 0.7, Vector3(0, -9, 0), 1.5, 5.0, 0.5, 1.4, 55.0)
+	bits.direction = ahead
+	bits.global_position = point
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(1.0, 0.85, 0.6)
+	flash.light_energy = 5.0
+	flash.omni_range = 6.0
+	add_child(flash)
+	flash.global_position = point + ahead * 0.2
+	var fade := create_tween()
+	fade.tween_property(flash, "light_energy", 0.0, 0.16)
+	fade.tween_callback(flash.queue_free)
+
 func tracer(from: Vector3, to: Vector3) -> void:
 	var span := to - from
 	if span.length() < 1.5:
@@ -603,10 +626,12 @@ func blood_mark(point: Vector3, size: float, normal: Vector3 = Vector3.UP, kind:
 	var pictures: Array = blood_maps[kind]
 	var maps: Array = pictures[random.randi() % pictures.size()]
 	var mark := Decal.new()
+	mark.set_meta("washable",true)
 	mark.texture_albedo = maps[0]
 	mark.texture_normal = maps[1]
 	mark.texture_orm = maps[2]
-	var shade := random.randf_range(0.82, 1.05) * _blood_shade(point, normal)
+	var outdoors := _blood_shade(point, normal)
+	var shade := random.randf_range(0.82, 1.05) * outdoors
 	mark.modulate = Color(shade, shade, shade, 1.0)
 	mark.size = Vector3(size * stretch, 0.5, size * random.randf_range(0.8, 1.15))
 	mark.cull_mask = 1
@@ -630,6 +655,8 @@ func blood_mark(point: Vector3, size: float, normal: Vector3 = Vector3.UP, kind:
 			point += way * mark.size.x * 0.4
 		basis = Basis(way, up, way.cross(up))
 	mark.global_transform = Transform3D(basis.orthonormalized(), point + up * 0.08)
+	if outdoors < 1.0 and up.y > 0.995 and absf(point.y) < 0.03 and size >= 0.32 and game.cabin == game.farm and game.farm.night_cycle != null and not game.farm.is_indoors(point):
+		rain_blood.add(mark)
 	_keep(mark)
 	return mark
 
@@ -1309,6 +1336,8 @@ func ooze_puddle(point: Vector3, size: float = PUDDLE_SIZE) -> Decal:
 	transient.add_child(pool)
 	pool.global_transform = Transform3D(Basis(Vector3.UP, random.randf() * TAU), ground + Vector3.UP * 0.08)
 	puddles.append(pool)
+	if game != null and game.cabin == game.farm and game.farm.night_cycle != null and absf(ground.y) < 0.03 and not game.farm.is_indoors(ground) and _blood_shade(ground, Vector3.UP) < 1.0:
+		rain_blood.add(pool, true)
 	var life := pool.create_tween()
 	life.tween_property(pool, "size", Vector3(size, 0.5, size * random.randf_range(0.82, 1.0)), 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	life.tween_interval(PUDDLE_SECONDS)
@@ -1561,6 +1590,8 @@ func _flame_sheet(tongue: bool) -> QuadMesh:
 ## to yellow, so that a fire is brightest at its heart. `tongues`: upright ones that only
 ## sway (a fire that stands), or round ones that tumble (a jet). Off until switched on.
 func _flames(amount: int, lifetime: float, tongues: bool = true) -> CPUParticles3D:
+	if FireLook.on() and not tongues:
+		return FireLook.jet(amount, lifetime)
 	var fire := CPUParticles3D.new()
 	fire.mesh = _flame_sheet(tongues)
 	fire.amount = amount
@@ -1588,6 +1619,8 @@ static func _curve(points: Array) -> Curve:
 
 ## Flames on a burning body of this height and girth: an emitter to hang on it.
 func body_flames(height: float, girth: float) -> CPUParticles3D:
+	if FireLook.on():
+		return FireLook.on_body(height, girth)
 	var fire := _flames(14, 0.55)
 	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	fire.emission_box_extents = Vector3(girth * 0.8, height * 0.3, girth * 0.8)
@@ -1613,6 +1646,8 @@ func flame_stream() -> CPUParticles3D:
 	fire.scale_amount_min = 0.9
 	fire.scale_amount_max = 1.5
 	fire.scale_amount_curve = _curve([Vector2(0.0, 0.07), Vector2(0.45, 0.65), Vector2(1.0, 1.3)])
+	if FireLook.on():
+		fire.amount = 60
 	return fire
 
 ## The way of a burning bullet: a glowing streak, and flames that hang along it for a
@@ -1715,11 +1750,31 @@ func rag_flame() -> CPUParticles3D:
 
 ## Burning petrol on the ground: a ball of fire where the bottle burst, low flames over a
 ## round patch, smoke above them, a light and a burnt mark. Returns {node, flames, smoke,
-## light}; FireField lets it burn down.
-func fire_pool(center: Vector3, radius: float) -> Dictionary:
+## light}; FireField lets it burn down. `size`: how big the flames are (only the new fire
+## asks for it: FireLook, which also adds its embers to what is returned).
+func fire_pool(center: Vector3, radius: float, size: float = 1.0) -> Dictionary:
 	var holder := Node3D.new()
 	transient.add_child(holder)
 	holder.global_position = center
+	if FireLook.on():
+		var parts := FireLook.pool(holder, radius, size)
+		parts["node"] = holder
+		parts["light"] = _pool_light(holder, radius)
+		decal(center, radius * 2.3, Color(0.02, 0.02, 0.02, 0.85), Vector3.UP, true)
+		var puff := FireLook.jet(12, 0.6)
+		puff.one_shot = true
+		puff.explosiveness = 0.95
+		puff.spread = 80.0
+		puff.gravity = Vector3(0, 2.5, 0)
+		puff.initial_velocity_min = 0.8
+		puff.initial_velocity_max = 3.2
+		puff.scale_amount_min = 0.9
+		puff.scale_amount_max = 1.7
+		puff.scale_amount_curve = _curve([Vector2(0.0, 0.4), Vector2(0.4, 1.0), Vector2(1.0, 1.3)])
+		holder.add_child(puff)
+		puff.position.y = 0.4
+		puff.emitting = true
+		return parts
 	var fire := _flames(int(radius * 36.0), 0.75)
 	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	fire.emission_ring_axis = Vector3.UP
@@ -1769,6 +1824,14 @@ func fire_pool(center: Vector3, radius: float) -> Dictionary:
 	smoke.color_ramp = thin
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(smoke)
+	var lamp := _pool_light(holder, radius)
+	decal(center, radius * 2.3, Color(0.02, 0.02, 0.02, 0.85), Vector3.UP, true)
+	var ball := _cloud_burst(true, 14, 0.7, Vector3(0, 2.5, 0), 1.0, 5.0, 0.8, 1.9, 5.0)
+	ball.color_ramp = fire.color_ramp
+	ball.global_position = center + Vector3(0, 0.4, 0)
+	return {"node": holder, "flames": fire, "smoke": smoke, "light": lamp}
+
+func _pool_light(holder: Node3D, radius: float) -> OmniLight3D:
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.55, 0.2)
 	lamp.light_energy = 3.0
@@ -1776,11 +1839,7 @@ func fire_pool(center: Vector3, radius: float) -> Dictionary:
 	lamp.position.y = 0.9
 	lamp.light_volumetric_fog_energy = 0.6
 	holder.add_child(lamp)
-	decal(center, radius * 2.3, Color(0.02, 0.02, 0.02, 0.85), Vector3.UP, true)
-	var ball := _cloud_burst(true, 14, 0.7, Vector3(0, 2.5, 0), 1.0, 5.0, 0.8, 1.9, 5.0)
-	ball.color_ramp = fire.color_ramp
-	ball.global_position = center + Vector3(0, 0.4, 0)
-	return {"node": holder, "flames": fire, "smoke": smoke, "light": lamp}
+	return lamp
 
 # ---------------------------------------------------------------- crusher acid
 
@@ -1851,6 +1910,8 @@ func _physics_process(delta: float) -> void:
 				tracer_pool[i].hide()
 	if game == null or not game.is_playing():
 		return
+	if not rain_blood.active.is_empty() and game.cabin == game.farm and game.farm.night_cycle != null:
+		rain_blood.tick(delta, game.farm.night_cycle.weather.x)
 	for i in range(growths.size() - 1, -1, -1):
 		var growth: Dictionary = growths[i]
 		var orb: RigidBody3D = growth.body

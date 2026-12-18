@@ -120,6 +120,7 @@ func animate(delta: float, speed: float) -> void:
 			player.play(wanted, 0.25 if gait != "" else 0.0)
 			gait = wanted
 		player.speed_scale = rate
+	_unnudge()
 	player.advance(delta)
 	_layer(delta)
 

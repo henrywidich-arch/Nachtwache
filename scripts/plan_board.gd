@@ -28,9 +28,11 @@ const PLACE_NAMES := {
 }
 ## How the coordinates of a map lie (written into its file and onto its picture).
 const LAYOUT := {
+	"appenweier_terrain": "ETRS89 / UTM 32N · Ostwert 424194 + x · Nordwert 5376352 − z · Geländehöhe 146 + y in Metern.",
 	"appenweier": "x: Meter nach Osten entlang der Sander Straße (Haus 13a bei x = 0, Feuerwehr bei x ≈ -28, Kreisverkehr bei x ≈ 272). z: Meter quer zur Straße (Haus 13a bei z = 0, Straße bei z ≈ 43, Garten und Felder hinter dem Haus bei z < 0). y: Höhe in Metern (0 = Boden).",
 }
 const PICTURE_SIDES := {
+	"appenweier_terrain": "Norden oben (−z)  ·  Osten rechts (+x)  ·  ETRS89 / UTM 32N",
 	"appenweier": "oben: hinter dem Haus (−z)  ·  unten: Sander Straße (+z)  ·  rechts: zum Kreisverkehr (+x)",
 }
 
@@ -209,6 +211,10 @@ func save() -> bool:
 
 ## Where a spot lies, in words: in or by a building of the town, or by a named spot of the map.
 func where(at: Vector3) -> String:
+	if game.cabin.has_method("terrain_height"):
+		var survey: Dictionary = game.cabin.survey
+		var height: float = game.cabin.terrain_height(at) + float(survey.datum)
+		return ("E %d   N %d   ·   %.1f m" % [roundi(float(survey.origin[0])+at.x),roundi(float(survey.origin[1])-at.z),height]).replace(".",",")
 	var flat := Vector2(at.x, at.z)
 	var best := ""
 	var best_far := 30.0
@@ -489,7 +495,7 @@ func _paint() -> void:
 		ghost.visible = true
 
 func _write_hint() -> void:
-	var top := "PLANER  ·  P Punkt  ·  L Pfeil (Start, dann Ziel)  ·  U Text ändern  ·  Entf löschen  ·  F4 Draufsicht  ·  F3 aus"
+	var top := "PLANER  ·  %s Punkt  ·  %s Pfeil (Start, dann Ziel)  ·  %s Text ändern  ·  %s löschen  ·  %s Draufsicht  ·  %s aus" % [game.keys_of("plan_point",1), game.keys_of("plan_line",1), game.keys_of("plan_edit",1), game.keys_of("plan_delete",1), game.keys_of("plan_shot",1), game.keys_of("plan_toggle",1)]
 	var now := ""
 	if said_left > 0.0:
 		now = said
@@ -541,7 +547,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if game == null or not bool(game.sandbox.on) or not game.is_playing() or str(game.overlay) != "" or shooting:
 		return
-	if not (event is InputEventKey) or not event.pressed or event.is_echo():
+	if not (event is InputEventKey or event is InputEventMouseButton) or not event.is_pressed() or event.is_echo():
 		return
 	if event.is_action_pressed("plan_toggle"):
 		toggle()

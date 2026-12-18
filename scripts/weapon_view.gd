@@ -33,6 +33,7 @@ const AK_MOUNT := Vector3(0, -0.07, 0.08)
 ## second hand holds (hands: "grip" if it closes round a foregrip there instead of lying
 ## under a handguard); the cocking handle; the way the magazine comes out and where its
 ## foot is.
+const FEED_PATH := [Vector3(-0.0330, 0.0160, 0.0776), Vector3(-0.0338, 0.0262, 0.0776), Vector3(-0.0346, 0.0363, 0.0776), Vector3(-0.0354, 0.0465, 0.0776), Vector3(-0.0362, 0.0567, 0.0776), Vector3(-0.0370, 0.0668, 0.0776), Vector3(-0.0367, 0.0770, -0.0642), Vector3(-0.0361, 0.0872, -0.0642), Vector3(-0.0354, 0.0974, -0.0642), Vector3(-0.0347, 0.1076, -0.1892), Vector3(-0.0303, 0.1166, -0.6892), Vector3(-0.0235, 0.1242, -0.8618), Vector3(-0.0141, 0.1276, -1.4289)]
 const GUNS := {
 	# The UMP45 (see UMP): aimed through the rotary drum at the back of the rail over the
 	# hooded post at its front (irons: the middle of the aperture, level with the tip of the
@@ -112,7 +113,7 @@ const GUNS := {
 		"slide": 0.026, "port": Vector3(0.0128, 0.068, -0.022)
 	},
 	"mp7": {
-		"scene": "res://assets/models/mp7.glb", "mount": Vector3(0, -0.08, 0.08), "muzzle": Vector3(0, 0.1238, -0.315), "bore": 0.0115,
+		"scene": "res://assets/models/nightfall.scn", "mount": Vector3(0, -0.08, 0.08), "muzzle": Vector3(0, 0.1238, -0.315), "bore": 0.0115,
 		"rail": 0.1814, "optic": -0.045, "irons": 0.1814, "hands": "grip",
 		"support": Vector3(0, 0.035, -0.2142), "handle": Vector3(0, 0.1694, 0.1022),
 		"magazine_out": Vector3(0, -0.6477, 0.0545), "magazine_foot": Vector3(0, -0.0448, 0.0014)
@@ -132,7 +133,14 @@ const GUNS := {
 		# straight up) -, printed by the script. The model brings one round and one tracer
 		# ("BeltRound", "BeltTracer"); build_gun lays copies along these places and
 		# pose_belt moves them on with every shot.
-		"belt": [Vector3(-0.0330, 0.0160, 0.0776), Vector3(-0.0338, 0.0262, 0.0776), Vector3(-0.0346, 0.0363, 0.0776), Vector3(-0.0354, 0.0465, 0.0776), Vector3(-0.0362, 0.0567, 0.0776), Vector3(-0.0370, 0.0668, 0.0776), Vector3(-0.0367, 0.0770, -0.0642), Vector3(-0.0361, 0.0872, -0.0642), Vector3(-0.0354, 0.0974, -0.0642), Vector3(-0.0347, 0.1076, -0.1892), Vector3(-0.0303, 0.1166, -0.6892), Vector3(-0.0235, 0.1242, -0.8618), Vector3(-0.0141, 0.1276, -1.4289)]
+		"belt": FEED_PATH
+	},
+	"adler": {
+		"scene": "res://assets/models/adler.glb", "mount": Vector3(0, -0.085, 0.085), "muzzle": Vector3(0, 0.1217, -0.7583), "bore": 0.0118,
+		"rail": 0.17, "optic": -0.15, "irons": 0.1897,
+		"support": Vector3(0, 0.0907, -0.3539), "handle": Vector3(0.0377, 0.1327, -0.1011),
+		"magazine_out": Vector3(-0.4512, -0.8924, 0.0), "magazine_foot": Vector3(-0.009, -0.074, -0.176),
+		"belt": FEED_PATH
 	},
 	# The M21E, the second machine gun (its id is mg2; tools/blender_make_mg2_built.py, which
 	# prints these places): built by us after the model it replaced (mg2.glb, made from two
@@ -254,7 +262,7 @@ const SLEEVE_CUFF := Color("2c3125")
 ## a hard shell over the forearm; arm_straps: two straps round the forearm; arm_laces and
 ## arm_cord: the laced opening of an arm warmer; arm_seams: the seams down the fingers of a
 ## glove; arm_nails: fingernails, on a bare hand.
-const ARM_PARTS := ["glove", "pad", "sleeve", "arm_skin", "arm_roll", "arm_guard", "arm_straps", "arm_laces", "arm_cord", "arm_seams", "arm_nails"]
+const ARM_PARTS := ["glove", "pad", "sleeve", "arm_skin", "arm_roll", "arm_guard", "arm_straps", "arm_laces", "arm_cord", "arm_seams", "arm_nails", "arm_cuff", "arm_thread", "arm_quilt", "arm_piping"]
 ## How each kind of surface is drawn: its texture (assets/surfaces/farm, laid on in the
 ## weapon's own space so that it moves with it; "" for none), how often it repeats, how
 ## strong its relief is, how rough it is, what share of the light the texture keeps on
@@ -265,11 +273,11 @@ const ARM_PARTS := ["glove", "pad", "sleeve", "arm_skin", "arm_roll", "arm_guard
 const ARM_FINISH := {
 	"glove": {"texture": "glove", "scale": 22.0, "normal": 0.65, "rough": 1.0, "mean": 0.58},
 	"leather": {"texture": "glove", "scale": 13.0, "normal": 0.35, "rough": 0.6, "mean": 0.58, "coat": 0.2},
-	"gloss": {"texture": "glove", "scale": 7.0, "normal": 0.18, "rough": 0.34, "mean": 0.58, "coat": 0.7},
+	"gloss": {"texture": "glove", "scale": 7.0, "normal": 0.18, "rough": 0.62, "mean": 0.58, "coat": 0.28},
 	"rubber": {"texture": "glove", "scale": 12.0, "normal": 0.3, "rough": 0.62, "mean": 0.58},
 	"fabric": {"texture": "fabric", "scale": 9.0, "normal": 0.9, "rough": 1.0, "mean": 0.69, "rim": 0.3},
 	"knit": {"texture": "fabric", "scale": 4.5, "normal": 1.3, "rough": 1.0, "mean": 0.69, "rim": 0.5},
-	"skin": {"texture": "", "scale": 16.0, "normal": 0.3, "rough": 0.55, "mean": 1.2, "sss": 0.15},
+	"skin": {"texture": "", "scale": 7.0, "normal": 0.43, "rough": 0.63, "mean": 1.2, "sss": 0.15},
 	"nail": {"texture": "", "scale": 16.0, "normal": 0.0, "rough": 0.4, "mean": 1.2}
 }
 ## Each skin of Profile.SKINS as its arms: [finish, colour] for each part it has (a part
@@ -277,6 +285,8 @@ const ARM_FINISH := {
 ## tools/skin_arm_shots.gd from the textures of the looks (SoldierVisual.LOOKS) where their
 ## forearms and hands are. Gloved hands get seams, bare ones nails (see _dress).
 const ARM_LOOKS := {
+	"albert": {"glove": ["skin", "cfab95"], "arm_skin": ["skin", "cfab95"], "arm_roll": ["fabric", "23242b"]},
+	"viper_stealth": {"glove": ["leather", "19181c"], "pad": ["rubber", "292830"], "sleeve": ["leather", "26252a"], "arm_straps": ["leather", "3e3732"]},
 	# Fireteam: black gloves with a cuff, the camouflage sleeves rolled up over the elbow,
 	# pale bare forearms.
 	"main": {"glove": ["glove", "1c1e1d"], "pad": ["rubber", "141615"], "arm_skin": ["skin", "c2a397"], "arm_roll": ["fabric", "3c3b39"]},
@@ -297,9 +307,9 @@ const ARM_LOOKS := {
 	# Ghost: dark leather gloves with hard knuckles, straps round the wrist.
 	"ghost": {"glove": ["leather", "262827"], "pad": ["gloss", "141615"], "sleeve": ["fabric", "262827"], "arm_straps": ["leather", "1a1c1b"]},
 	# The beach guy: bare arms and hands, tanned.
-	"dude_shorts": {"glove": ["skin", "b07a69"], "arm_skin": ["skin", "b47f6e"]},
+	"dude_shorts": {"glove": ["skin", "b07a69"], "arm_skin": ["skin", "b07a69"]},
 	# The man in the turtleneck: black knit sleeves pushed up to the elbow, bare forearms.
-	"dude_turtleneck": {"glove": ["skin", "d39380"], "arm_skin": ["skin", "d69886"], "arm_roll": ["knit", "151615"]},
+	"dude_turtleneck": {"glove": ["skin", "d39380"], "arm_skin": ["skin", "d39380"], "arm_roll": ["knit", "151615"]},
 	# Simon: bare arms, black open fighting gloves.
 	"simon": {"glove": ["leather", "151515"], "pad": ["rubber", "101010"], "arm_skin": ["skin", "b98a73"]}
 }
@@ -325,7 +335,15 @@ static func _dress(target: StandardMaterial3D, key: String) -> void:
 	var part: Array = look.get(key, [])
 	var bare := str((look.glove as Array)[0]) == "skin"
 	# Seams on a glove, nails on a bare hand: in the colour of the hand.
-	if key == "arm_seams" and not bare:
+	if key == "arm_cuff" and not bare:
+		part = ["fabric", Color(str(look.glove[1])).lightened(0.055).to_html(false)]
+	elif key == "arm_thread" and not bare:
+		part = ["rubber", Color(str(look.glove[1])).lightened(0.20).to_html(false)]
+	elif key == "arm_piping" and look.has("sleeve"):
+		part = ["fabric",Color(str(look.sleeve[1])).lightened(0.08).to_html(false)]
+	elif key == "arm_quilt" and worn == "havoc":
+		part = ["fabric","363c41"]
+	elif key == "arm_seams" and not bare:
 		part = ["rubber", Color(str(look.glove[1])).darkened(0.45).to_html(false)]
 	elif key == "arm_nails" and bare:
 		part = ["nail", Color(str(look.glove[1])).lerp(Color("e9c9bd"), 0.3).to_html(false)]
@@ -360,9 +378,9 @@ static func _dress(target: StandardMaterial3D, key: String) -> void:
 			relief.noise = pores
 			skin_relief = relief
 			var blotches := FastNoiseLite.new()
-			blotches.frequency = 0.012
+			blotches.frequency = 0.007
 			var ramp := Gradient.new()
-			ramp.set_color(0, Color(0.9, 0.86, 0.86))
+			ramp.set_color(0, Color(0.94, 0.78, 0.72))
 			ramp.set_color(1, Color(1.0, 1.0, 0.98))
 			var tone := NoiseTexture2D.new()
 			tone.width = 256
@@ -382,7 +400,7 @@ static func _dress(target: StandardMaterial3D, key: String) -> void:
 	target.uv1_scale = Vector3.ONE * float(finish.scale)
 	target.clearcoat_enabled = finish.has("coat")
 	target.clearcoat = float(finish.get("coat", 0.0))
-	target.clearcoat_roughness = 0.25
+	target.clearcoat_roughness = 0.46
 	target.rim_enabled = finish.has("rim")
 	target.rim = float(finish.get("rim", 0.0))
 	target.rim_tint = 0.6
@@ -403,6 +421,26 @@ static func _dress(target: StandardMaterial3D, key: String) -> void:
 		target.albedo_color = Color(seen.r / (under.r * keep), seen.g / (under.g * keep), seen.b / (under.b * keep)).linear_to_srgb()
 	else:
 		target.albedo_color = Color(seen.r / keep, seen.g / keep, seen.b / keep).linear_to_srgb()
+
+	target.set_meta("dry_color",target.albedo_color)
+	target.set_meta("dry_roughness",target.roughness)
+	_wet_arm(target)
+
+static var arm_rain := 0.0
+
+static func _wet_arm(mat: StandardMaterial3D) -> void:
+	if mat.albedo_color.a == 0 or not mat.has_meta("dry_color"):
+		return
+	var dry: Color = mat.get_meta("dry_color")
+	mat.albedo_color = dry.darkened(arm_rain*0.16)
+	mat.roughness = float(mat.get_meta("dry_roughness"))*(1.0-arm_rain*0.42)
+
+static func rain_on_arms(amount: float) -> void:
+	arm_rain = clampf(amount,0,1)
+	for key in ARM_PARTS:
+		for slot in [key,key+"_world"]:
+			if materials.has(slot):
+				_wet_arm(materials[slot])
 
 ## Hip and aimed positions are in camera space; angles are degrees.
 const VIEWS := {
@@ -433,6 +471,11 @@ const VIEWS := {
 		"hip": Vector3(0.13, -0.17, -0.33), "hip_angles": Vector3(0.5, 6.0, -2.5),
 		"aim": Vector3(0.0, -0.1047, -0.18), "muzzle": Vector3(0, 0.0367, -0.5833),
 		"reload_low": Vector3(-0.02, 0.06, 0.04), "reload_turn": Vector3(0.35, 0.25, -0.8)
+	},
+	"adler": {
+		"hip": Vector3(0.139, -0.178, -0.354), "hip_angles": Vector3(0.5, 6.0, -2.5),
+		"aim": Vector3(0.0, -0.1047, -0.18), "muzzle": Vector3(0, 0.0367, -0.6733),
+		"reload_low": Vector3(-0.02, 0.06, 0.04), "reload_turn": Vector3(0.27, 0.24, -0.68)
 	},
 	# The M21E (build_gun): the eye on the line over the notch of its rear sight and the tip
 	# of its front post, 14 cm behind the notch; the notch stands 4.6 mm higher than the post,
@@ -581,7 +624,7 @@ const VIEWS := {
 	"mp7": {
 		"hip": Vector3(0.12, -0.16, -0.42), "hip_angles": Vector3(0.5, 6.5, -2.5),
 		"aim": Vector3(0.0, -0.1264, -0.3254), "muzzle": Vector3(0, 0.0438, -0.235),
-		"reload_low": Vector3(-0.1, 0.17, -0.02), "reload_turn": Vector3(0.25, 0.25, -1.1)
+		"reload_low": Vector3(-0.065, 0.105, -0.135), "reload_turn": Vector3(0.18, 0.39, -0.55)
 	}
 }
 ## Weapons that come as finished models. mount: where the model's origin (the middle of
@@ -761,14 +804,14 @@ static func _tube(batch: MeshBatch, key: String, base: Vector3, r0: float, r1: f
 
 ## A finger in three joints from the knuckle over `joint` to the tip, its middle joint a
 ## little proud of the line, a padded tip.
-static func _finger(batch: MeshBatch, knuckle: Vector3, joint: Vector3, tip: Vector3) -> void:
+static func _finger(batch: MeshBatch, knuckle: Vector3, joint: Vector3, tip: Vector3, width: float = 1.0) -> void:
 	var line := (tip - joint)
 	var mid := joint + line * 0.52 + (joint - knuckle).normalized() * line.length() * 0.12
-	_segment(batch, "glove", knuckle, joint, 0.0112, 0.0102, GLOVE, 10)
-	_segment(batch, "glove", joint, mid, 0.0104, 0.0095, GLOVE, 10)
-	_segment(batch, "glove", mid, tip, 0.0097, 0.0088, GLOVE, 10)
-	_egg(batch, "glove", tip, Vector3.ONE * 0.0092, GLOVE, Basis.IDENTITY, 10, 6)
-	_egg(batch, "glove", knuckle, Vector3(0.0128, 0.0122, 0.0128), GLOVE_PAD, Basis.IDENTITY, 10, 6)
+	_segment(batch, "glove", knuckle, joint, 0.0106 * width, 0.0097 * width, GLOVE, 12)
+	_segment(batch, "glove", joint, mid, 0.0099 * width, 0.0089 * width, GLOVE, 12)
+	_segment(batch, "glove", mid, tip, 0.009 * width, 0.00785 * width, GLOVE, 12)
+	_egg(batch, "glove", tip, Vector3.ONE * (0.0083 * width), GLOVE, Basis.IDENTITY, 10, 6)
+	_egg(batch, "glove", knuckle, Vector3(0.0117, 0.0109, 0.0116) * width, GLOVE_PAD, Basis.IDENTITY, 10, 6)
 	# What only some skins show (see ARM_PARTS): drawn as plain pieces over the baked
 	# surface. The finger bends about `bend`; its back (the nail's side) is where the
 	# middle joint stands out of the line from knuckle to tip.
@@ -778,7 +821,7 @@ static func _finger(batch: MeshBatch, knuckle: Vector3, joint: Vector3, tip: Vec
 	bend = bend.normalized()
 	# A glove's seams, down both sides of the finger.
 	for s: float in [-1.0, 1.0]:
-		var points := [knuckle + bend * s * 0.0113, joint + bend * s * 0.0104, mid + bend * s * 0.0096, tip + bend * s * 0.0086]
+		var points := [knuckle + bend * s * 0.0105 * width, joint + bend * s * 0.00965 * width, mid + bend * s * 0.0087 * width, tip + bend * s * 0.0079 * width]
 		for i in range(3):
 			_gear_line(batch, "arm_seams", points[i], points[i + 1], 0.0008)
 	var along := (tip - mid).normalized()
@@ -788,42 +831,7 @@ static func _finger(batch: MeshBatch, knuckle: Vector3, joint: Vector3, tip: Vec
 		return
 	back = back.normalized()
 	# A bare hand's nail, flat on the back of the tip.
-	batch.ellipsoid(shared("arm_nails"), tip - along * 0.0035 + back * 0.0074, Vector3(0.0066, 0.0024, 0.0078), Color.WHITE, Basis(bend, back, along), 10, 5)
-
-## A smooth oval tube along `axis` from `base`, `length` long: `profile` gives its half widths
-## [share of the length, across, up] at a few places, eased in between. Normals come from
-## the oval itself, so that it shades round where the pieces of MeshBatch would show facets.
-static func _loft(batch: MeshBatch, key: String, base: Vector3, axis: Vector3, across: Vector3, lift: Vector3, length: float, profile: Array, rings: int = 18, sides: int = 22) -> void:
-	var surface := batch._surface(shared(key))
-	var first := surface.vertices.size()
-	var size_at := func(t: float) -> Vector2:
-		for i in range(profile.size() - 1):
-			var a: Array = profile[i]
-			var b: Array = profile[i + 1]
-			if t <= float(b[0]) or i == profile.size() - 2:
-				var w := smoothstep(float(a[0]), float(b[0]), t)
-				return Vector2(lerpf(a[1], b[1], w), lerpf(a[2], b[2], w))
-		return Vector2(profile[0][1], profile[0][2])
-	for ring in range(rings + 1):
-		var t := float(ring) / rings
-		var size: Vector2 = size_at.call(t)
-		var ahead: Vector2 = size_at.call(minf(t + 0.02, 1.0)) - size_at.call(maxf(t - 0.02, 0.0))
-		var slope := (ahead.x + ahead.y) * 0.5 / (0.04 * length)
-		var centre := base + axis * (length * t)
-		for i in range(sides + 1):
-			var angle := TAU * float(i) / sides
-			var c := cos(angle)
-			var s := sin(angle)
-			surface.vertices.append(centre + across * (c * size.x) + lift * (s * size.y))
-			var facing := across * (c / size.x) + lift * (s / size.y)
-			surface.normals.append((facing.normalized() - axis * slope).normalized())
-			surface.colors.append(Color.WHITE)
-	for ring in range(rings):
-		for i in range(sides):
-			var a := first + ring * (sides + 1) + i
-			var b := a + sides + 1
-			for index in [a, a + 1, b, a + 1, b + 1, b]:
-				surface.indices.append(index)
+	batch.ellipsoid(shared("arm_nails"), tip - along * 0.0035 + back * (0.0067 * width), Vector3(0.0058, 0.0016, 0.0067) * width, Color.WHITE, Basis(bend, back, along), 10, 5)
 
 ## A thin round piece from `from` to `to` (seams, laces).
 static func _gear_line(batch: MeshBatch, key: String, from: Vector3, to: Vector3, radius: float) -> void:
@@ -832,114 +840,111 @@ static func _gear_line(batch: MeshBatch, key: String, from: Vector3, to: Vector3
 		return
 	batch.cylinder(shared(key), from, radius, radius, span.length(), Color.WHITE, 5, Basis(Quaternion(Vector3.UP, span.normalized())), false)
 
-## Small numbers that are the same every time for the same place (folds of a sleeve).
-static func _jitter(at: Vector3, salt: float) -> float:
-	var v := sin(at.dot(Vector3(127.1, 311.7, 74.7)) + salt * 17.13) * 43758.5453
-	return (v - floor(v)) * 2.0 - 1.0
+## Palm and saddle are baked together. The sleeve follows the wrist separately
+## so that bare hands have no glove cuff and both arms can twist independently.
+# Keep sleeve, cuff and skin together, separate from the baked glove.
+class SupportBatch extends MeshBatch:
+	var arm := MeshBatch.new()
+	var wrist: Vector3
+	var reach: Vector3
 
-## The glove's cuff with its strap, then the sleeve up to the elbow: a ribbed cuff, an
-## oval forearm in uneven pieces with folds round it and a seam underneath; over it what
-## some skins wear on their forearms (_arm_gear).
+class SupportHand extends Node3D:
+	var forearm: Node3D
+	var fingers: Array[MeshInstance3D] = []
+	var opening := 0.0
+
+	# Deform glove, stitching and nails together around the knuckles.
+	func articulate(mesh: MeshInstance3D, grip: Vector3, vertical: bool) -> void:
+		var source := mesh.mesh as ArrayMesh
+		var shaped := ArrayMesh.new()
+		shaped.add_blend_shape("Release")
+		shaped.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+		for i in source.get_surface_count():
+			var arrays := source.surface_get_arrays(i)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL].duplicate()
+			for j in points.size():
+				var p := points[j] - grip
+				var hinge: Vector3
+				var rot: Basis
+				if vertical:
+					hinge = Vector3(-0.027, 0, -0.024)
+					rot = Basis(Vector3.UP, 0.66 * smoothstep(0.008, 0.039, -p.z))
+				else:
+					var side := signf(p.x)
+					hinge = Vector3(0.034 * side, -0.028, 0)
+					rot = Basis(Vector3.BACK, -side * 0.41 * smoothstep(-0.04, 0.007, p.y))
+				points[j] = grip + hinge + rot * (p - hinge)
+				normals[j] = rot * normals[j]
+			var shape := []
+			shape.resize(Mesh.ARRAY_MAX)
+			shape[Mesh.ARRAY_VERTEX] = points
+			shape[Mesh.ARRAY_NORMAL] = normals
+			shape[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
+			shaped.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [shape])
+			shaped.surface_set_material(i, mesh.get_active_material(i))
+			shaped.surface_set_name(i, source.surface_get_name(i))
+		mesh.mesh = shaped
+		fingers.append(mesh)
+	var wrist: Vector3
+	var reach: Vector3
+
+	func pose(step: Dictionary) -> void:
+		var release: float = step.get("open", 0.0)
+		if release != opening:
+			opening = release
+			for mesh in fingers:
+				mesh.set_blend_shape_value(0, release)
+		transform = Transform3D(step.get("basis", Basis.IDENTITY), step.hand)
+		if transform == Transform3D.IDENTITY:
+			forearm.transform = Transform3D.IDENTITY
+			return
+		# Pivot at the cuff. The elbow trails the wrist instead of swinging
+		# rigidly around it whenever the hand turns to reach the feed.
+		var shift := transform * wrist - wrist
+		var goal := reach - shift.limit_length(0.18) * 0.53
+		var axis := reach.normalized()
+		var local := (basis.inverse() * goal).normalized()
+		var rotation := Quaternion(axis, local)
+		var swivel := Basis(Quaternion.IDENTITY.slerp(rotation, minf(1.0, 0.62 / maxf(rotation.get_angle(), 0.001))))
+		forearm.transform = Transform3D(swivel, wrist - swivel * wrist)
+
+static func pose_support(hand: Node3D, step: Dictionary) -> void:
+	if hand is SupportHand:
+		(hand as SupportHand).pose(step)
+	else:
+		hand.position = step.hand
+
 static func _forearm(batch: MeshBatch, palm: Vector3, wrist: Vector3, reach: Vector3) -> void:
 	var axis := reach.normalized()
-	var across := axis.cross(Vector3.UP).normalized()
-	if across.length() < 0.5:
-		across = Vector3.RIGHT
-	var lift := across.cross(axis).normalized()
-	_segment(batch, "glove", palm, wrist, 0.03, 0.034, GLOVE, 12)
-	_segment(batch, "glove", wrist - axis * 0.004, wrist + reach * 0.075, 0.038, 0.041, GLOVE_PAD, 14)
-	# The strap that closes the cuff, across its back.
-	_shape(batch, ["block", "pad", KNUCKLE, wrist + reach * 0.04 + lift * 0.039, Vector3(0.026, 0.006, 0.05), Basis(across, lift, -axis)])
-	var start := wrist + reach * 0.07
-	# (On past the edge of the picture: seen down the arm, its end must never show.)
-	var length := reach.length() * 1.35
-	# Ribbed cuff of the sleeve.
-	for k in range(3):
-		_tube(batch, "sleeve", start + axis * (k * 0.008), 0.0465, 0.0465, 0.007, SLEEVE_CUFF, 16, Basis(across, axis, lift), false)
-	# The sleeve: oval, a little wider towards the elbow, in pieces that are not quite in line.
-	var pieces := 5
-	var from := start + axis * 0.024
-	var radius := 0.045
-	for k in range(pieces):
-		var t := float(k + 1) / pieces
-		var to := start + axis * (0.024 + (length - 0.024) * t) + (across * _jitter(start, k) + lift * _jitter(start, k + 9.0)) * 0.0025
-		var next := lerpf(0.045, 0.057, t) * (1.0 + _jitter(start, k + 3.0) * 0.04)
-		var span := to - from
-		var dir := span.normalized()
-		var side := dir.cross(Vector3.UP).normalized()
-		var up := side.cross(dir).normalized()
-		_tube(batch, "sleeve", from, radius, next, span.length(), SLEEVE.lightened(_jitter(start, k + 5.0) * 0.03), 16, Basis(side * 1.1, dir, up * 0.92), false)
-		_egg(batch, "sleeve", from, Vector3(radius * 1.1, radius, radius * 0.92), SLEEVE, Basis(side, up, -dir), 14, 6)
-		from = to
-		radius = next
-	# Folds where the sleeve gathers above the wrist and at the crook of the arm.
-	for t: float in [0.09, 0.16, 0.25, 0.44, 0.58]:
-		var at := start + axis * (0.024 + (length - 0.024) * t)
-		var r := lerpf(0.045, 0.057, t) * 1.045
-		var tilt := Basis(across, deg_to_rad(_jitter(at, 1.0) * 18.0)) * Basis(lift, deg_to_rad(_jitter(at, 2.0) * 10.0))
-		_tube(batch, "sleeve", at, r, r * 0.99, 0.009, SLEEVE.darkened(0.06), 16, tilt * Basis(across * 1.08, axis, lift * 0.9), false)
-	# The seam down the underside.
-	_segment(batch, "sleeve", start + axis * 0.03 - lift * 0.0425, start + axis * length - lift * 0.054, 0.0022, 0.0022, SLEEVE_CUFF, 4)
-	_arm_gear(batch, start, axis, across, lift, length)
-
-## What some skins wear over the forearm (ARM_PARTS), for every skin alike: what the worn
-## one has not is cut away by its material (_dress), so that changing the skin needs no
-## new arms. `start`, `axis`, `across`, `lift` and `length` are the sleeve's (_forearm).
-static func _arm_gear(batch: MeshBatch, start: Vector3, axis: Vector3, across: Vector3, lift: Vector3, length: float) -> void:
-	# Where the sleeve's surface is, a share `t` of the way up the arm, and its radius there.
-	var at := func(t: float) -> Vector3: return start + axis * (0.024 + (length - 0.024) * t)
-	var radius := func(t: float) -> float: return lerpf(0.045, 0.057, t)
-	var oval := Basis(across * 1.1, axis, lift * 0.92)
-	# A bare forearm: slim at the wrist (where the cuff of the glove, or the bare wrist,
-	# ends), fuller where the muscles are, smooth all the way (the sleeve's folds would
-	# show on skin as creases).
-	_loft(batch, "arm_skin", start - axis * 0.012, axis, across, lift, length + 0.012, [[0.0, 0.04, 0.035], [0.1, 0.041, 0.036], [0.3, 0.048, 0.042], [0.5, 0.053, 0.046], [0.7, 0.054, 0.047], [1.0, 0.053, 0.047]])
-	# A sleeve rolled (or pushed) up: the bunched fabric half way to the elbow, the sleeve
-	# going on from there.
-	var roll: Vector3 = at.call(0.5)
-	var thick: float = radius.call(0.5)
-	for k in range(3):
-		var tilt := Basis(across, deg_to_rad(_jitter(roll, k) * 7.0)) * Basis(lift, deg_to_rad(_jitter(roll, k + 4.0) * 5.0))
-		batch.cylinder(shared("arm_roll"), roll + axis * (k * 0.013 - 0.02), thick * (1.2 + 0.03 * _jitter(roll, k + 7.0)), thick * (1.17 + 0.03 * _jitter(roll, k + 2.0)), 0.017, Color.WHITE, 18, tilt * oval, true)
-	batch.cylinder(shared("arm_roll"), roll + axis * 0.012, thick * 1.1, radius.call(1.0) * 1.1, length * 0.5, Color.WHITE, 18, oval, false)
-	# A hard shell over the top of the forearm, with a ridge along it.
-	var shell: Vector3 = at.call(0.25)
-	batch.ellipsoid(shared("arm_guard"), shell + lift * 0.02, Vector3(0.054, 0.036, 0.1), Color.WHITE, Basis(across, lift, axis), 18, 9)
-	batch.ellipsoid(shared("arm_guard"), shell + lift * 0.05, Vector3(0.013, 0.009, 0.088), Color.WHITE, Basis(across, lift, axis), 12, 6)
-	# Two straps round the forearm, each with its buckle on top.
-	for t: float in [0.06, 0.2]:
-		var band: Vector3 = at.call(t)
-		var wide: float = radius.call(t) * 1.07
-		batch.cylinder(shared("arm_straps"), band, wide, wide, 0.012, Color.WHITE, 18, oval, false)
-		batch.box(shared("arm_straps"), band + axis * 0.006 + lift * (wide * 0.92 + 0.002), Vector3(0.017, 0.005, 0.018), Color.WHITE, Basis(across, lift, axis))
-	# An arm warmer's laced opening along the top: the skin in the gap, the cord across it.
-	var count := 8
-	for k in range(count):
-		var t0 := 0.03 + 0.42 * k / count
-		var t1 := 0.03 + 0.42 * (k + 1) / count
-		var a: Vector3 = at.call(t0) + lift * (radius.call(t0) * 0.92 + 0.0004)
-		var b: Vector3 = at.call(t1) + lift * (radius.call(t1) * 0.92 + 0.0004)
-		var span := b - a
-		var dir := span.normalized()
-		var up := across.cross(dir).normalized()
-		batch.box(shared("arm_laces"), (a + b) * 0.5, Vector3(0.015, 0.003, span.length() + 0.001), Color.WHITE, Basis(across, up, dir))
-		_gear_line(batch, "arm_cord", a - across * 0.0095 + up * 0.002, b + across * 0.0095 + up * 0.002, 0.0011)
-		_gear_line(batch, "arm_cord", a + across * 0.0095 + up * 0.002, b - across * 0.0095 + up * 0.002, 0.0011)
+	_segment(batch, "glove", palm, wrist, 0.028, 0.0305, GLOVE, 16)
+	_segment(batch, "glove", wrist - axis*0.008, wrist + axis*0.032, 0.031, 0.0305, GLOVE_PAD, 16)
+	if not dumping:
+		var target := batch
+		if batch is SupportBatch:
+			var split := batch as SupportBatch
+			split.wrist = wrist
+			split.reach = reach
+			target = split.arm
+		preload("res://scripts/pov_arm.gd").new().build(target, wrist, reach, batch is SupportBatch)
 
 ## Gloved hand gripping a post-shaped grip around `grip`. `side` is +1 for the right hand.
 static func _grip_hand(batch: MeshBatch, grip: Vector3, side: float, trigger_finger: bool, reach: Vector3) -> void:
 	# Back of the hand lies along the outside of the grip.
-	_egg(batch, "glove", grip + Vector3(side * 0.03, -0.004, 0.008), Vector3(0.017, 0.045, 0.04), GLOVE, Basis.from_euler(Vector3(0.12, 0, side * -0.1)), 10, 6)
+	_egg(batch, "glove", grip + Vector3(side * 0.03, -0.004, 0.008), Vector3(0.016, 0.043, 0.039), GLOVE, Basis.from_euler(Vector3(0.12, 0, side * -0.1)), 10, 6)
 	for finger in range(4):
-		var drop := 0.03 - finger * 0.021
-		var knuckle := grip + Vector3(side * 0.028, drop, -0.024)
-		var joint := grip + Vector3(side * 0.006, drop - 0.002, -0.043)
-		var tip := grip + Vector3(side * -0.021, drop - 0.003, -0.03)
+		var drop := 0.0295 - finger * 0.0201
+		var knuckle := grip + Vector3(side * 0.028, drop, -0.025 + 0.0012 * finger * finger)
+		var joint := grip + Vector3(side * 0.006, drop - 0.001, -0.043 + 0.0007 * finger * finger)
+		var tip := grip + Vector3(side * (-0.021 + 0.00075 * finger * finger), drop - 0.002, -0.029)
 		if finger == 0 and trigger_finger:
 			# The index finger rests along the frame towards the trigger.
 			joint = grip + Vector3(side * 0.027, drop + 0.004, -0.05)
 			tip = grip + Vector3(side * 0.02, drop + 0.003, -0.074)
-		_finger(batch, knuckle, joint, tip)
+		_finger(batch, knuckle, joint, tip, [0.98, 1.0, 0.96, 0.86][finger])
+		# Tapered ridges between the wrist and knuckles give the hand a metacarpal arch.
+		var back := grip + Vector3(side * 0.038, drop * 0.61 - 0.006, 0.016)
+		_segment(batch, "glove", back, knuckle + Vector3(side * 0.01, 0, 0.006), 0.0044, 0.0062, GLOVE_PAD, 10)
 	var thumb_base := grip + Vector3(side * 0.024, 0.036, 0.026)
 	var thumb_joint := grip + Vector3(side * 0.002, 0.044, 0.02)
 	var thumb_tip := grip + Vector3(side * -0.02, 0.04, 0.008)
@@ -947,20 +952,23 @@ static func _grip_hand(batch: MeshBatch, grip: Vector3, side: float, trigger_fin
 	_segment(batch, "glove", thumb_joint, thumb_tip, 0.011, 0.0095, GLOVE)
 	_egg(batch, "glove", thumb_tip, Vector3.ONE * 0.0098, GLOVE, Basis.IDENTITY, 8, 5)
 	# The ball of the thumb, and the hard guard over the knuckles.
-	_egg(batch, "glove", grip + Vector3(side * 0.018, 0.026, 0.03), Vector3(0.016, 0.02, 0.02), GLOVE, Basis.from_euler(Vector3(0.3, 0, side * 0.2)), 10, 6)
-	_egg(batch, "pad", grip + Vector3(side * 0.041, -0.001, -0.02), Vector3(0.0075, 0.046, 0.016), KNUCKLE, Basis.from_euler(Vector3(0.1, side * 0.25, 0)), 12, 6)
+	_egg(batch, "glove", grip + Vector3(side * 0.022, 0.022, 0.026), Vector3(0.016, 0.023, 0.021), GLOVE, Basis.from_euler(Vector3(0.3, 0, side * 0.2)), 10, 6)
+	_egg(batch, "pad", grip + Vector3(side * 0.041, -0.001, -0.02), Vector3(0.0045, 0.039, 0.014), KNUCKLE, Basis.from_euler(Vector3(0.1, side * 0.25, 0)), 12, 6)
 	for finger in range(4):
-		_egg(batch, "pad", grip + Vector3(side * 0.044, 0.03 - finger * 0.021, -0.02), Vector3(0.006, 0.008, 0.009), KNUCKLE.lightened(0.04), Basis.IDENTITY, 8, 5)
+		_egg(batch, "pad", grip + Vector3(side * 0.043, 0.0295 - finger * 0.0201, -0.023 + 0.0012 * finger * finger), Vector3(0.0058, 0.0081, 0.011), KNUCKLE.lightened(0.04), Basis.IDENTITY, 8, 5)
 	_forearm(batch, grip + Vector3(side * 0.031, -0.02, 0.03), grip + Vector3(side * 0.036, -0.048, 0.052), reach)
 
 ## Support hand cradling a round handguard from below.
 static func _cradle_hand(batch: MeshBatch, grip: Vector3, reach: Vector3) -> void:
 	_egg(batch, "glove", grip + Vector3(-0.004, -0.042, 0.0), Vector3(0.04, 0.014, 0.046), GLOVE, Basis.from_euler(Vector3(0, 0, 0.12)), 10, 6)
 	for finger in range(4):
-		var along := -0.036 + finger * 0.023
-		_finger(batch, grip + Vector3(0.032, -0.034, along), grip + Vector3(0.043, -0.004, along - 0.003), grip + Vector3(0.03, 0.022, along - 0.004))
-	var thumb_joint := grip + Vector3(-0.043, -0.002, 0.0)
-	var thumb_tip := grip + Vector3(-0.034, 0.02, -0.02)
+		var along := -0.033 + finger * 0.021
+		# Webbing over the metacarpals joins the formerly isolated finger roots.
+		_segment(batch, "glove", grip+Vector3(0.008,-0.043,along*0.77+0.006),grip+Vector3(0.031,-0.034,along),0.012,0.011,GLOVE,12)
+		_finger(batch, grip + Vector3(0.032, -0.034, along), grip + Vector3(0.043, -0.004, along - 0.003), grip + Vector3(0.03, 0.023 - 0.0015 * finger * finger, along - 0.004), [0.98, 1.0, 0.96, 0.86][finger])
+	_egg(batch,"glove",grip+Vector3(-0.024,-0.036,0.024),Vector3(0.019,0.021,0.030),GLOVE,Basis.from_euler(Vector3(0.4,0.1,0.2)),14,8)
+	var thumb_joint := grip + Vector3(-0.039, -0.002, 0.0)
+	var thumb_tip := grip + Vector3(-0.029, 0.017, -0.021)
 	_segment(batch, "glove", grip + Vector3(-0.034, -0.03, 0.018), thumb_joint, 0.0125, 0.011, GLOVE)
 	_segment(batch, "glove", thumb_joint, thumb_tip, 0.011, 0.0095, GLOVE)
 	_egg(batch, "glove", thumb_tip, Vector3.ONE * 0.0098, GLOVE, Basis.IDENTITY, 8, 5)
@@ -1273,7 +1281,7 @@ static func glow_fade(delta: float) -> void:
 		var power := lerpf(GLOW_REST, GLOW_FLARE, heat)
 		(glows[id] as StandardMaterial3D).albedo_color = Color(base.r * power, base.g * power, base.b * power)
 
-static func build_gun(id: String) -> Node3D:
+static func build_gun(id: String, animate_hand := true) -> Node3D:
 	var gun: Dictionary = GUNS[id]
 	var mount: Vector3 = gun.mount
 	var view := Node3D.new()
@@ -1335,10 +1343,10 @@ static func build_gun(id: String) -> Node3D:
 		port.name = "Port"
 		port.position = mount + (gun.get("port", gun.get("eject")) as Vector3)
 		view.add_child(port)
-	var hand := Node3D.new()
+	var hand := SupportHand.new()
 	hand.name = "Support"
 	view.add_child(hand)
-	var support := MeshBatch.new()
+	var support := SupportBatch.new()
 	# hands: "grip" closes the hand round a foregrip instead of laying it under the handguard.
 	if str(gun.get("hands", "")) == "grip":
 		_grip_hand(support, mount + (gun.support as Vector3), -1.0, false, Vector3(-0.15, -0.24, 0.2))
@@ -1349,7 +1357,26 @@ static func build_gun(id: String) -> Node3D:
 		_cradle_hand(support, mount + (gun.support as Vector3), Vector3(-0.13, -0.27, 0.17))
 	for mesh in support.commit(hand, "Hand", false):
 		mesh.layers = 2
+		if animate_hand and not dumping:
+			hand.articulate(mesh, mount + (gun.support as Vector3), gun.has("hands"))
+	hand.wrist = support.wrist + support.reach.normalized() * 0.012
+	hand.reach = support.reach
+	hand.forearm = Node3D.new()
+	hand.forearm.name = "Forearm"
+	hand.add_child(hand.forearm)
+	for mesh in support.arm.commit(hand.forearm, "Arm", false):
+		mesh.layers = 2
 	_gun_mods(view, id)
+	if id == "adler":
+		# Luminous paint below the tip, not a projected dot. The post still
+		# occludes it from the front and the marks follow the gun under recoil.
+		var paint := _view_glow("adler_insert",Color("a7c7ac"),false)
+		var marks := MeshBatch.new()
+		marks.box(paint,mount+Vector3(0,0.1877,-0.55042),Vector3(0.00155,0.0031,0.00015))
+		for side in [-1,1]:
+			marks.box(paint,mount+Vector3(side*0.0098,0.1897,-0.00414),Vector3(0.00115,0.0019,0.00015))
+		for piece in marks.commit(view,"Inlay",false):
+			piece.layers = 2
 	if gun.has("ring"):
 		_ring_reticle(view, mount + (gun.ring as Vector3))
 	var batch := MeshBatch.new()
@@ -1367,7 +1394,7 @@ static func _lay_belt(model: Node3D, clip: Node3D, gun: Dictionary) -> void:
 	var tracer := model.find_child("BeltTracer", true, false) as MeshInstance3D
 	if plain == null or tracer == null:
 		return
-	var belt := Node3D.new()
+	var belt := BeltMotion.new()
 	belt.name = "Belt"
 	belt.position = gun.mount
 	clip.add_child(belt)
@@ -1386,6 +1413,22 @@ static func _lay_belt(model: Node3D, clip: Node3D, gun: Dictionary) -> void:
 		source.free()
 	_pose_belt(belt, gun.belt, 1000, 0.0)
 
+# Local spring for the unsupported span. Keep the two guides rigid, even
+# during a sharp turn. Small substeps keep damping consistent at low FPS.
+class BeltMotion extends Node3D:
+	var bend := Vector2.ZERO
+	var speed := Vector2.ZERO
+
+	func advance(delta: float, drive: Vector2, shot: bool) -> void:
+		if shot:
+			speed += Vector2(0.088, -0.15)
+		var remaining := minf(delta, 0.1)
+		while remaining > 0.0:
+			var dt := minf(remaining, 1.0 / 180.0)
+			speed += ((drive - bend) * 410.0 - speed * 14.0) * dt
+			bend += speed * dt
+			remaining -= dt
+
 ## How long the belt takes to move on by one round after a shot (seconds; the MG fires every
 ## 0.085 s, so it has settled before the next).
 const BELT_STEP := 0.05
@@ -1396,18 +1439,36 @@ const BELT_STEP := 0.05
 ## BELT_STEP of it the whole belt slides on by one place towards the feed), `reload` 0 to 1
 ## through a reload (1 when none: from its middle on the fresh box brings a full belt).
 ## Every fifth round is a tracer, and it travels with its round.
-static func pose_belt(view: Node3D, ammo: int, since: float, reload: float = 1.0) -> void:
-	var belt := view.find_child("Belt", true, false) as Node3D
+static func pose_belt(view: Node3D, ammo: int, since: float, reload: float = 1.0, delta: float = 0.0, drive := Vector2.ZERO, refill := 1000) -> void:
+	var belt := view.get_node_or_null("Magazine/Belt") as BeltMotion
+	if belt == null:
+		return
 	var gun: Dictionary = GUNS.get(str(view.name), {})
-	if belt == null or not gun.has("belt"):
+	if not gun.has("belt"):
 		return
 	var left := ammo
 	if reload < 1.0 and reload >= 0.5:
-		left = 1000
+		left = refill
 	# 1 a moment after the shot (each round still one place back), 0 when it has settled.
-	_pose_belt(belt, gun.belt, left, 1.0 - smoothstep(0.0, BELT_STEP, since))
+	var gravity := view.basis.inverse() * Vector3.DOWN
+	belt.advance(delta, drive + Vector2(-gravity.x, gravity.z) * 0.006, since <= delta and delta > 0.0)
+	var bend := Vector2(clampf(0.006 + belt.bend.x, 0.0, 0.014), clampf(belt.bend.y, -0.006, 0.006))
+	# The spare box already carries a protruding leader. Freeze the bend
+	# while held so the fingertips and the moving link share one path.
+	var hold := smoothstep(0.38, 0.43, reload) * (1.0 - smoothstep(0.865, 0.96, reload))
+	bend = bend.lerp(_held_bend(reload), hold)
+	var travel := _leader_travel(reload)
+	_pose_belt(belt, gun.belt, left, 1.0 - smoothstep(0.0, BELT_STEP, since) + travel, bend)
 
-static func _pose_belt(belt: Node3D, slots: Array, left: int, behind: float) -> void:
+static func _leader_travel(t: float) -> float:
+	# Strip the old belt as the box clears the catch, draw a fresh length
+	# vertically and push the last two links horizontally onto the tray.
+	return 5.6 * smoothstep(0.138, 0.21, t) - 3.5 * smoothstep(0.713, 0.805, t) - 2.1 * smoothstep(0.799, 0.853, t)
+
+static func _held_bend(t: float) -> Vector2:
+	return Vector2(0.012, 0.002).lerp(Vector2(0.005, 0.0), smoothstep(0.785, 0.858, t))
+
+static func _pose_belt(belt: Node3D, slots: Array, left: int, behind: float, bend := Vector2.ZERO) -> void:
 	var last := slots.size() - 1
 	for k in range(slots.size() + 1):
 		# Round k counts from the feed: 0 is the next to be fired.
@@ -1422,10 +1483,19 @@ static func _pose_belt(belt: Node3D, slots: Array, left: int, behind: float) -> 
 		tracer_node.visible = shown and tracer
 		if not shown:
 			continue
-		var place := _belt_at(slots, at)
-		var where := Transform3D(Basis(Vector3.BACK, place.z), Vector3(place.x, place.y, 0.0))
+		var where := _link_pose(slots, at, bend)
 		plain_node.transform = where
 		tracer_node.transform = where
+
+static func _link_pose(slots: Array, at: float, bend: Vector2) -> Transform3D:
+	var place := _belt_at(slots, at)
+	# Sine squared gives zero slope at both guides. Align links to
+	# the tangent of the displaced path, not just its centre line.
+	var phase := PI * (at - 1.5) / 9.5 if at > 1.5 and at < 11.0 else 0.0
+	var weight := sin(phase) * sin(phase)
+	var slope := bend.x * PI * sin(2.0 * phase) / (9.5 * 0.0102)
+	var angle := atan2(sin(place.z) + slope, cos(place.z))
+	return Transform3D(Basis(Vector3.BACK, angle), Vector3(place.x - bend.x * weight, place.y, bend.y * weight))
 
 ## A place along a belt (x, y, angle) at a fractional slot; before the first slot it runs on
 ## down into the box.
@@ -1478,7 +1548,7 @@ static func build(id: String) -> Node3D:
 ## be fitted are in it under "Mod_...", hidden. The materials are the view's without what
 ## only that view wants, so that any camera shows it right. Metadata "size": its extent.
 static func display(id: String) -> Node3D:
-	var view := build(id)
+	var view := build_gun(id, false) if GUNS.has(id) else build(id)
 	for node in view.find_children("*", "", true, false):
 		# Freed with what held it (the hands under "Support").
 		if not is_instance_valid(node):
@@ -1964,10 +2034,12 @@ static func _dot_paint() -> StandardMaterial3D:
 
 ## Where the magazine and the hand that changes it are at a moment of the reload (0 to 1),
 ## as offsets from where they rest.
-static func reload_step(id: String, done: float) -> Dictionary:
+static func reload_step(id: String, done: float, refill := 1000) -> Dictionary:
 	if not GUNS.has(id) or done <= 0.0 or done >= 1.0:
 		return {"magazine": Vector3.ZERO, "hand": Vector3.ZERO}
 	var gun: Dictionary = GUNS[id]
+	if gun.has("belt"):
+		return _belt_reload(gun, done, refill)
 	var out: Vector3 = (gun.magazine_out as Vector3) * 0.25
 	# Where the hand takes the empty one: out of the picture (after Henry: when the same
 	# magazine only went off and straight back on, it did not read as a change). Unless the
@@ -1975,17 +2047,63 @@ static func reload_step(id: String, done: float) -> Dictionary:
 	var away: Vector3 = gun.get("magazine_away", gun.magazine_out)
 	var rest: Vector3 = gun.support
 	var foot: Vector3 = (gun.magazine_foot as Vector3) + Vector3(0.0, 0.035, 0.004) - rest
+	if id == "mp7":
+		foot += Vector3(-0.003, -0.003, -0.009)
 	var handle: Vector3 = (gun.handle as Vector3) + Vector3(-0.016, 0.034, 0.0) - rest
 	# The hand lets go of the handguard and takes the magazine by its foot, pulls it out,
 	# carries it away out of the picture, comes back with a full one and seats it ...
-	var grab := smoothstep(0.0, 0.13, done) * (1.0 - smoothstep(0.66, 0.8, done))
+	var grab := smoothstep(0.0, 0.135, done)
 	var pull := smoothstep(0.14, 0.26, done) * (1.0 - smoothstep(0.55, 0.62, done))
 	var gone := smoothstep(0.27, 0.4, done) * (1.0 - smoothstep(0.43, 0.55, done))
 	var magazine := out * pull + (away - out) * gone
 	# ... and slaps the cocking handle on its way back to the handguard.
-	var up := smoothstep(0.66, 0.8, done) * (1.0 - smoothstep(0.9, 1.0, done))
+	if id == "mp7":
+		handle += Vector3(-0.025, -0.015, -0.045)
+	var up := smoothstep(0.64, 0.796, done)
 	var slap := smoothstep(0.8, 0.86, done) * (1.0 - smoothstep(0.86, 0.94, done))
-	return {"magazine": magazine, "hand": foot * grab + magazine + handle * up + Vector3(0.0, -0.022, 0.05) * slap, "away": gone}
+	var back := smoothstep(0.884, 1.0, done)
+	# Carry the magazine rigidly, then sweep around its left edge.
+	var arc := Vector3(-0.086, 0, 0) if id == "p90" else Vector3(-0.045, -0.088, 0)
+	var pos := Vector3.ZERO.bezier_interpolate(arc, foot + arc, foot, grab) + magazine
+	handle.x = minf(handle.x, -0.054 - rest.x)
+	var reach := handle + Vector3(0.0, -0.022, 0.05) * slap
+	pos = pos.bezier_interpolate(foot + arc, reach + Vector3(-0.105, 0, 0), reach, up)
+	pos = pos.bezier_interpolate(reach + Vector3(-0.085, 0, 0), Vector3(-0.06, -0.106, 0), Vector3.ZERO, back)
+	var roll := -0.33 * smoothstep(0.66, 0.78, done) * (1.0 - smoothstep(0.9, 0.986, done))
+	var basis := Basis.from_euler(Vector3(0.11 * sin(PI * grab), 0.15 * sin(PI * up), roll))
+	var pivot: Vector3 = gun.mount + rest
+	var opening := sin(PI * grab) + sin(PI * up) + sin(PI * back)
+	return {"magazine": magazine, "hand": pos + pivot - basis * pivot, "basis": basis, "open": 0.84 * opening, "away": gone}
+
+# Clear the handguard downwards first. Keep the palm under the bottom
+# plate while carrying the box, then guide the belt from the exposed side.
+static func _belt_reload(gun: Dictionary, t: float, refill: int) -> Dictionary:
+	var rest: Vector3 = gun.support
+	var foot: Vector3 = gun.magazine_foot + Vector3(0, 0.008, 0)
+	var gone := smoothstep(0.24, 0.39, t) * (1.0 - smoothstep(0.43, 0.54, t))
+	var pull := smoothstep(0.14, 0.265, t) * (1.0 - smoothstep(0.515, 0.62, t))
+	var box := Vector3(-0.115, -0.178, 0) * pull + Vector3(-0.39, -0.58, -0.08) * gone
+	var hand := rest.lerp(foot, smoothstep(0.035, 0.137, t))
+	hand.y = lerpf(rest.y, foot.y - 0.058, smoothstep(0.0, 0.084, t)) + 0.058 * smoothstep(0.09, 0.14, t)
+	hand += box
+	# Oppose thumb and index across the cartridge ends. Hold the second
+	# round so the leading round can slip through the opening unobstructed.
+	var slot := (12.0 if refill == 1 else 11.0) - _leader_travel(t)
+	var link := _link_pose(gun.belt, minf(slot, 11.0), _held_bend(t))
+	var contact := link.origin + Vector3(0, 0, -0.179)
+	var take := smoothstep(0.629, 0.703, t)
+	var release := smoothstep(0.864, 0.994, t)
+	var turn := smoothstep(0.627, 0.704, t) * (1.0 - smoothstep(0.872, 0.964, t))
+	var basis := Basis.IDENTITY.slerp(Basis(Vector3.FORWARD, Vector3.RIGHT, Vector3.DOWN), turn)
+	var grasp := contact - basis * Vector3(0, 0.021, -0.029)
+	var clear := Vector3(-0.122, foot.y - 0.076, foot.z)
+	var approach := foot.bezier_interpolate(clear, Vector3(-0.139, grasp.y, grasp.z), grasp, take)
+	if t >= 0.62:
+		hand = approach.bezier_interpolate(grasp + Vector3(-0.144, -0.01, 0), rest + Vector3(-0.05, -0.18, 0.0), rest, release)
+	var pivot: Vector3 = gun.mount + rest
+	var opening := sin(PI * smoothstep(0.0, 0.14, t)) + sin(PI * take) + sin(PI * release)
+	var pinch := smoothstep(0.675, 0.706, t) * (1.0 - smoothstep(0.86, 0.9, t))
+	return {"magazine": box, "hand": hand + gun.mount - basis * pivot, "basis": basis, "open": clampf(opening + 0.31 * pinch, 0, 1), "away": gone}
 
 ## The starting carbine is built from primitives until it gets a model of its own.
 static func build_rifle() -> Node3D:

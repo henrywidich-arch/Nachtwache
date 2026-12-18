@@ -1,27 +1,18 @@
-# Nachtwache: instructions for coding agents
+# Nachtwache · Godot 4.7.2
 
-This is a Godot 4.7.2 game. Implement and check the requested changes in the project; keep unrelated local changes intact.
+Auf Deutsch kommunizieren. [Einstieg und Chat-Aufteilung](PROJECT_OVERVIEW.md) bei Bedarf lesen. Für die Aufgabe gezielt [Architektur](ARCHITECTURE.md), [Balance](BALANCING.md), [Assets](ASSETS.md), [Appenweier](APPENWEIER.md), [Roadmap](ROADMAP.md) oder [Verlauf](CHANGELOG.md) nutzen. Aktueller Code und Daten haben Vorrang. Betroffene Dokumentation mitpflegen.
 
-## Patch notes are part of finishing a change
+## Arbeitsweise
 
-For every completed batch of player-facing features or fixes:
+- Zuerst Git-Status prüfen. Fremde Änderungen und unversionierte Dateien erhalten. Wichtige Modelle vor Austausch wiederherstellbar sichern. Bestehende Gebäudedetails beider Appenweier-Varianten bewahren.
+- Realismus und Qualität priorisieren. Performance, Solo, Begleiter und Koop berücksichtigen. Keine kostenpflichtigen Generierungen, Veröffentlichungen oder Pushes ohne vorherige Zustimmung.
+- **Automatische Tests ausschließlich im Hintergrund**, auch Blender und Hilfsprogramme. Godot unter Windows über `tools/godot_bg.ps1`, für Grafik nur mit `-Render` auf unsichtbarem Desktop. Keine sichtbaren Ausweichstarts. [Befehle, Hand-Bakes, UI-Capture und Prüfmatrix](TESTING.md).
+- Änderungen selbst prüfen. Relevante Godot-Tests und `python3 tools/check_patch_notes.py` ausführen (hier alternativ `python -X utf8 tools/check_patch_notes.py`). Fehler und ungeprüfte Bereiche nennen. In-Memory-Koop ersetzt keinen LAN-/Internettest.
 
-1. Update `data/patch_notes.json` before reporting the work finished. The game reads this file directly in Main Menu → PATCHNOTES. Write concise German notes about meaningful player-visible changes; group related changes. Omit tiny implementation details and test internals.
-2. The newest entry must match `NetLink.VERSION` in `scripts/net.gd`. If that version is already published on the target main branch, increase the version (for example `0.68` → `0.69`) and prepend a new entry. If you are continuing an unpublished batch, update its existing entry. Keep the notes for published versions unchanged.
-3. Each entry has `version`, a short `title`, and `sections` containing `title` and `items` (nonempty lists of strings). Keep newest versions first. Do not invent changes or claim unperformed testing.
-4. Run `python3 tools/check_patch_notes.py` and the Godot checks relevant to the change. The GitHub workflow checks notes and version consistency on PRs and pushes to main; when game code changes after a published version, it also requires a new version and notes.
+## Patchnotes automatisch pflegen
 
-Do this automatically as part of the authorized implementation. Do not ask the user to remind you, write the notes themselves, or approve routine patch-note updates. These instructions apply to every agent working in this repository.
+Für jedes abgeschlossene Paket sichtbarer Änderungen oder Fehlerbehebungen vor Abschluss `data/patch_notes.json` aktualisieren. Das Hauptmenü liest diese Datei direkt. Reine Dokumentation benötigt keinen Spieleintrag.
 
-## Useful checks
-
-- `Godot --headless --path . -- --smoke-test --only=feedback,coop_controls,coop_hive,loadout`
-- `Godot --headless --fixed-fps 60 --path . -- --smoke-test --only=movement` checks jump height, input forgiveness, unchanged running speeds, and collision-checked vaults in both missions.
-- `Godot --headless --fixed-fps 60 --path . -- --smoke-test --only=hive` checks the classic Mission 2 flow and stations. Use the fixed step here: the dialogue test advances lines per rendered frame and otherwise can outrun its movement and timing conditions headlessly.
-- `Godot --headless --path . -s res://tools/coop_memory_check.gd -- --mission=1 --bots`
-- `Godot --headless --path . -s res://tools/coop_memory_check.gd -- --mission=2`
-- `Godot --headless --path . -s res://tools/kit_check.gd -- --no-warm-up` checks characters, abilities, gear finds, gases and DIENSTMARKEN (v1.00); with graphics and `--out=<folder>` it also takes pictures.
-- `Godot --headless --path . -s res://tools/bake_hands.gd` bakes the smooth first-person hands and arms into `assets/hands` (needs python3 with numpy and scikit-image). Run it after changing a hand pose or the hand shapes in `weapon_view.gd`; a pose without a bake falls back to the plain pieces.
-- `Godot --path . -- --ui-review-check --no-warm-up` captures real map previews and UI screenshots, then exits. It requires graphics; never run this capture command headless. Screenshots stay in ignored `tools/ui_review/`, map previews in `assets/menu/`.
-
-The in-memory co-op checks run two independent worlds using Godot's actual multiplayer/RPC serialization. They do not replace a real LAN/Internet playtest.
+- Neuester Eintrag entspricht `NetLink.VERSION` in `scripts/net.gd`. Mit Zielbranch main vergleichen. Ist diese Version dort veröffentlicht, Version erhöhen und Eintrag voranstellen. Bei laufendem unveröffentlichtem Paket dessen Eintrag ergänzen. Veröffentlichte Einträge unverändert lassen.
+- Neueste zuerst. Jeder Eintrag enthält `version`, kurzen `title` und `sections` mit jeweils `title` und nicht leerer Stringliste `items`. Spielerrelevante Änderungen knapp auf Deutsch gruppieren. Keine Implementierungsdetails, Testinterna oder unbelegten Behauptungen.
+- GitHub prüft Konsistenz bei PRs und Pushes auf main und verlangt für Spielcode nach Veröffentlichung eine neue Version samt Notizen.

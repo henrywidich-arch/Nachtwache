@@ -67,7 +67,7 @@ static func _who(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 		var line := UI.flat_button(hud, words, _choose.bind(hud, other), other == id, 250, 42, 15)
 		line.name = "Who_" + other
 		line.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var face := UI.face(other)
+		var face := UI.face(profile.outfit(other))
 		if face != null:
 			line.icon = face
 			line.expand_icon = true
@@ -94,7 +94,7 @@ static func _who(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 	preview.custom_minimum_size = Vector2(326, 400)
 	stage.add_child(preview)
 	middle.add_child(stage)
-	preview.show_soldier(id)
+	preview.show_soldier(profile.outfit(id))
 	var owned: bool = profile.playable(id)
 	var act: Button
 	if profile.skin == id:
@@ -116,6 +116,16 @@ static func _who(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 		act.disabled = profile.marks < price
 	act.name = "Act"
 	middle.add_child(act)
+	if id == "viper":
+		var outfits := HBoxContainer.new()
+		for bot in [false, true]:
+			var stealth := profile.outfit(id, bot) == "viper_stealth"
+			var title := ("BOT" if bot else "DU") + (" · STEALTH" if stealth else " · KLASSIK")
+			var choice := UI.flat_button(hud, title, _outfit.bind(hud, bot), stealth, 162, 34, 13)
+			choice.name = "ViperBot" if bot else "ViperPlayer"
+			choice.tooltip_text = "Outfit wechseln und in der Vorschau ansehen"
+			outfits.add_child(choice)
+		middle.add_child(outfits)
 	if bool(Profile.SKINS[id].bot) and profile.unlocked(id):
 		var in_squad: bool = profile.picks.has(id)
 		var join := UI.flat_button(hud, "KOMMT ALS BEGLEITER MIT  ✓" if in_squad else "ALS BEGLEITER MITNEHMEN", hud._enlist.bind(id), false, 330, 32, 13)
@@ -216,6 +226,20 @@ static func _line(hud: SurvivalHUD, id: String, index: int, owned: bool) -> Cont
 		row.add_child(full)
 	return row
 
+static func _outfit(hud: SurvivalHUD, bot: bool) -> void:
+	var profile: Profile = hud.game.profile
+	if bot:
+		profile.stealth_bot = not profile.stealth_bot
+	else:
+		profile.stealth_player = not profile.stealth_player
+	profile.save()
+	hud.game.net.update_skin()
+	hud.game.net.broadcast_lobby()
+	_choose(hud, "viper")
+	var preview := hud.find_child("SkinPreview", true, false) as WeaponShow
+	if preview != null:
+		preview.show_soldier(profile.outfit("viper", bot))
+
 static func _choose(hud: SurvivalHUD, id: String) -> void:
 	hud.skin_pick = id
 	hud.show_menu("skins")
@@ -245,7 +269,7 @@ static func _gear(hud: SurvivalHUD, column: VBoxContainer) -> Control:
 	column.add_child(grid)
 	for id: String in Rewards.GEAR:
 		var have := rewards.left_words(id) if rewards.has_item(id) else ""
-		var button := _card(hud, grid, str(Rewards.GEAR[id].label), str(Rewards.SHORT[id]), str(Rewards.GEAR[id].icon), "%d TAGE" % RENT_DAYS, have, RENT, func() -> void:
+		var button := _card(hud, grid, str(Rewards.GEAR[id].label), str(Rewards.SHORT[id]), id, "%d TAGE" % RENT_DAYS, have, RENT, func() -> void:
 			if profile.marks < RENT:
 				return
 			profile.marks -= RENT
@@ -276,7 +300,7 @@ static func _card(hud: SurvivalHUD, parent: Control, title: String, note: String
 	inside.add_theme_constant_override("separation", 4)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)
-	top.add_child(UI.icon_rect(SYMBOLS.icon({"heal": "medpack", "gear": "backpack"}.get(icon, icon)), 40, UI.GOLD_LIGHT))
+	top.add_child(UI.icon_rect(SYMBOLS.item(icon), 52))
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", -1)
 	words.add_child(hud.label(title, 18, SurvivalHUD.IVORY, true))

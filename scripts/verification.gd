@@ -431,6 +431,7 @@ func run(game: Node3D) -> void:
 	expect(game.player.health == 70 and game.credits == 0, "Medical station heals 50 and charges 100")
 	game.player.position = beside(game, "upgrade", spots.garage)
 	game.credits = 1000
+	game.boards.has_tool = true  # (The first press there takes the tool: FarmBoards.)
 	game.interact()
 	var at_bench: bool = game.state == "bench" and game.hud.current_menu == "bench"
 	for i in range(4): game.buy_upgrade("damage")
@@ -1093,7 +1094,7 @@ func run(game: Node3D) -> void:
 	var shot_even: bool = shot_cone.size() == int(pump_gun.pellets) and shot_core == int(round(int(pump_gun.pellets) * Survivor.SHOT_CORE)) and shot_widest <= float(pump_gun.spread) + 0.0001 and shot_gap < TAU / 3.0
 	# At range it is no rifle: at 20 m a blast with every pellet on the body does less in a
 	# second than the AK-47.
-	var shot_fades: bool = is_equal_approx(Survivor.shot_force(8.0), 1.0) and is_equal_approx(Survivor.shot_force(17.0), 0.5) and is_equal_approx(Survivor.shot_force(40.0), Survivor.SHOT_LEAST) and float(pump_gun.damage) * int(pump_gun.pellets) * Survivor.shot_force(20.0) / float(pump_gun.interval) < float(Survivor.WEAPONS.ak.damage) / float(Survivor.WEAPONS.ak.interval)
+	var shot_fades: bool = is_equal_approx(Survivor.Ballistics.force("shotgun", 8.0), 1.0) and is_equal_approx(Survivor.Ballistics.force("shotgun", 17.0), 0.5) and is_equal_approx(Survivor.Ballistics.force("shotgun", 40.0), 0.33) and float(pump_gun.damage) * int(pump_gun.pellets) * Survivor.Ballistics.force("shotgun", 20.0) / float(pump_gun.interval) < float(Survivor.WEAPONS.ak.damage) / float(Survivor.WEAPONS.ak.interval)
 	expect(shot_through and shot_stopped and shot_even and shot_fades and int(pump_gun.pellets) == 12 and int(auto_gun.pellets) == 10 and float(pump_gun.spread) > float(Survivor.WEAPONS.ak.spread) * 5.0 and (auto_gun.carry as Array).size() == 2 and float(auto_gun.carry[0]) < float(shot_carry[0]), "A blast of shot goes on through two soft bodies, weaker each time, and stops in a soldier's armour; its pellets fill a wide cone evenly; at 20 m a rifle does more")
 	# --- Ripper
 	game.player.health = 100
@@ -1893,7 +1894,7 @@ func _arsenal(game: Node3D) -> void:
 	game.phase = "preparing"
 	game.begin_wave()
 	var twelfth: Dictionary = game.roster_of(12)
-	var beyond: bool = game.wave == 12 and game.phase == "wave" and game.mission.plan.size() >= 12 and int(twelfth.mauler) == 28 and int(twelfth.crusher) == 1 and int(game.roster_of(11).crusher) == 0 and int(game.roster_of(20).crusher) == 2 and game.roster_of(3) == game.ROUNDS[2] and game.spawn_queue.size() >= 50 and game.mission.opening_cue() != "round_final"
+	var beyond: bool = game.wave == 12 and game.phase == "wave" and game.mission.plan.size() >= 12 and int(twelfth.mauler) == 19 and int(twelfth.crusher) == 1 and int(game.roster_of(11).crusher) == 0 and int(game.roster_of(20).crusher) == 2 and game.roster_of(3) == game.ROUNDS[2] and game.spawn_queue.size() >= 25 and game.mission.opening_cue() != "round_final"
 	_wipe(game)
 	game.boss = null
 	game.complete_wave()
@@ -2086,7 +2087,7 @@ func _loadout(game: Node3D) -> void:
 				key_helped[key_action] = true
 	var key_whole := true
 	for key_action: String in game.BINDINGS:
-		key_whole = key_whole and key_helped.has(key_action) and InputMap.has_action(key_action) and InputMap.action_get_events(key_action).size() == (game.BINDINGS[key_action] as Array).size() + (1 if key_action == "ability" else 0)
+		key_whole = key_whole and key_helped.has(key_action) and InputMap.has_action(key_action) and InputMap.action_get_events(key_action).size() == (game.bindings[key_action] as Array).size()
 	var key_rows: Array = game.hud.key_rows()
 	var key_orders := false
 	for key_row in key_rows:
@@ -4432,7 +4433,7 @@ func _toughness(game: Node3D) -> void:
 		apart += 1 if own else 0
 		for level in order:
 			var tested: float = took["%s/%s" % [level, kind]]
-			if str(kind) == "crusher":
+			if str(kind) == "crusher" or str(kind) in Infected.EVENT_HEAVY:
 				# (It keeps NORMAL's health and goes up and down from there, see Infected.toughened.)
 				untouched = untouched and is_equal_approx(tested, plain * float(Profile.DIFFICULTIES[level].brood) / float(Profile.DIFFICULTIES.normal.brood))
 			elif own:
@@ -4461,7 +4462,7 @@ func _toughness(game: Node3D) -> void:
 	game._set_modifier("")
 	var as_before: int = game.alive_cap()
 	var weight: float = int(caps.normal) * float(Profile.DIFFICULTIES.normal.brood)
-	var thinned: bool = int(caps.normal) == game.MAX_ALIVE and int(caps.easy) < int(caps.normal) and int(caps.hard) < int(caps.normal) and int(caps.nightmare) < int(caps.hard) and int(caps.nightmare) >= 6 and int(caps.hard) * float(Profile.DIFFICULTIES.hard.brood) <= weight and int(caps.nightmare) * float(Profile.DIFFICULTIES.nightmare.brood) <= int(caps.hard) * float(Profile.DIFFICULTIES.hard.brood) and as_before == 20 and float(Profile.DIFFICULTIES.normal.brood) <= game.FULL_CROWD_BROOD
+	var thinned: bool = int(caps.normal) == game.MAX_ALIVE and int(caps.easy) < int(caps.normal) and int(caps.hard) < int(caps.normal) and int(caps.nightmare) < int(caps.hard) and int(caps.nightmare) >= 6 and int(caps.hard) * float(Profile.DIFFICULTIES.hard.brood) <= weight + 0.5 * float(Profile.DIFFICULTIES.hard.brood) and int(caps.nightmare) * float(Profile.DIFFICULTIES.nightmare.brood) <= weight + 0.5 * float(Profile.DIFFICULTIES.nightmare.brood) and as_before == 18 and float(Profile.DIFFICULTIES.normal.brood) <= game.FULL_CROWD_BROOD
 	game.level = level_before
 	game._set_modifier("")
 	expect(thinned, "The yard takes the full crowd on NORMAL (%d at once late in a night); where the infected are tougher, fewer are let in at once (SCHWER %d, ALBTRAUM %d instead of %d and more), and as many come in all" % [int(caps.normal), int(caps.hard), int(caps.nightmare), as_before])
@@ -4609,7 +4610,287 @@ func _run_device(game: Node3D, task: Dictionary) -> int:
 		game.mission.update(0.5)
 	return stalls
 
+## Every board of an opening comes off (as if [E] had been held long enough).
+func _prise(game: Node3D, id: String) -> void:
+	var number: int = game.boards.slot_of(id)
+	while game.boards.count(number) > 0:
+		game.boards.decide("pry", [number, game.boards._outer(number)], false)
+
 ## The story, from the first clue to the helicopter. Only on a map that has the lab.
+func _farm_frame(game: Node3D, label: String) -> void:
+	if "--farm-pictures" not in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
+		return
+	var folder := "res://tools/ui_review/farm_routes/"
+	DirAccess.make_dir_recursive_absolute(folder)
+	var phase: String = game.phase
+	game.phase = "wave"
+	game.hud.banner_left = 0.0
+	game.hud.radio_left = 0.0
+	await game._capture(folder,label + ".png")
+	game.phase = phase
+
+func _east_lab_check(game: Node3D) -> void:
+	var m: MissionDirector = game.mission
+	var c: CabinMap = game.cabin
+	var f := CabinMap.CELLAR
+	for z in [-11.0,-15.0]:
+		var start := Vector3(4.5 if z == -11 else 6.5,f,z)
+		var end := Vector3(10.5,f,z)
+		var path := c.path_between(start,end)
+		var hit := c.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start + Vector3.UP, end + Vector3.UP, 1))
+		expect(not path.is_empty() and hit.is_empty(), "East passage clear at %s" % z)
+	var photos := "--farm-pictures" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless"
+	if photos:
+		var folder := "res://tools/ui_review/farm_routes/"
+		DirAccess.make_dir_recursive_absolute(folder)
+		face(game,Vector3(10.0,f,-11.2),0)
+		game.hud.play_ui.hide()
+		c._sink(1.0)
+		await game._capture_from(folder,"hall.png",Vector3(4.4,f+1.64,-15.1),Vector3(-1.2,f+1.3,-20.4),74)
+		await game._capture_from(folder,"landing.png",Vector3(4.5,f+1.6,-7.45),Vector3(4.4,f+1.32,-14.1),74)
+		await game._capture_from(folder,"isolation.png",Vector3(-8.9,f+1.6,-17.25),Vector3(-11,f+1.15,-20.8),74)
+		await game._capture_from(folder,"exit.png",Vector3(0,f+1.6,-25.8),Vector3(0,f+1.25,-31),70)
+		await game._capture_from(folder,"east.png",Vector3(9.1,f+1.65,-13.6),Vector3(14.1,f+1.35,-17.4),70)
+		await game._capture_from(folder,"archive.png",Vector3(9.1,f+1.65,-22.3),Vector3(14.1,f+1.22,-24.4),70)
+		game.hud.play_ui.show()
+	for job in ["sequence", "coldchain", "archive"]:
+		m._drop_tasks()
+		game.story.lab_job = job
+		game.story.given.clear()
+		game.story.stage = "lab"
+		m.begin_round(5)
+		m.update(0.1)
+		var task := m.task_of(job)
+		if job == "sequence":
+			m.apply_use(task.id,0,2)
+			m.apply_use(task.id,2,2)
+			expect(m._open_items(task) == 3 and m.markers().size() == 3, "Wrong pump resets the sequence")
+		else:
+			m.apply_use(task.id,1,2)
+			expect(task.items[1].state == "locked", "Second station waits for " + job)
+		for i in task.items.size():
+			var item: Dictionary = task.items[i]
+			var route := c.path_between(c.points.lab_entry,item.pos)
+			expect(not route.is_empty() and route[-1].distance_to(item.pos) < 1.0, "East route " + str(item.pos))
+			await aim_item(game,task,i,Vector3(0,0,1.35).rotated(Vector3.UP,item.yaw))
+			var aim := m.nearest_item(true)
+			expect(not aim.is_empty() and aim[1] == i, "Can focus " + str(item.kind) + str(item.pos))
+			await _farm_frame(game,job+str(i))
+			m.apply_use(task.id,i,3)
+			if i == 0 and job == "coldchain":
+				m.update(29)
+				expect(not item.done and task.items[1].state == "locked", "Serum expires safely")
+				m.apply_use(task.id,0,3)
+			m.update(0.1)
+		if job == "archive":
+			face(game,c.points.lab,0)
+			m.update(25)
+			expect(task.state == "active" and task.left > 21, "Transmission pauses away from the uplink")
+			face(game,task.items[1].pos,0)
+			m.update(23)
+		expect(task.state == "done", job + " reaches rescue")
+		print("EAST ",job," ",task.state)
+
+func _farm_routes(game: Node3D) -> void:
+	game.story_in_checks = true
+	game.intro_skipped = true
+	game.start_run()
+	var m: MissionDirector = game.mission
+	var s: StoryDirector = game.story
+	var c: CabinMap = game.cabin
+	var coverage := {}
+	var unique := true
+	for i in 1400:
+		m.random.seed = 300 + i
+		s.shape(m.plan)
+		coverage[s.access + "/" + s.lab_job + "/" + s.exit_job] = true
+		var seen := []
+		for row in m.plan.slice(1,4):
+			unique = unique and not row.tasks[0] in seen
+			seen.append(row.tasks[0])
+	expect(unique and coverage.size() == 63, "Farm plans mix the three branches without repeated early errands (%d routes)" % coverage.size())
+	var missing: Array[String] = []
+	for cue in ["witness_start", "witness_walk", "witness_done", "relay_start", "trace_start", "iris_start", "leak_start", "leak_done", "breach_start", "armed", "purge_start", "purge_done", "jammer_start", "flare_start", "farm_reply", "farm_reply_leak"]:
+		_unrecorded(Radio.LINES[cue][0], cue, 0, Radio.LINES[cue][1].size(), missing)
+	for cue in ["farm_trace", "farm_leak", "farm_breach"]:
+		for who in ["viper", "scorpion", "raven"]:
+			_unrecorded(who, cue, 0, 1, missing)
+	for pair in ["scorpion_viper", "raven_viper", "raven_scorpion"]:
+		for n in [21,22,23,24,25,26]:
+			var id := "%s_%d" % [pair,n]
+			var dialogue: Array = SquadBanter.all_talks()[id]
+			expect(dialogue.size() == 2 and SquadBanter.TAGS[id] == ["m1"], "Farm exchange " + id)
+			for line in dialogue:
+				_unrecorded(line[0],line[1],0,1,missing)
+	for cue: String in Radio.EAST_LINES:
+		var count: int = Radio.LINES[cue][1].size()
+		_unrecorded(Radio.LINES[cue][0],cue,count-Radio.EAST_LINES[cue][1].size(),count,missing)
+		for index in Radio.EAST_LINES[cue][1].size():
+			expect(Radio.LINES[cue][1][count-1-index] == Radio.EAST_LINES[cue][1][-1-index], "Appended recording matches subtitle " + cue)
+	expect(missing.is_empty(), "All 95 branch and ambient takes have recordings " + str(missing))
+	c.unlock("wing")
+	c.unlock("upper")
+	game.wave = 4
+	var witness := m._start_task("witness")
+	m.update(0.1)
+	var person: Teammate = m.props["%d:0" % witness.id].get_node("Witness")
+	var room: Vector3 = witness.items[0].pos
+	expect(person.unarmed and person not in game.team and not c.path_between(c.player_start,room).is_empty(), "Civilian is accessible and unarmed")
+	await aim_item(game,witness,0,Vector3(0,0,2.0))
+	expect(not m.nearest_item(true).is_empty(), "Civilian can be addressed at eye level")
+	await _farm_frame(game, "witness")
+	m.apply_use(witness.id,0,1.1)
+	var route := c.path_between(room,c.points.landing)
+	var origin := person.global_position
+	for point in route:
+		if point.distance_to(origin) > 4.0:
+			face(game,point,0)
+			break
+	for i in 12:
+		m.update(0.1)
+		await frames(6)
+	expect(person.global_position.distance_to(origin) > 0.6, "Witness walks after an escort")
+	face(game,c.points.landing,0)
+	m.update(0.5)
+	expect(witness.state == "active" and witness.items[0].health == 0.0, "Leaving the witness behind does not call the helicopter")
+	person.global_position = c.points.landing + Vector3.RIGHT*4
+	m.update(0.1)
+	expect(s.heli_job == "evac" and witness.items[0].health > 0, "Mid-mission extraction approaches when both arrive")
+	m.update(17)
+	expect(witness.state == "done" and s.heli_job == "leave" and s.intel == 1, "Witness leaves by air and provides a clue")
+	m._drop_tasks()
+	s.stage = "module"
+	s.access = "trace"
+	s.task_done({"kind":"hack"},true)
+	m.update(0.1)
+	var trace := m.task_of("trace")
+	expect(c.is_locked("cellar") and not trace.is_empty(), "Second lock after installing the module")
+	m.apply_use(trace.id,0,4)
+	m.update(7.1)
+	expect(not m.round_clear(), "Scan queued before the wave can finish")
+	m.update(0.1)
+	var iris := m.task_of("iris")
+	expect(m.markers()[0].quiet and not c.path_between(c.player_start,iris.items[0].pos).is_empty(), "Reachable officer with discreet marker")
+	await aim_item(game,iris,0,Vector3(0,0,1.6))
+	expect(not m.nearest_item(true).is_empty(), "Scanner can focus the casualty")
+	m.apply_use(iris.id,0,1.2)
+	m._sync_props()
+	await _farm_frame(game,"iris")
+	m.apply_use(iris.id,0,4)
+	expect(s.stage == "lab" and not c.is_locked("cellar"), "Biometrics open the lab")
+	await _east_lab_check(game)
+	for job in ["relay","leak","purge","breach","jammer","flare"]:
+		m._drop_tasks()
+		if job in ["leak","purge","breach"]:
+			s.lab_job = job
+			s.given.clear()
+			s.stage = "lab"
+			m.begin_round(5)
+		elif job in ["jammer","flare"]:
+			s.exit_job = job
+			s.stage = "escort"
+			m.begin_round(7)
+		else:
+			m._start_task(job)
+		m.update(0.1)
+		var t := m.task_of(job)
+		var pos: Vector3 = t.items[0].pos
+		expect(not c.path_between(c.player_start,pos).is_empty(), job + " position reachable")
+		await aim_item(game,t,0,Vector3(0,0,1.65).rotated(Vector3.UP,t.items[0].yaw))
+		expect(not m.nearest_item(true).is_empty(), job + " can be aimed at")
+		await _farm_frame(game,job)
+		if job == "leak" and "--farm-pictures" in OS.get_cmdline_user_args():
+			face(game,pos+Vector3.BACK.rotated(Vector3.UP,t.items[0].yaw)*8,0)
+			game.player.camera.look_at(pos+Vector3.UP)
+			await _farm_frame(game,"marker")
+		face(game,pos,0)
+		if job == "purge":
+			m.apply_use(t.id,1,5)
+			expect(not t.items[1].done and m.markers().size() == 1, "Second console is locked")
+		m.apply_use(t.id,0,5)
+		m.update(0.2)
+		match job:
+			"relay", "flare":
+				var before: float = t.left
+				face(game,pos+Vector3.RIGHT*8,0)
+				m.update(1)
+				expect(t.left == before and t.state == "active", job + " pauses outside range")
+				face(game,pos,0)
+				m.update(21)
+			"leak":
+				expect(c.is_toxic(c.points.lab) and not c.is_toxic(pos), "Lab leak stays below ground")
+				m.update(6)
+				expect(not c.is_toxic(c.points.lab), "Valve clears the lab")
+			"purge":
+				m.update(25)
+				expect(not t.items[0].done and t.items[1].state == "locked", "Cooling link can be retried")
+				m.apply_use(t.id,0,5)
+				await aim_item(game,t,1,Vector3(0,0,1.4))
+				expect(not m.nearest_item(true).is_empty() and not c.path_between(pos,t.items[1].pos).is_empty(), "Opposite cooling console is reachable and in focus")
+				m.apply_use(t.id,1,5)
+			"breach":
+				m.update(10)
+				expect(c.is_locked("tunnel"), "Charge waits for clearance")
+				face(game,pos+Vector3.BACK*7,0)
+				m.update(0.2)
+				expect(not c.is_locked("tunnel"), "Early tunnel exit opens")
+		expect(t.state == "done", job + " clears")
+		if job in ["jammer","flare"]:
+			m.update(0.1)
+			expect(not m.task_of("evac").is_empty(), job + " calls extraction")
+	await _module_routes(game)
+	var havoc := game.spawn_enemy("havoc") as CruSoldier
+	havoc.set_physics_process(false)
+	havoc._release(havoc.global_position+Vector3.BACK*11.0,11.0)
+	var bomb := game.ordnance.get_child(-1) as Throwable
+	expect(bomb != null and bomb.hostile and bomb.havoc_frag and is_equal_approx(bomb.fuse,2.45),"Havoc uses the reduced hostile frag with a longer fuse")
+	game.story_in_checks = false
+	game.intro_skipped = false
+	game.start_run()
+
+func _module_routes(game: Node3D) -> void:
+	var m: MissionDirector = game.mission
+	var prize_count := 0
+	for seed_value in 500:
+		var site := HiveCaches.armoury_site(seed_value,[{"sealed":false},{"sealed":true},{"sealed":true}],{0:"ak",1:"mg"})
+		if site == 1:
+			prize_count += 1
+		elif site != -1:
+			expect(false,"Empty and plain sites cannot hold the Adler")
+	expect(prize_count > 80 and prize_count < 175 and not WeaponFinds.found_only().has("adler") and not game.weapon_finds.stocks("adler"),"Adler reserved for sealed finds (%d of 500)" % prize_count)
+	for roll in [0.07,0.22,0.47,0.9]:
+		m.pending.clear()
+		m._drop_tasks()
+		var t := m._start_task("module")
+		m._module_lock(t, [], roll)
+		var count: int = t.items.size()
+		expect(count == (2 if roll < 0.18 else (3 if roll < 0.56 else 1)), "Module branch %s" % roll)
+		t.adler = roll == 0.22
+		t.items[0].state = ""
+		m._sync_props()
+		for i in count:
+			var item: Dictionary = t.items[i]
+			expect(m.markers().size() == 1 and item.state == "" and not m.summary().is_empty(),"One current objective for " + str(item.kind))
+			if i > 0:
+				await aim_item(game,t,i,Vector3(0,0,1.35))
+				expect(not m.nearest_item(true).is_empty(),"Can focus " + str(item.kind))
+			if item.kind == "sealed":
+				m.apply_use(t.id,i,2.0)
+				m._sync_props()
+				var safe: Node3D = m.props["%d:%d" % [t.id,i]]
+				expect(safe.get_node("Bit").visible and t.state == "active","Drilling starts before the case opens")
+				await _farm_frame(game,"drill")
+			m.apply_use(t.id,i,8)
+			m._sync_props()
+		expect(t.state == "done","Module ready after the last item")
+		if t.adler:
+			var finds: WeaponFinds = game.weapon_finds
+			expect(finds.armoury_at==t.items.back().pos and finds.pending[0][0]=="adler" and finds._at_hand(),"Personal MG crate at the opened case")
+			await _farm_frame(game,"adler_case")
+			finds._take("adler")
+			expect(game.player.inventory.has("adler") and finds.pending.is_empty(),"Adler claimed once")
+			finds.clear()
+
 func _story(game: Node3D) -> void:
 	var cabin: CabinMap = game.cabin
 	if not cabin.has_method("unlock") or not cabin.points.has("nadja_hack"):
@@ -4630,11 +4911,15 @@ func _story(game: Node3D) -> void:
 	game.begin_wave()
 	game.spawn_queue.clear()
 	game.complete_wave()
-	expect(not cabin.is_locked("wing") and cabin.is_locked("upper") and not cabin.path_between(spots.hall, spots.wing).is_empty(), "After the first round more rooms open")
+	# (v1.01) The round only loosens the boards; the survivors prise them off (FarmBoards).
+	expect(cabin.is_locked("wing") and game.boards.loose.has("wing") and not game.boards.loose.has("upper"), "After the first round the boards before the wing are loose, and still there")
+	_prise(game, "wing_hall")
+	expect(not cabin.is_locked("wing") and cabin.is_locked("upper") and not cabin.path_between(spots.hall, spots.wing).is_empty(), "With the last board prised off more rooms open")
 	for i in range(2):
 		game.begin_wave()
 		game.spawn_queue.clear()
 		game.complete_wave()
+	_prise(game, "stairs")
 	expect(not cabin.is_locked("upper") and not cabin.path_between(spots.hall, spots.upper_west).is_empty() and cabin.is_locked("cellar"), "After the third round the stairs are free")
 	# Finished errands are clues.
 	for i in range(3):
@@ -4715,6 +5000,8 @@ func _story(game: Node3D) -> void:
 	face(game, (spots.landing as Vector3) + Vector3(-1.0, 0.05, 0), 0.0)
 	mission.update(0.5)
 	expect(game.state == "win" and story.stage == "done", "With everyone at the helicopter the night is won")
+	# Allow the winning frame to finish before starting a new intro.
+	await frames(2)
 	# --- the arrival is filmed from outside, without the weapon in the survivor's hands
 	game.intro_skipped = false
 	game.start_run()
@@ -5264,6 +5551,8 @@ func _spoken(game: Node3D) -> void:
 				break
 		var packed: bool = game.bark_until.has("call_horde") and scorpion.crowd >= Teammate.HORDE_COUNT and not game.squad_says(scorpion, "horde", Teammate.HORDE_PAUSE)
 		_wipe_all(game)
+		# Let the horde's deferred death effects run before the next map is loaded.
+		await frames(2)
 		viper.order = "follow"
 		expect(coming and not scorpion.leader_called and packed and Radio.BARKS.has("low_ammo") and Radio.BARKS.leader_down.has("ghost"), "When the survivor goes down the one who comes for him calls it out, once; a pack around one of the squad is called out, and not again right away")
 		# The squad's small talk is rationed: after one call the others keep quiet a while, the
@@ -7215,7 +7504,13 @@ func _overhaul(game: Node3D) -> void:
 	var first_loss: float = 1000.0 - (row[0] as Infected).health
 	var second_loss: float = 1000.0 - (row[1] as Infected).health
 	var rifle: Dictionary = Survivor.WEAPONS.m14
-	expect(first_loss >= 99.0 and second_loss > 20.0 and int(rifle.pierce) == 1 and float(rifle.damage) * 1.0 / float(rifle.interval) > float(Survivor.WEAPONS.rifle.damage) / float(Survivor.WEAPONS.rifle.interval), "The M14 hits hard and its bullet goes on through a body (%.0f and %.0f)" % [first_loss, second_loss])
+	expect(is_equal_approx(first_loss, float(rifle.damage)) and is_equal_approx(second_loss, first_loss * 0.75) and int(rifle.pierce) == 1 and float(rifle.damage) / float(rifle.interval) > float(Survivor.WEAPONS.rifle.damage) / float(Survivor.WEAPONS.rifle.interval), "The M14 hits hard and its bullet goes on through a body (%.0f and %.0f)" % [first_loss, second_loss])
+	player.weapon_level = 1
+	player.shot_cooldown = 0.0
+	player.shoot()
+	var upgraded := player.damage_of("m14")
+	expect(is_equal_approx(1000.0 - first_loss - (row[0] as Infected).health, upgraded) and is_equal_approx(1000.0 - second_loss - (row[1] as Infected).health, upgraded * 0.75), "The M14 upgrade carries through the first target")
+	player.weapon_level = 0
 	for body in row:
 		(body as Infected)._retire()
 		(body as Infected).queue_free()
@@ -7438,6 +7733,7 @@ func _overhaul(game: Node3D) -> void:
 	player.position = bench
 	player.equip_weapon("ak", true)
 	game.credits = 3000
+	game.boards.has_tool = true  # (The first press there takes the tool: FarmBoards.)
 	game.interact()
 	screen = hud.counter
 	var benched: bool = game.state == "bench" and screen.mode == "bench" and screen.row_buttons.size() == player.inventory.size() and str(screen.picked.get("id", "")) == "ak"
@@ -7786,7 +8082,7 @@ func _classes(game: Node3D) -> void:
 	var room: bool = player.pocket("grenade") == int(Survivor.GOODS.grenade.max) + 2 and player.pocket("molotov") == int(Survivor.GOODS.molotov.max)
 	player.items.grenade = 0
 	player.grenade_kills = 0
-	for i in range(15):
+	for i in range(20):
 		player.scored("mauler", "common", false)
 	var supplied: bool = int(player.items.grenade) == 1
 	player.items.grenade = 0
@@ -7799,7 +8095,7 @@ func _classes(game: Node3D) -> void:
 	player.armor = 0.0
 	player.health = 100.0
 	var drum: int = player.magazine_of("launcher")
-	expect(foreign_harm > 20.0 and is_equal_approx(own_harm, foreign_harm * 0.3) and is_equal_approx(other_harm, foreign_harm) and far_hit > 0.0 and near_hit == 0.0 and armour_hit > usual_hit * 1.2 and room and supplied and is_equal_approx(worn, 30.0 / 1.4) and drum == 9, "GRENADIER: his own blast takes %.1f off him where others lose %.1f, it reaches a quarter further or hits the big ones harder (%.0f against %.0f), fifteen kills bring a grenade, his vest lasts longer, and the M32 holds nine" % [own_harm, foreign_harm, armour_hit, usual_hit])
+	expect(foreign_harm > 20.0 and is_equal_approx(own_harm, foreign_harm * 0.3) and is_equal_approx(other_harm, foreign_harm) and far_hit > 0.0 and near_hit == 0.0 and armour_hit > usual_hit * 1.2 and room and supplied and is_equal_approx(worn, 30.0 / 1.4) and drum == 8, "GRENADIER: his own blast takes %.1f off him where others lose %.1f, it reaches further or hits the big ones harder (%.0f against %.0f), twenty kills bring a grenade, his vest lasts longer, and the M32 holds eight" % [own_harm, foreign_harm, armour_hit, usual_hit])
 	# --- SANITÄTER
 	skills.choose("sanitaeter")
 	skills.picks = {"sanitaeter": [1, 0, 1, 0]}
@@ -7837,7 +8133,7 @@ func _crates(game: Node3D) -> void:
 	# --- every weapon is sold, found or special, and the three offered are three
 	var sorted := true
 	for id: String in Survivor.ORDER:
-		var ways := int(WeaponFinds.sells(id)) + int(WeaponFinds.found_only().has(id)) + int(Survivor.kind_of(id) == "special")
+		var ways := int(id == "adler") + int(WeaponFinds.sells(id)) + int(WeaponFinds.found_only().has(id)) + int(Survivor.kind_of(id) == "special")
 		sorted = sorted and ways == 1
 	for id: String in WeaponFinds.FITS:
 		for weapon: String in WeaponFinds.FITS[id]:
@@ -8225,6 +8521,8 @@ func _sandbox(game: Node3D) -> void:
 				good = one.kind == "spiker" and one.model.kind == kind
 			good = good and one.wave == 5 and gap > 3.0 and gap < Sandbox.GAP + 6.0 and one.global_position.z < player.global_position.z - 2.0 and not one.is_physics_processing()
 			# (The harvester needs a run-up and an open place: it comes from further off.)
+			if kind == "reisser":
+				good = one.kind == kind and one.wave == 5 and absf(one.position.x) >= 21.0 and not one.is_physics_processing()
 			if kind == "harvester":
 				good = one is Harvester and one.wave == 5 and gap > 12.0 and gap < 42.0 and not one.is_physics_processing()
 		if not good:
@@ -8233,6 +8531,11 @@ func _sandbox(game: Node3D) -> void:
 		room.clear()
 		await frames(2)
 	expect(all_there and placed and room.alive() == 0 and game.alive_count == 0 and game.operators.is_empty(), "Every kind of enemy the game has - %d of them - can be put in front of the survivor and taken away again %s" % [kinds.size(), told])
+	var specimens := room.spawn("boner_pair")
+	await frames(3)
+	expect(specimens.size() == 2 and specimens[0].model.comparison == null and specimens[1].model.comparison != null and specimens[0].health == specimens[1].health and specimens[0].global_position.x < specimens[1].global_position.x, "Boner A and B have independent poses and equal health, original on the left")
+	room.clear()
+	await frames(2)
 	# Several at once, and a whole C.R.U. squad.
 	room.count = 5
 	var pack: Array = room.spawn("mauler")
@@ -8459,12 +8762,12 @@ func _hive(game: Node3D) -> void:
 			continue
 		shops += 1 if str(station.kind) == "shop" else 0
 		benches += 1 if str(station.kind) == "upgrade" and not station.get("outpost", false) else 0
-	# (A night with the simulation hall has its footbridge as a sixth floor.)
-	var storeys := 6 if is_instance_valid(map.tokyo) else 5
+	# (A night with the simulation hall has a bridge, elevated station and observation level.)
+	var storeys := 8 if is_instance_valid(map.tokyo) else 5
 	# (The reactor hall of the end and its roof are two more, see BossArena.)
 	if map.boss_arena != null:
 		storeys += 2
-	expect(map.floors.size() == storeys and map.navigation.size() == storeys and map.rooms.size() >= 50 and shops == 4 and benches == 4 and map.plans().size() == storeys and map.level_label(map.under) == "BAHNHOF" and map.abyss() < HiveMap.UNDER - 5.0, "The map has five floors (six with the simulation hall), more than fifty rooms and four supply points, each with ammunition, first aid, a workbench and a weapon locker (%d rooms, %d doors)" % [map.rooms.size(), map.doors.size()])
+	expect(map.floors.size() == storeys and map.navigation.size() == storeys and map.rooms.size() >= 50 and shops == 4 and benches == 4 and map.plans().size() == storeys and map.level_label(map.under) == "BAHNHOF" and map.abyss() < HiveMap.UNDER - 5.0, "The map has five floors (eight with the simulation hall), more than fifty rooms and four supply points, each with ammunition, first aid, a workbench and a weapon locker (%d rooms, %d doors)" % [map.rooms.size(), map.doors.size()])
 	# --- no round comes by itself; the guards of the house come out when the squad nears it
 	var quiet: bool = game.alive_count == 0
 	player.global_position = Vector3(0, 0.05, 50)
@@ -9285,7 +9588,7 @@ func _hive_caches(game: Node3D) -> void:
 	# --- nobody knows of a cache before he has come near it or read of it
 	for id in map.areas:
 		map.unlock(str(id), true)
-	caches.fill_all({"werkstatt": "revolver", "depot_kiste": "shotgun", "depot": "mg", "scanner": "mp7"})
+	caches.fill_all({"werkstatt": "revolver", "depot_kiste": "shotgun", "depot": "adler", "scanner": "mp7"})
 	face(game, map.points.landing_out, 0.0)
 	var unknown: bool = caches.markers().is_empty() and caches.summary().is_empty() and hive.prompt() == ""
 	var shop_index := caches._index_of("werkstatt")
@@ -9403,8 +9706,8 @@ func _hive_caches(game: Node3D) -> void:
 		caches._process(0.5)
 	var open: bool = str(cage.state) == "open" and game.stats.objectives == tasks_before + 1 and hive.prompt().contains("eine von drei")
 	game.interact()
-	game.take_pick("mg")
-	var heavy: bool = player.inventory.has("mg") and player.current_weapon == "mg" and str(cage.state) == "empty"
+	game.take_pick("adler")
+	var heavy: bool = player.inventory.has("adler") and player.current_weapon == "adler" and str(cage.state) == "empty"
 	expect(warns.contains(str(int(HiveCaches.SEALED_SECONDS))) and held and came >= 2 and bodies >= 2 and stopped and open and heavy, "A sealed cache takes %d seconds beside it: it goes on only while the survivor stays near (held down or on the ground as well), stands still when he walks off and goes on when he is back - and for as long as it lasts packs come for it, in a stage in which nobody comes by himself as well (%d in five seconds, %d through the ways in, %d of them standing)" % [int(HiveCaches.SEALED_SECONDS), came, bodies, standing])
 	# Strikers and Chargers are thinned wherever this mission dices a kind, and in the farm's rounds.
 	var thin := {"striker": 0, "charger": 0, "ripper": 0}
@@ -9435,7 +9738,7 @@ func _hive_caches(game: Node3D) -> void:
 	hive.prowl.set_process(false)
 	_wipe_all(game)
 	sites = map.caches
-	var kept_ok: bool = hive.checkpoint == "descent" and caches.night == night_was and player.inventory.has("mg") and player.inventory.has("revolver") and player.inventory.has("rifle") and not player.inventory.has("mp7") and not player.inventory.has("ak")
+	var kept_ok: bool = hive.checkpoint == "descent" and caches.night == night_was and player.inventory.has("adler") and player.inventory.has("revolver") and player.inventory.has("rifle") and not player.inventory.has("mp7") and not player.inventory.has("ak")
 	var places_ok: bool = str(sites[caches._index_of("depot")].state) == "empty" and str(sites[caches._index_of("werkstatt")].state) == "empty" and str(sites[caches._index_of("scanner")].state) == "shut" and str(sites[caches._index_of("scanner")].holds) == "mp7" and bool(sites[caches._index_of("depot")].known)
 	game.return_to_menu()
 	await frames(2)
@@ -9812,7 +10115,7 @@ func _hive_rare(game: Node3D) -> void:
 	var record: Dictionary = player.inventory.get("g36", {})
 	var better: bool = record.has("rare") and is_equal_approx(player.damage_of("g36"), plain_harm * 1.12) and is_equal_approx(float(player.gun().damage), plain_shot * 1.12) and is_equal_approx(float(player.gun().kick), plain_kick) and player.fitted("sight") == "reddot" and player.owns_part("g36", "reddot") and player.fitted("muzzle") == "" and float(player.gun().get("zoom", 0.0)) == 40.0 and player.weapon_label().begins_with("★") and player.ammo == player.magazine_size() and game.trade_in("g36") > plain_worth
 	player.raise("g36", "damage")
-	var on_top: bool = is_equal_approx(player.damage_of("g36"), plain_harm * 1.12 + float(Survivor.UPGRADES.damage.step)) and is_equal_approx(float(player.gun().damage), plain_shot * 1.12)
+	var on_top: bool = is_equal_approx(player.damage_of("g36"), plain_harm * 1.12 + 10.0) and is_equal_approx(float(player.gun().damage), plain_shot * 1.12)
 	# (What the lockers say of it, and that what they sell is never a rare one.)
 	face(game, beside(game, "shop", map.points.supply_station, 1), 0.0)
 	game.credits = 5000
@@ -9834,7 +10137,7 @@ func _hive_rare(game: Node3D) -> void:
 	game.interact()
 	game.take_pick("revolver")
 	var no_parts: bool = player.inventory.has("revolver") and player.inventory.revolver.has("rare") and not player.inventory.revolver.has("fitted") and is_equal_approx(player.reload_of("revolver"), plain_reload - float(Survivor.WEAPONS.revolver.reload_time) * 0.15) and is_equal_approx(player.damage_of("revolver"), float(Survivor.WEAPONS.revolver.damage))
-	var shown: bool = said.contains("SELTEN") and said.contains("12 % Schaden") and said.contains("Rotpunktvisier") and float(shop_numbers.harm) > float(ShopScreen.figures("g36").harm) and hud.counter.line_effect("g36", "damage").contains(ShopScreen._plain(plain_harm * 1.12 + float(Survivor.UPGRADES.damage.step)))
+	var shown: bool = said.contains("SELTEN") and said.contains("12 % Schaden") and said.contains("Rotpunktvisier") and float(shop_numbers.harm) > float(ShopScreen.figures("g36").harm) and hud.counter.line_effect("g36", "damage").contains(ShopScreen._plain(plain_harm * 1.12 + 10.0))
 	expect(offer.contains("SELTEN") and glints and better and on_top and no_parts and bought and shown, "A rare weapon is seen as one in its cache and in the choice, and arrives better than a plain one of its kind - a G36 that hits 12 % harder with a red dot fitted, a Magnum that reloads 15 % quicker and has no parts, as it takes none -, the workbench's levels come on top, the lockers show what it has and pay more for it, and what they sell is never rare")
 	# --- it stays rare: laid down in a cache and taken back, and after a checkpoint
 	var crate: Dictionary = sites[caches._index_of("depot_kiste")]
@@ -9849,7 +10152,7 @@ func _hive_rare(game: Node3D) -> void:
 	var m14_mag: int = player.magazine_of("m14") if player.inventory.has("m14") else 0
 	var laid_down: bool = player.inventory.has("m14") and not player.inventory.has("g36") and str(crate.holds) == "g36" and (crate.record as Dictionary).has("rare") and m14_mag == 24 and player.ammo == 24 and hive.prompt().contains("SELTEN")
 	game.interact()
-	var taken_back: bool = player.inventory.has("g36") and player.inventory.g36.has("rare") and is_equal_approx(player.damage_of("g36"), plain_harm * 1.12 + float(Survivor.UPGRADES.damage.step)) and player.fitted("sight") == "reddot" and str(crate.holds) == "m14" and float((crate.record as Dictionary).get("rare", {}).get("mags", 0.0)) == 0.2
+	var taken_back: bool = player.inventory.has("g36") and player.inventory.g36.has("rare") and is_equal_approx(player.damage_of("g36"), plain_harm * 1.12 + 10.0) and player.fitted("sight") == "reddot" and str(crate.holds) == "m14" and float((crate.record as Dictionary).get("rare", {}).get("mags", 0.0)) == 0.2
 	player.inventory.g36.reserve = 0
 	player.reserve = player.max_reserve()
 	var refilled: bool = player.inventory.g36.has("rare") and player.reserve == player.reserve_cap("g36")

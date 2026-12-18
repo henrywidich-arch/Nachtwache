@@ -88,7 +88,7 @@ func _fit_lenses() -> void:
 	var rest := skeleton.get_bone_global_rest(head).affine_inverse()
 	var paint := StandardMaterial3D.new()
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.albedo_color = Color(3.0, 1.5, 0.25)
+	paint.albedo_color = Color(1.8, 0.9, 0.15)
 	for side in [-1.0, 1.0]:
 		var disc := CylinderMesh.new()
 		disc.top_radius = 0.03
@@ -104,7 +104,9 @@ func _fit_lenses() -> void:
 		lens.transform = rest * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(side * 0.057, 1.735, 0.184))
 		beacons.append(lens)
 
-## A weapon light whose beam shows in the haze, and a red marker light on the chest.
+## A weapon light whose beam shows faintly in the haze, and a red marker light on the chest.
+## (Kept low, v1.01, Henry: since they aim straight at the player the lamps shine into his
+## face, and a whole squad of them washed out the picture.)
 func _fit_lamps() -> void:
 	if soldier.gun == null or skeleton == null:
 		return
@@ -112,14 +114,14 @@ func _fit_lamps() -> void:
 	lamp = SpotLight3D.new()
 	lamp.position = at
 	lamp.light_color = Color("dbe6ff")
-	lamp.light_energy = 2.6
-	lamp.spot_range = 18.0
+	lamp.light_energy = 1.2
+	lamp.spot_range = 14.0
 	lamp.spot_angle = 17.0
 	lamp.spot_angle_attenuation = 0.8
 	lamp.shadow_enabled = false
-	lamp.light_volumetric_fog_energy = 1.7
+	lamp.light_volumetric_fog_energy = 0.5
 	soldier.gun.add_child(lamp)
-	soldier.gun.add_child(_bead(at + Vector3(0, 0, -0.012), 0.016, Color(2.6, 2.8, 3.2)))
+	soldier.gun.add_child(_bead(at + Vector3(0, 0, -0.012), 0.013, Color(1.25, 1.35, 1.5)))
 	# An operator is told by his eyes; the red marker is the C.R.U.'s.
 	if Operator.KINDS.has(kind):
 		return
@@ -135,13 +137,13 @@ func _fit_lamps() -> void:
 	var place := Node3D.new()
 	place.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, rest.origin + Vector3(0.09, 0.1, 0.17) * reach)
 	mount.add_child(place)
-	place.add_child(_bead(Vector3.ZERO, 0.02 * reach, Color(3.2, 0.25, 0.18)))
+	place.add_child(_bead(Vector3.ZERO, 0.016 * reach, Color(1.7, 0.14, 0.1)))
 	var glow := OmniLight3D.new()
 	glow.light_color = Color("ff3a2a")
-	glow.light_energy = 1.1
-	glow.omni_range = 2.6 * reach
+	glow.light_energy = 0.4
+	glow.omni_range = 1.6 * reach
 	glow.shadow_enabled = false
-	glow.light_volumetric_fog_energy = 0.4
+	glow.light_volumetric_fog_energy = 0.1
 	place.add_child(glow)
 	beacons.append(glow)
 

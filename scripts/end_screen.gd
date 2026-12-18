@@ -53,8 +53,8 @@ static func build(hud: SurvivalHUD, column: VBoxContainer, mode: String) -> Cont
 	var detail := ""
 	if game.hive.on:
 		if win:
-			title = "ABSCHNITT GESICHERT"
-			detail = "Der Frachtaufzug fährt weiter nach unten. Fortsetzung folgt.\nStufe %s%s" % [game.rules.label, place]
+			title = "EINSATZ ABGESCHLOSSEN"
+			detail = "Subjekt Null ist besiegt. Nadja wurde ausgeflogen.\nStufe %s%s" % [game.rules.label, place]
 		else:
 			title = "EINSATZ GESCHEITERT"
 			detail = "%s   ·   Stufe %s%s" % [game.hive.title(), game.rules.label, place]
@@ -67,6 +67,9 @@ static func build(hud: SurvivalHUD, column: VBoxContainer, mode: String) -> Cont
 		if game.endless:
 			reached = "Endlos   ·   Runde %d erreicht" % game.wave
 		detail = "%s   ·   Stufe %s%s" % [reached, game.rules.label, place]
+	detail += "    ·    Spielzeit %s" % game.time_string()
+	if not win and game.player.last_harm != "":
+		detail += "    ·    Letzter Schaden durch " + game.player.last_harm
 	var header := VBoxContainer.new()
 	header.name = "EndHeader"
 	header.add_theme_constant_override("separation", 2)

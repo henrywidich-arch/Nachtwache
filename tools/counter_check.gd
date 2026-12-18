@@ -67,6 +67,7 @@ func _put(kind: String, away: float = 4.0, side: float = 0.0) -> Infected:
 
 func _soldiers() -> void:
 	var player: Survivor = game.player
+	game.counters.escorts_on = false
 	game.sandbox.frozen = true
 	var plain := _put("cru_assault") as CruSoldier
 	await steps(4)

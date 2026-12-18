@@ -73,6 +73,7 @@ func animate(delta: float, speed: float) -> void:
 			player.play(wanted, 0.15)
 		player.speed_scale = rate
 		phase += TAU * rate * delta / maxf(0.1, player.current_animation_length)
+	_unnudge()
 	player.advance(delta)
 	if flinch > 0.01 and not spine_bones.is_empty():
 		# A bullet knocks the body sideways for a moment.

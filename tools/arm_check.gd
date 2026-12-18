@@ -27,6 +27,12 @@ func _initialize() -> void:
 	_expect(not glove.vertex_color_use_as_albedo and glove.grow and pad.albedo_color.a == 0.0 and sleeve.albedo_color.a == 0.0 and bare.albedo_color.a == 1.0, "the beach guy: bare hands without guards, bare forearms, no sleeve")
 	WeaponView.wear("main")
 	_expect(not glove.grow and glove.vertex_color_use_as_albedo and sleeve.albedo_color.a == 0.0 and WeaponView.shared("arm_roll").albedo_color.a == 1.0, "Fireteam: gloves, bare forearms, sleeves rolled up")
+	var dry := glove.albedo_color
+	var rough := glove.roughness
+	WeaponView.rain_on_arms(0.9)
+	_expect(glove.roughness < rough and glove.albedo_color.get_luminance() < dry.get_luminance() and sleeve.albedo_color.a == 0.0, "rain darkens worn gloves and preserves hidden sleeves")
+	WeaponView.rain_on_arms(0.0)
+	_expect(glove.albedo_color.is_equal_approx(dry) and is_equal_approx(glove.roughness,rough), "drying restores the exact original outfit")
 	WeaponView.wear("no_such_skin")
 	_expect(WeaponView.worn == "main", "an unknown skin falls back to the Fireteam's arms")
 	print("ARM_CHECK %d failures" % failures)

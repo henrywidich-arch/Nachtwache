@@ -53,6 +53,9 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var target := ProjectSettings.globalize_path(WeaponView.HAND_FOLDER)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--bake-out="):
+			target = ProjectSettings.globalize_path(arg.trim_prefix("--bake-out="))
 	DirAccess.make_dir_recursive_absolute(target)
 	var kept := {}
 	for entry: Dictionary in WeaponView.dumped:
@@ -63,9 +66,11 @@ func _initialize() -> void:
 		var mesh := _read(folder.path_join(key + ".bin"))
 		if mesh == null:
 			continue
-		ResourceSaver.save(mesh, WeaponView.HAND_FOLDER + key + ".res", ResourceSaver.FLAG_COMPRESS)
+		if ResourceSaver.save(mesh, target.path_join(key + ".res"), ResourceSaver.FLAG_COMPRESS) != OK:
+			quit(1)
+			return
 	for name in DirAccess.get_files_at(target):
-		if name.ends_with(".res") and not kept.has(name.get_basename()):
+		if not OS.get_cmdline_user_args().has("--keep-old") and target == ProjectSettings.globalize_path(WeaponView.HAND_FOLDER) and name.ends_with(".res") and not kept.has(name.get_basename()):
 			DirAccess.remove_absolute(target.path_join(name))
 	print("HAND_BAKE_DONE %d" % kept.size())
 	quit()

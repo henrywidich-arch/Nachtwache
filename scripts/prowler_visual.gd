@@ -184,6 +184,7 @@ func animate(delta: float, speed: float) -> void:
 			player.play(wanted, BLEND)
 		player.speed_scale = -rate if backwards and wanted in ["stalk", "trot"] else rate
 		phase += TAU * rate * delta / maxf(0.1, player.current_animation_length)
+	_unnudge()
 	player.advance(delta)
 	# Into a curve it bends: the spine along it, the head ahead of it, the body leaning in.
 	var curve := clampf(turn_rate / 2.6, -1.0, 1.0) * clampf(speed / 2.5, 0.0, 1.0) if state == "move" and not dying else 0.0

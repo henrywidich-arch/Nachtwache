@@ -51,7 +51,11 @@ var rim_rest := Transform3D.IDENTITY
 var launcher: Node3D
 var launcher_muzzle: Node3D
 var lamps: Array[Light3D] = []
-var lamp_glass: StandardMaterial3D
+## The glasses of the two headlights, each with a paint of its own, and which are shot out.
+var lamp_glass: Array[StandardMaterial3D] = []
+var lamp_bulbs: Array[MeshInstance3D] = []
+var lamp_dead: Array[bool] = [false, false]
+var lamps_on := true
 var smoke: CPUParticles3D
 var chaff: CPUParticles3D
 var dust: Array[CPUParticles3D] = []
@@ -168,15 +172,17 @@ func _stain() -> void:
 			reel_paint.append(paint)
 
 func _build_lamps() -> void:
-	lamp_glass = StandardMaterial3D.new()
-	lamp_glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lamp_glass.albedo_color = Color(2.6, 2.3, 1.7)
 	var glass := BoxMesh.new()
 	glass.size = Vector3(0.27, 0.11, 0.02)
-	glass.material = lamp_glass
 	for side in [-1.0, 1.0]:
 		var bulb := MeshInstance3D.new()
 		bulb.mesh = glass
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.albedo_color = Color(2.6, 2.3, 1.7)
+		bulb.material_override = paint
+		lamp_glass.append(paint)
+		lamp_bulbs.append(bulb)
 		bulb.position = Vector3(side * 0.62, 3.1, -2.83)
 		bulb.rotation.x = -0.12
 		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -546,9 +552,27 @@ func caught() -> void:
 		paint.albedo_color = Color.WHITE.lerp(Color(0.62, 0.1, 0.07), blood)
 
 func set_lamps(on: bool) -> void:
-	for lamp in lamps:
-		lamp.visible = on
-	lamp_glass.albedo_color = Color(2.6, 2.3, 1.7) if on else Color(0.2, 0.2, 0.18)
+	lamps_on = on
+	for i in range(lamps.size()):
+		lamps[i].visible = on and not (i < lamp_dead.size() and lamp_dead[i])
+	for i in range(lamp_glass.size()):
+		lamp_glass[i].albedo_color = Color(0.03, 0.03, 0.03) if lamp_dead[i] else (Color(2.6, 2.3, 1.7) if on else Color(0.2, 0.2, 0.18))
+
+## Where the headlight's glass is in the world (0 and 1).
+func lamp_position(index: int) -> Vector3:
+	return lamp_bulbs[index].global_position
+
+## One of its headlights is shot out: it flickers once and stays dark. False when it was
+## out already.
+func break_lamp(index: int) -> bool:
+	if index < 0 or index >= lamp_bulbs.size() or lamp_dead[index]:
+		return false
+	lamp_dead[index] = true
+	# The other one throws the shadows from now on.
+	for i in range(2):
+		(lamps[i] as SpotLight3D).shadow_enabled = not lamp_dead[i]
+	set_lamps(lamps_on)
+	return true
 
 ## It has blown up: charred, the driver gone, and some of its parts fly off. Returns what
 ## flies: [part, offset of its middle, half its size].

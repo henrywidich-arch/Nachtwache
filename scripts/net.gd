@@ -12,7 +12,7 @@ extends Node
 const PORT := 24565
 ## The version of the game. Two players can only play together with the same one: each
 ## says his on connecting (NetHello), and the lobby tells both when they differ.
-const VERSION := "1.00"
+const VERSION := "1.02"
 ## Seconds the other side has to say its version; one that stays silent is older than this
 ## greeting (v0.18 and before).
 const HELLO_WAIT := 3.0
@@ -231,7 +231,7 @@ func _on_peer_connected(id: int) -> void:
 	if hello != null:
 		hello.hello.rpc_id(id, version)
 	# Each tells the other what it wears.
-	_skin.rpc_id(id, game.profile.skin)
+	_skin.rpc_id(id, game.profile.outfit(game.profile.skin))
 	_identity.rpc_id(id, player_name)
 	if hosting:
 		partner = id
@@ -254,7 +254,7 @@ func broadcast_lobby() -> void:
 	if hosting and matched() and game.state == "menu":
 		_lobby.rpc_id(partner, {"mission": game.profile.mission, "level": game.profile.difficulty,
 			"label": game.profile.rules().label, "mode": game.profile.mode,
-			"modifiers": game.profile.modifiers, "bots": game.team_enabled, "company": game.profile.company, "picks": game.profile.picks, "room": game.profile.room, "length": game.profile.length, "hive_mode": game.profile.hive_mode})
+			"modifiers": game.profile.modifiers, "bots": game.team_enabled, "stealth_bot": game.profile.stealth_bot, "company": game.profile.company, "picks": game.profile.picks, "room": game.profile.room, "length": game.profile.length, "hive_mode": game.profile.hive_mode})
 
 @rpc("authority", "call_remote", "reliable")
 func _lobby(settings: Dictionary) -> void:
@@ -321,12 +321,12 @@ func _drop_remote() -> void:
 ## The other player's soldier, created when a match starts.
 @rpc("any_peer", "call_remote", "reliable")
 func _skin(look: String) -> void:
-	if Profile.SKINS.has(look):
+	if Profile.SKINS.has(look) or look == "viper_stealth":
 		partner_skin = look
 
 func update_skin() -> void:
 	if matched():
-		_skin.rpc_id(partner, game.profile.skin)
+		_skin.rpc_id(partner, game.profile.outfit(game.profile.skin))
 
 @rpc("any_peer", "call_remote", "reliable")
 func _identity(nickname: String) -> void:
@@ -464,6 +464,8 @@ func _match_ready() -> void:
 		return
 	if game.hive.on:
 		_hive_state.rpc_id(partner, game.hive.coop.export_state())
+	send_planks("state", game.boards.export_state())
+	send_mycelium("state", game.mycelium.export_state())
 	for node in game.enemies.get_children():
 		if node is Infected and not node.dead:
 			send_spawn(node)
@@ -471,6 +473,8 @@ func _match_ready() -> void:
 func send_spawn(enemy: Infected) -> void:
 	if hosting and partner != 0:
 		_spawned.rpc_id(partner, enemy.net_id, enemy.kind, enemy.model.kind, enemy.position, enemy.wave)
+		if enemy is CruSoldier and not enemy.visor_marks.is_empty():
+			send_cue(enemy,"visor",[enemy.visor_marks,false])
 
 @rpc("authority", "call_remote", "reliable")
 func _spawned(id: int, kind: String, look: String, at: Vector3, wave: int) -> void:
@@ -490,6 +494,8 @@ func _spawned(id: int, kind: String, look: String, at: Vector3, wave: int) -> vo
 	puppet.alert = kind != "mauler"
 	puppets[id] = puppet
 	seen[id] = clock
+	if kind == "bear":
+		game.boss = puppet
 	if kind == "crusher":
 		game.boss = puppet
 		game.hud.announce("CRUSHER", "", 3.0)
@@ -767,7 +773,7 @@ func request_blast(center: Vector3, radius: float, survivor_damage: float, infec
 @rpc("any_peer", "call_remote", "reliable")
 func _blast(center: Vector3, radius: float, survivor_damage: float, infected_damage: float, armour: float = 1.0, daze: float = 0.0) -> void:
 	if hosting:
-		game.explode(center, clampf(radius, 0.0, 8.5), clampf(survivor_damage, 0.0, 60.0), clampf(infected_damage, 0.0, 400.0), "blast", null, clampf(armour, 1.0, 1.5), clampf(daze, 0.0, 2.5), remote)
+		game.explode(center, clampf(radius, 0.0, 8.5), clampf(survivor_damage, 0.0, 60.0), clampf(infected_damage, 0.0, 400.0), "blast", null, clampf(armour, 1.0, 1.5), clampf(daze, 0.0, 2.5), remote, true)
 
 func request_flash(center: Vector3) -> void:
 	if joined:
@@ -796,6 +802,52 @@ func request_fire(center: Vector3, tame: bool = false) -> void:
 func _fire_request(center: Vector3, tame: bool = false) -> void:
 	if hosting:
 		game.fire_burst(center, remote, tame)
+
+## An event of the farm (FarmEvents): the guest shows the same crash, the same burning barn.
+func send_farm_event(event: String, args: Array) -> void:
+	if hosting and partner != 0:
+		_farm_event.rpc_id(partner, event, args)
+
+@rpc("authority", "call_remote", "reliable")
+func _farm_event(event: String, args: Array) -> void:
+	game.farm_events.present(event, args)
+
+## The boards of the farmhouse (FarmBoards): what has happened to them, and what a guest
+## would like to happen.
+func send_planks(event: String, args: Array) -> void:
+	if hosting and partner != 0:
+		_planks_event.rpc_id(partner, event, args)
+
+@rpc("authority", "call_remote", "reliable")
+func _planks_event(event: String, args: Array) -> void:
+	game.boards.present(event, args)
+
+func ask_planks(event: String, args: Array) -> void:
+	if joined:
+		_planks_asked.rpc_id(1, event, args)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _planks_asked(event: String, args: Array) -> void:
+	if hosting and multiplayer.get_remote_sender_id() == partner:
+		game.boards.decide(event, args, true)
+
+## The mycelium of the Sporehost (Mycelium): what grows and what is torn, and a guest's blows.
+func send_mycelium(event: String, args: Array) -> void:
+	if hosting and partner != 0:
+		_mycelium_event.rpc_id(partner, event, args)
+
+@rpc("authority", "call_remote", "reliable")
+func _mycelium_event(event: String, args: Array) -> void:
+	game.mycelium.present(event, args)
+
+func ask_mycelium(id: int, harm: float) -> void:
+	if joined:
+		_mycelium_asked.rpc_id(1, id, harm)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _mycelium_asked(id: int, harm: float) -> void:
+	if hosting and multiplayer.get_remote_sender_id() == partner:
+		game.mycelium.hurt(id, clampf(harm, 0.0, 400.0))
 
 func send_fire(center: Vector3, tame: bool = false) -> void:
 	if hosting and partner != 0:
@@ -854,6 +906,33 @@ func _shove(id: int, direction: Vector3, damage: float, weapon: String = "bash")
 		var enemy := node as Infected
 		if enemy.game == game and enemy.net_id == id and enemy.global_position.distance_to(remote.global_position) < float(blade.reach) + 1.0:
 			enemy.shove(direction, float(blade.push), float(blade.daze), clampf(damage, 0.0, float(blade.damage) * 3.0), remote)
+			return
+
+## The host counts hits and sends the complete crack pattern to the guest.
+func report_visor(enemy: Infected, point: Vector2) -> void:
+	_visor.rpc_id(1,enemy.net_id,point)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _visor(id: int, point: Vector2) -> void:
+	if not hosting or multiplayer.get_remote_sender_id() != partner:
+		return
+	for node in game.enemies.get_children():
+		if node is CruSoldier and node.net_id == id:
+			node.chip_visor(point)
+			return
+
+## A guest shot out a headlight of the combine harvester.
+func report_lamp(enemy: Infected, index: int) -> void:
+	_lamp.rpc_id(1, enemy.net_id, index)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _lamp(id: int, index: int) -> void:
+	if not hosting or multiplayer.get_remote_sender_id() != partner or index < 0 or index > 1:
+		return
+	for node in get_tree().get_nodes_in_group("infected"):
+		var enemy := node as Infected
+		if enemy.game == game and enemy.net_id == id and enemy is Harvester and not enemy.dead:
+			enemy.cue("lamp", [index])
 			return
 
 ## What a guest's flamethrower did to an enemy since his last report.
@@ -1077,14 +1156,14 @@ func _throw_motion() -> void:
 	if multiplayer.get_remote_sender_id() == partner and is_instance_valid(remote):
 		remote.visual.throw()
 
-func send_shot(from: Vector3, to: Vector3, sound: String) -> void:
+func send_shot(from: Vector3, to: Vector3, sound: String, burning := false) -> void:
 	if partner != 0:
-		_shot.rpc_id(partner, from, to, sound)
+		_shot.rpc_id(partner, from, to, sound, burning)
 
 @rpc("any_peer", "call_remote", "unreliable")
-func _shot(from: Vector3, to: Vector3, sound: String) -> void:
+func _shot(from: Vector3, to: Vector3, sound: String, burning := false) -> void:
 	if is_instance_valid(remote):
-		remote.show_shot(to, sound)
+		remote.show_shot(to, sound, burning)
 	if hosting and from.distance_to(to) > 0.5 and not Survivor.QUIET_SOUNDS.has(sound):
 		game.alarm(from, (to - from).normalized())
 

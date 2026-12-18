@@ -640,18 +640,48 @@ func _tsukimi(lot: Rect2, front: Dictionary, side: Dictionary) -> void:
 ## the height of six of them, a band of screen over the lobby, the name and its sign on the
 ## roof, the floors' directory and the green, yellow and pink signs, the lobby on steps
 ## between trees, a car park.
+func _tech_floor() -> void:
+	# Two entrances, a staffed lobby and a secure aisle behind the counter.
+	map._part("tread",Vector3(48.5,0.008,-18),Vector3(15,0.016,13),Color("536170"))
+	for data in [[48.5,-24.35,15,0.3],[55.84,-18,0.3,13],[41.15,-21.5,0.3,6],[41.15,-13.6,0.3,4.2],[43,-11.65,4,0.3],[52,-11.65,8,0.3],[51,-19,0.22,7],[44,-20.3,6,0.2]]:
+		var at := Vector3(data[0],2.5,data[1])
+		var size := Vector3(data[2],5,data[3])
+		map._part("plate",at,size,Color("263544"))
+		map._solid(at,size)
+		map._part("softglow",at+Vector3.UP*0.49,size*Vector3(1,0,1)+Vector3(0.028,0.05,0.028),Color("6ee4fe"))
+	for x in [42.4,44.1,45.8,47.5,49.2]:
+		map._part("plate",Vector3(x,1.42,-23.45),Vector3(1.47,2.84,1.12),Color("0c151d"))
+		map._solid(Vector3(x,1.42,-23.45),Vector3(1.47,2.84,1.12))
+		for k in 13:
+			var tray := Vector3(x,0.24+k*0.19,-22.87)
+			map._part("metal",tray,Vector3(1.36,0.145,0.07),Color("3c4957"))
+			for j in 4:
+				map._part("neon",tray+Vector3(j*0.08-0.58,0,0.05),Vector3(0.032,0.034,0.012),Color("68ffc2") if (k+j)%5 else Color("ff773b"))
+	for x in [52.37,54.45]:
+		map._part("metal",Vector3(x,1.55,-23.98),Vector3(1.97,3.1,0.48),Color("86929c"))
+		map._part("plate",Vector3(x,1.55,-23.72),Vector3(0.038,3.1,0.025),Color("172331"))
+		hall._tk_text("▲ 08",Vector3(x,3.38,-23.71),0,0.23,Color("ffb64f"))
+	map._part("panelwood",Vector3(44,0.53,-18.95),Vector3(4.6,1.06,0.88),Color("70432d"))
+	map._solid(Vector3(44,0.53,-18.95),Vector3(4.6,1.06,0.88))
+	map._part("plate",Vector3(44,1.11,-18.95),Vector3(4.75,0.1,0.97),Color("101820"))
+	hall._tk_text("新世界   /   SHINSEKAI",Vector3(44,2.25,-20.16),0,0.34,Color("f7dfb4"))
+	hall._tk_text("サーバー  →  S-07",Vector3(46,1.65,-20.15),0,0.16,Color("7adaff"))
+	for x in [43.0,48.5,53.0]:
+		for z in [-21.5,-14.5]:
+			map._part("lampglass", Vector3(x,4.72,z),Vector3(3.2,0.05,0.17),Color("cbe9ff"))
+			hall._tk_light(Vector3(x,3.55,z),Color("87d5ff") if z< -16 else Color("ffdbb0"),1.65,7)
+	for x in [45.2,47.7,50.2]:
+		map._part("metal",Vector3(x,0.53,-14.85),Vector3(0.24,1.06,1.05),Color("698190"))
+		map._solid(Vector3(x,0.53,-14.85),Vector3(0.24,1.06,1.05))
+		map._part("neon",Vector3(x,1.075,-14.85),Vector3(0.17,0.025,0.5),Color("49ffb6"))
+
 func _tech(lot: Rect2, front: Dictionary, side: Dictionary) -> void:
 	var tall := GROUND + 0.6 + STOREY * 7.0
 	var tint := _body(lot, GROUND + 0.6, tall, 4, Color("6a7a86"))
 	var L: float = front.length
 	var S: float = side.length
-	_ground(lot, GROUND + 0.6, tint, [[int(front.side), 3.2, 9.2, 1.8], [int(side.side), 3.0, S - 1.0, 1.0]])
+	_tech_floor()
 	_band(lot, GROUND + 0.6, Color("1a1b1e"))
-	# The lobby: glass on steps, warm light, its name over the door; the car park.
-	_shop(front, 3.2, 9.2, 1.8, 3.6, Color("ffe8c8"), Color("2a2a2e"))
-	_box("metal", front, 5.4, 7.0, 0.0, 2.6, -1.7, -1.6, Color("3a3a3e"))
-	for k in range(3):
-		_box("concrete_steps" if map.mats.has("concrete_steps") else "formwork", front, 3.0, 9.4, 0.0, 0.12 * (k + 1), 0.0, 1.0 - k * 0.33, Color("4a4a4c"))
 	_box("plain", front, 4.5, 7.9, 3.65, 4.3, 0.0, 0.18, Color("2a2c32"))
 	_text(front, 6.2, 3.98, 0.2, "新世界テック  SHINSEKAI TECH", 0.24, Color(1, 1, 1), 2.0)
 	_box("metal", front, L - 4.6, L - 0.5, 0.0, 3.4, -0.1, 0.0, Color("2a2b2e"))
@@ -663,7 +693,7 @@ func _tech(lot: Rect2, front: Dictionary, side: Dictionary) -> void:
 	_planter(_p(front, 2.0, 0.0, 1.6), true)
 	_planter(_p(front, 10.2, 0.0, 1.6), true)
 	_vending(front, 1.0)
-	spots["tech"] = _p(front, 6.2, 0.36, 0.5)
+	spots["tech"] = Vector3(48.5,0,-21.85)
 	_lamp(_p(front, 6.2, 3.0, 1.5), Color("ffe0c0"), 1.8, 9.0)
 	# The band of screen over the lobby, the offices above.
 	_screen(front, 0.6, 9.0, GROUND - 0.2, GROUND + 0.4 + STOREY, "sakura_band")
@@ -750,6 +780,16 @@ func _store_inside(lot: Rect2, front: Dictionary) -> void:
 		map._solid(Vector3(x, 0.8, (z0 + z1) * 0.5), Vector3(0.7, 1.6, z1 - z0))
 		for side_k in [-1.0, 1.0]:
 			map.batch.box(map.mats["shopglow"], Vector3(x + side_k * 0.36, 0.85, (z0 + z1) * 0.5), Vector3(0.02, 1.4, z1 - z0 - 0.2), Color("ffe0b0"))
+			for shelf in 4:
+				var p := Vector3(x+side_k*0.37,0.23+shelf*0.36,(z0+z1)*0.5)
+				map._part("metal",p,Vector3(0.12,0.045,z1-z0),Color("dee0da"))
+				for j in int((z1-z0)/0.31):
+					var item := Vector3(p.x,p.y+0.15,z0+0.18+j*0.31)
+					var tint := Color.from_hsv(fposmod(k*0.18+shelf*0.28+floor(j/4.0)*0.13,1.0),0.66,0.78)
+					map._part("plain",item,Vector3(0.105,0.235,0.26),tint)
+					map._part("plain",item+Vector3(side_k*0.054,0.016,0),Vector3(0.012,0.058,0.21),Color("f6ead3"))
+		map._part("plate",Vector3(x,1.62,(z0+z1)*0.5),Vector3(0.78,0.04,z1-z0),Color("4a5357"))
+		hall._tk_light(Vector3(x,3.25,mid.y),Color("ffe4c1"),1.6,6.6)
 	# Fridges along the back wall, lit.
 	var bx := lot.end.x - 0.65
 	map._part("metal", Vector3(bx, 1.0, mid.y), Vector3(0.7, 2.0, lot.size.y - 2.0), Color("c8ccd0"))
@@ -845,6 +885,15 @@ func _parlour_inside(lot: Rect2) -> void:
 				map.batch.box(map.mats["adscreen"], Vector3(x, 1.25, z + s * 0.46), Vector3(0.5, 0.5, 0.02), Color.from_hsv(fmod(k * 0.13 + row * 0.3, 1.0), 0.8, 1.0))
 				map.batch.box(map.mats["lampglass"], Vector3(x, 0.78, z + s * 0.47), Vector3(0.44, 0.06, 0.03), Color("ffd060"))
 				map.batch.box(map.mats["lacquer"], Vector3(x, 0.45, z + s * 0.52), Vector3(0.5, 0.25, 0.12), Color("c0a040"))
+				for edge in [-0.27,0.27]:
+					map._part("metal",Vector3(x+edge,1.17,z+s*0.486),Vector3(0.046,0.94,0.084),Color("a78351"))
+				map._part("plate",Vector3(x,0.72,z+s*0.55),Vector3(0.53,0.065,0.23),Color("351729"))
+				for key in 3:
+					map._part("softglow",Vector3(x-0.12+key*0.12,0.762,z+s*0.6),Vector3(0.07,0.03,0.065),Color("ff6177") if key==0 else Color("68cff1"))
+		for k in 3:
+			var spot := Vector3(x0+(k+0.5)*(x1-x0)/3,3.32,z)
+			map._part("lampglass",spot,Vector3(2.6,0.06,0.14),Color("ffbd94"))
+			hall._tk_light(spot-Vector3.UP*0.18,Color("ff9766") if k%2 else Color("d87dff"),1.35,5.6)
 		# Stools before them.
 		for k in range(0, n, 2):
 			var x := x0 + 0.31 + k * 0.62
